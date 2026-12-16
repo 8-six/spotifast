@@ -426,6 +426,47 @@ pub(super) fn spotify_access_control(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
+/// The groups of sections the chips at the top of Settings pick between.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Category {
+    #[default]
+    All,
+    Account,
+    Playback,
+    Appearance,
+    System,
+    About,
+}
+
+/// The chips that narrow Settings to one group of sections, kept for the
+/// window's life: a fresh start shows every section.
+fn category_chips(app: &App, ui: &mut egui::Ui) -> Category {
+    let id = egui::Id::unique("settings-category");
+    let current = ui
+        .data(|data| data.get_temp::<Category>(id))
+        .unwrap_or_default();
+    let locale = app.locale;
+    let options = [
+        (Category::All, pgettext(locale, "filter", "All")),
+        (Category::Account, gettext(locale, "Account")),
+        (Category::Playback, pgettext(locale, "settings", "Playback")),
+        (Category::Appearance, gettext(locale, "Appearance")),
+        (Category::System, pgettext(locale, "settings", "System")),
+        (Category::About, gettext(locale, "About")),
+    ];
+    let labels: Vec<(Category, &str)> = options
+        .iter()
+        .map(|(category, label)| (*category, label.as_ref()))
+        .collect();
+    match widgets::chips(ui, &app.palette, &labels, current) {
+        Some(picked) => {
+            ui.data_mut(|data| data.insert_temp(id, picked));
+            picked
+        }
+        None => current,
+    }
+}
+
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
@@ -455,6 +496,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     );
     let needle = filter.trim().to_lowercase();
     ui.data_mut(|data| data.insert_temp(egui::Id::unique(SETTINGS_FILTER_ID), filter));
+    ui.add_space(10.0);
+    // A search looks through every section, whatever the chips show.
+    let category = category_chips(app, ui);
+    let shown =
+        |section: Category| !needle.is_empty() || category == Category::All || category == section;
     ui.add_space(4.0);
     let dirty_id = egui::Id::unique(PLAYBACK_DIRTY_ID);
     let mut playback_dirty = ui
@@ -473,7 +519,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         &soloist,
         &gettext(locale, "Playback lossless setup key download updates"),
     );
-    if soloist_keywords || section_matches(&needle, &soloist, &soloist_rows) {
+    if shown(Category::Account)
+        && (soloist_keywords || section_matches(&needle, &soloist, &soloist_rows))
+    {
         any_visible = true;
         // A word only the section knows shows it whole.
         let rows_needle = if soloist_keywords {
@@ -548,7 +596,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         .when(!in_use && wanted.is_some()),
         RowText::new(sign_out.clone(), account.clone()),
     ];
-    if section_matches(&needle, &account, &account_rows) {
+    if shown(Category::Account) && section_matches(&needle, &account, &account_rows) {
         any_visible = true;
         section(ui, &palette, &account, |ui| {
             if row_matches(&needle, &format!("{sign_out} {account}"), "") {
@@ -819,7 +867,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     for index in [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 12] {
         playback_rows[index].available &= built_in;
     }
-    if section_matches(&needle, &playback, &playback_rows) {
+    if shown(Category::Playback) && section_matches(&needle, &playback, &playback_rows) {
         any_visible = true;
         section(ui, &palette, &playback, |ui| {
             filtered_row(ui, &palette, &needle, &playback, &playback_rows[0], |ui| {
@@ -1309,7 +1357,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
     }
-    if section_matches(&needle, &appearance, &appearance_rows) {
+    if shown(Category::Appearance) && section_matches(&needle, &appearance, &appearance_rows) {
         any_visible = true;
         section(ui, &palette, &appearance, |ui| {
             // Wide enough for the theme's two buttons side by side.
@@ -1728,7 +1776,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             "Off, System, HTTP or SOCKS5 proxy for network requests.",
         ),
     )];
-    if section_matches(&needle, &proxy, &proxy_rows) {
+    if shown(Category::System) && section_matches(&needle, &proxy, &proxy_rows) {
         any_visible = true;
         ui.push_id("proxy-settings", |ui| {
     section(ui, &palette, &proxy, |ui| {
@@ -1847,7 +1895,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 .join(" "),
         ),
     ];
-    if audio_processing && section_matches(&needle, &equalizer, &equalizer_rows) {
+    if shown(Category::Playback)
+        && audio_processing
+        && section_matches(&needle, &equalizer, &equalizer_rows)
+    {
         any_visible = true;
         section(ui, &palette, &equalizer, |ui| {
             filtered_row(
@@ -1961,7 +2012,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
     ];
-    if section_matches(&needle, &storage, &storage_rows) {
+    if shown(Category::System) && section_matches(&needle, &storage, &storage_rows) {
         any_visible = true;
         app.storage_usage.update(&app.dirs, ui.ctx());
         for (row, size) in storage_rows.iter_mut().zip(app.storage_usage.sizes) {
@@ -2038,7 +2089,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         ),
     ];
-    if section_matches(&needle, &updates, &update_rows) {
+    if shown(Category::System) && section_matches(&needle, &updates, &update_rows) {
         any_visible = true;
         section(ui, &palette, &updates, |ui| {
             filtered_row(ui, &palette, &needle, &updates, &update_rows[0], |ui| {
@@ -2088,7 +2139,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             format!("{keyboard_shortcuts} {source_code} fastframe"),
         ),
     ];
-    if section_matches(&needle, &about, &about_rows) {
+    if shown(Category::About) && section_matches(&needle, &about, &about_rows) {
         any_visible = true;
         section(ui, &palette, &about, |ui| {
             ui.horizontal(|ui| {

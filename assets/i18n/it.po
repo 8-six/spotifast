@@ -4395,3 +4395,15 @@ msgstr "Tema dinamico"
 #: src/ui/settings.rs
 msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
 msgstr "Prende il colore d'accento e un tocco del colore dei pannelli dalla copertina in riproduzione."
+
+#. Translators: A group of sections in Settings.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "Playback"
+msgstr "Riproduzione"
+
+#. Translators: A group of sections in Settings: proxy, storage and updates.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "System"
+msgstr "Sistema"

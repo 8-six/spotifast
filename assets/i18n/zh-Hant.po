@@ -4224,3 +4224,15 @@ msgstr "動態主題"
 #: src/ui/settings.rs
 msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
 msgstr "從正在播放的封面中取強調色，並為面板帶上一點顏色。"
+
+#. Translators: A group of sections in Settings.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "Playback"
+msgstr "播放"
+
+#. Translators: A group of sections in Settings: proxy, storage and updates.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "System"
+msgstr "系統"

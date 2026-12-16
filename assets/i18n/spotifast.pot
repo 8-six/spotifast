@@ -4171,3 +4171,15 @@ msgstr ""
 #: src/ui/settings.rs
 msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
 msgstr ""
+
+#. Translators: A group of sections in Settings.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "Playback"
+msgstr ""
+
+#. Translators: A group of sections in Settings: proxy, storage and updates.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "System"
+msgstr ""

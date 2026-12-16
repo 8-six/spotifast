@@ -4748,7 +4748,9 @@ mod tests {
         app.settings.web_client_id = None;
         app.web_app = None;
         let text = settings_text(&ctx, &mut app, "Spotifast registered");
-        assert!(!text.iter().any(|text| text == "Account"));
+        // Only the Account chip: no Account section.
+        let accounts = text.iter().filter(|text| *text == "Account").count();
+        assert_eq!(accounts, 1, "{text:?}");
         assert!(text.iter().any(|text| text.starts_with("No settings for")));
         app.settings.web_client_id = Some("test-client".into());
         app.web_app = Some("test-client".into());
@@ -6928,7 +6930,13 @@ mod tests {
             view_frame(&ctx, &mut app, vec![], App::frame_ui);
         }
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        let picker = sidebar_text(&painted, "System").center();
+        // The picker reads System, under the System chip at the top.
+        let picker = painted
+            .iter()
+            .filter(|(text, _)| text == "System")
+            .map(|(_, rect)| rect.center())
+            .max_by(|a, b| a.y.total_cmp(&b.y))
+            .expect("the language picker");
         view_frame(
             &ctx,
             &mut app,

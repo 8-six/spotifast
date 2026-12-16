@@ -4309,3 +4309,15 @@ msgstr "다이내믹 테마"
 #: src/ui/settings.rs
 msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
 msgstr "재생 중인 커버에서 강조 색과 패널의 은은한 색을 가져옵니다."
+
+#. Translators: A group of sections in Settings.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "Playback"
+msgstr "재생"
+
+#. Translators: A group of sections in Settings: proxy, storage and updates.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "System"
+msgstr "시스템"

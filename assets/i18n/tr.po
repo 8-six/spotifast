@@ -4379,3 +4379,15 @@ msgstr "Dinamik tema"
 #: src/ui/settings.rs
 msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
 msgstr "Vurgu rengini ve panellerin renginden bir iz, çalan kapaktan alınır."
+
+#. Translators: A group of sections in Settings.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "Playback"
+msgstr "Oynatma"
+
+#. Translators: A group of sections in Settings: proxy, storage and updates.
+#: src/ui/settings.rs
+msgctxt "settings"
+msgid "System"
+msgstr "Sistem"
