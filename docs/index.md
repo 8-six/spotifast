@@ -2,15 +2,15 @@
 layout: home
 title: Spotifast
 markdown_styles: false
-description: A lightweight Spotify client for Linux, macOS and Windows, with a ten-band equalizer, Winamp skins and MilkDrop. Free, open source, no browser engine.
+description: A lightweight Spotify client for Linux, macOS and Windows, with a ten-band equalizer, lyrics and Spotify Connect. Free, open source, no browser engine.
 seo:
   title: "Spotifast: Lightweight Spotify Client for Linux, Mac, Windows"
   full_title: true
   share_title: "Spotifast: Spotify, native and fast."
-  share_description: A lightweight Spotify client for Linux, macOS and Windows, with an equalizer, Winamp skins and MilkDrop.
+  share_description: A lightweight Spotify client for Linux, macOS and Windows, with an equalizer, lyrics and Spotify Connect.
   image:
     path: /assets/images/social-card.png
-    alt: "Spotifast: Spotify, native and fast. A desktop app with an equalizer, Winamp skins and MilkDrop, with the Spotifast window below showing its Home page."
+    alt: "Spotifast: Spotify, native and fast. A desktop app with the Spotifast window below showing its Home page."
     width: 1200
     height: 630
 permalink: /
@@ -18,7 +18,7 @@ hero:
   logo: {src: /assets/images/logo.svg, alt: "", width: 72, height: 72, size: 72}
   name: "Spotifast:"
   text: "Spotify, native and fast."
-  tagline: Spotify's desktop app runs inside a copy of Chromium. Spotifast is a lightweight Spotify client for Linux, macOS and Windows, written in Rust, with a ten-band equalizer, Winamp skins and MilkDrop built in.
+  tagline: Spotify's desktop app runs inside a copy of Chromium. Spotifast is a lightweight Spotify client for Linux, macOS and Windows, written in Rust, with a ten-band equalizer, synced lyrics and Spotify Connect built in.
   download:
     macos: https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-macos-universal.dmg
     windows: https://github.com/crmne/spotifast/releases/download/v0.18.0/spotifast-v0.18.0-x86_64-pc-windows-msvc.msi

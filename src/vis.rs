@@ -3,8 +3,8 @@
 //! The tap wraps the active sink and stores half a second of post-EQ,
 //! pre-volume audio. The analyser uses Winamp's constants and behavior from
 //! `classic_vis.cpp`, with FFT details cross-checked against Webamp's
-//! `VisPainter.ts` and `FFTNullsoft.ts`. MilkDrop receives stereo samples;
-//! the spectrum and scope use mono samples.
+//! `VisPainter.ts` and `FFTNullsoft.ts`. The spectrum and scope use mono
+//! samples.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
@@ -50,18 +50,9 @@ const CHANNEL_SUM: f32 = 2.0;
 const SPEC_SCALE: f32 = 0.5;
 
 /// The last half second of sound, shared between the player's thread and
-/// the visualiser. The mono mix stays in this process for the skin's
-/// analyser; the stereo sound goes to a shared-memory ring for the MilkDrop
-/// child process, when one is running.
+/// the visualiser, as a mono mix.
 pub struct AudioTap {
     samples: Mutex<VecDeque<f32>>,
-    /// The ring the MilkDrop child reads, attached while its window is open.
-    #[cfg(feature = "milkdrop")]
-    shm: Mutex<Option<std::sync::Arc<crate::milkdrop::shm::Ring>>>,
-    /// The ring of the child drawing for a skin's pane, which can run beside
-    /// the window's.
-    #[cfg(feature = "milkdrop")]
-    pane_shm: Mutex<Option<std::sync::Arc<crate::milkdrop::shm::Ring>>>,
 }
 
 impl std::fmt::Debug for AudioTap {
@@ -74,10 +65,6 @@ impl Default for AudioTap {
     fn default() -> Self {
         Self {
             samples: Mutex::new(VecDeque::with_capacity(KEPT)),
-            #[cfg(feature = "milkdrop")]
-            shm: Mutex::new(None),
-            #[cfg(feature = "milkdrop")]
-            pane_shm: Mutex::new(None),
         }
     }
 }
@@ -87,37 +74,11 @@ impl AudioTap {
         Arc::new(Self::default())
     }
 
-    /// Connects the tap to MilkDrop's shared-memory ring. `None` detaches it.
-    #[cfg(feature = "milkdrop")]
-    pub fn set_shm(&self, ring: Option<std::sync::Arc<crate::milkdrop::shm::Ring>>) {
-        *self.shm.lock().unwrap_or_else(|p| p.into_inner()) = ring;
-    }
-
-    /// Connects the tap to the pane's ring. `None` detaches it.
-    #[cfg(feature = "milkdrop")]
-    pub fn set_pane_shm(&self, ring: Option<std::sync::Arc<crate::milkdrop::shm::Ring>>) {
-        *self.pane_shm.lock().unwrap_or_else(|p| p.into_inner()) = ring;
-    }
-
-    /// Adds scaled stereo samples to the mono analyser buffer and, when
-    /// attached, MilkDrop's stereo shared-memory rings.
+    /// Adds scaled stereo samples to the mono analyser buffer.
     pub fn push(&self, interleaved: &[f64], gain: f32) {
         let mut samples = self.samples.lock().unwrap_or_else(|p| p.into_inner());
         record_mono(&mut samples, interleaved, gain);
         drop(samples);
-        #[cfg(feature = "milkdrop")]
-        {
-            let rings = [
-                self.shm.lock().unwrap_or_else(|p| p.into_inner()).clone(),
-                self.pane_shm
-                    .lock()
-                    .unwrap_or_else(|p| p.into_inner())
-                    .clone(),
-            ];
-            for ring in rings.iter().flatten() {
-                record_stereo(ring, interleaved, gain);
-            }
-        }
     }
 
     /// `push` for a realtime thread: no allocation, and nothing it would
@@ -130,14 +91,6 @@ impl AudioTap {
         }
         // Each lock is kept through the write: a clone of the ring here
         // could turn out to be the last, and free it on this thread.
-        #[cfg(feature = "milkdrop")]
-        for slot in [&self.shm, &self.pane_shm] {
-            if let Ok(ring) = slot.try_lock()
-                && let Some(ring) = ring.as_ref()
-            {
-                record_stereo(ring, interleaved, gain);
-            }
-        }
     }
 
     /// `clear` for a realtime thread, when it can have the lock.
@@ -180,21 +133,6 @@ fn record_mono(samples: &mut VecDeque<f32>, interleaved: &[f64], gain: f32) {
             samples.pop_front();
         }
         samples.push_back(mono);
-    }
-}
-
-/// Writes stereo to a shared-memory ring, in pieces of a fixed size on the
-/// stack so that it allocates nothing.
-#[cfg(feature = "milkdrop")]
-fn record_stereo(ring: &crate::milkdrop::shm::Ring, interleaved: &[f64], gain: f32) {
-    const FRAMES: usize = 256;
-    let mut stereo = [0.0f32; FRAMES * 2];
-    let (frames, _) = interleaved.as_chunks::<{ NUM_CHANNELS as usize }>();
-    for piece in frames.chunks(FRAMES) {
-        for (out, frame) in stereo.as_chunks_mut::<2>().0.iter_mut().zip(piece) {
-            *out = [frame[0] as f32 * gain, frame[1] as f32 * gain];
-        }
-        ring.push(&stereo[..piece.len() * 2]);
     }
 }
 
@@ -708,6 +646,50 @@ pub fn scope_line(samples: &[f32], points: usize) -> Vec<f32> {
 
 /// Winamp's scope reads every seventh sample.
 pub const SCOPE_STEP: usize = 7;
+
+/// Configurable frame-rate range. Zero is handled separately as uncapped.
+pub const FPS_RANGE: std::ops::RangeInclusive<u32> = 10..=360;
+/// Whether a refresh rate a screen reports is a rate at all: Windows reports
+/// 0 or 1 Hz for "the hardware's default", which says nothing. Screens
+/// faster than the dial goes still count.
+pub fn is_screen_rate(hz: u32) -> bool {
+    hz >= *FPS_RANGE.start()
+}
+/// Frame-rate slider stops: 30, 60, screen rate, current rate, and uncapped.
+pub fn fps_stops(screen: u32, current: u32) -> Vec<u32> {
+    let mut rates = vec![30, 60];
+    let screen = if is_screen_rate(screen) { screen } else { 0 };
+    for extra in [screen, current] {
+        if extra > 0 && !rates.contains(&extra) {
+            rates.push(extra);
+        }
+    }
+    rates.sort_unstable();
+    rates.push(0);
+    rates
+}
+
+/// Label for a frame-rate stop, marking the screen's refresh rate.
+pub fn fps_label(locale: crate::i18n::Locale, rate: u32, screen: u32) -> String {
+    use crate::i18n::gettext;
+    match rate {
+        0 => gettext(locale, "Uncapped").into_owned(),
+        rate if rate == screen => gettext(
+            locale,
+            // Translators: A frame rate that matches the display. Keep {rate}.
+            "{rate} fps, your screen",
+        )
+        .replace("{rate}", &rate.to_string()),
+        rate => format!("{rate} fps"),
+    }
+}
+
+/// A screen's refresh rate in whole hertz, from the millihertz a monitor
+/// reports, when it is a rate at all (see [`is_screen_rate`]).
+pub fn screen_hz(millihertz: u32) -> Option<u32> {
+    let hz = (f64::from(millihertz) / 1000.0).round() as u32;
+    is_screen_rate(hz).then_some(hz)
+}
 
 #[cfg(test)]
 mod tests {

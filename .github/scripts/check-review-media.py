@@ -24,8 +24,6 @@ VISUAL_PATHS = [
     "src/ui/*",
     "src/theme.rs",
     "src/appearance.rs",
-    "src/skin/*",
-    "src/winamp.rs",
     "src/vis.rs",
     "src/window.rs",
     "src/window/*",

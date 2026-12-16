@@ -16,9 +16,8 @@ Saved episodes and podcast pages prepare only the episode rows in view. This
 keeps redraw work small even when thousands of episodes are loaded.
 
 The main window draws as needed and uses the platform's frame pacing. The
-player bar and mini player visualizers draw at the **Frame rate** chosen in
-Settings > Appearance, 60 by default; a lower rate uses less power. The
-MilkDrop frame-rate setting applies to its separate visualizer window.
+player bar visualizer draws at the **Frame rate** chosen in Settings >
+Appearance, 60 by default; a lower rate uses less power.
 
 ## API rate limits
 

@@ -123,8 +123,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
 /// Draws the chosen spectrum or waveform of the song playing on this
 /// computer across `rect`, in colours drawn from the cover. It reads the
-/// same post-equalizer, pre-volume sound as the mini player's visualizer,
-/// so the volume never moves it. Returns whether it is still moving.
+/// post-equalizer, pre-volume sound, so the volume never moves it. Returns whether it is still moving.
 fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>) -> bool {
     use crate::settings::PlayerBarVis;
     use crate::vis;
@@ -143,9 +142,7 @@ fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>
                 return false;
             }
             let samples = if sounding {
-                app.winamp
-                    .tap
-                    .window(vis::WIDE_SAMPLES, app.visualizer_lag())
+                app.tap.window(vis::WIDE_SAMPLES, app.visualizer_lag())
             } else {
                 Vec::new()
             };
@@ -163,7 +160,6 @@ fn visualizer(app: &mut App, ui: &egui::Ui, rect: Rect, now: Option<&NowPlaying>
             // Winamp's scope with a column every eight points or so.
             let count = (rect.width() / 8.0).clamp(75.0, 320.0) as usize;
             let samples = app
-                .winamp
                 .tap
                 .window(count * vis::SCOPE_STEP, app.visualizer_lag());
             waveform(

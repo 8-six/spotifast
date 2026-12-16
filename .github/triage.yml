@@ -19,8 +19,6 @@ pull_requests:
     - src/ui/**
     - src/theme.rs
     - src/appearance.rs
-    - src/skin/**
-    - src/winamp.rs
     - src/vis.rs
     - src/window.rs
     - src/window/**
@@ -117,9 +115,7 @@ instructions: |
   that adds buttons, a queue, hints or a separate player to full screen is out
   of scope (CONTRIBUTING.md#full-screen). Alternative themes or opt-in looks
   are out of scope (#one-look). A setting that only hides a player bar button
-  is out of scope (#player-bar-buttons). A new kind of mini player skin goes in
-  the one Mini player section, never a section of its own
-  (#mini-player-skins). Requests to browse local files or add folders are
+  is out of scope (#player-bar-buttons). Requests to browse local files or add folders are
   collected for the maintainer's design; link the related issues and promise
   nothing (#local-files). A pull request that patches native window code goes
   to winit upstream first (#windowing). A pull request that signs in with

@@ -232,7 +232,7 @@ for Soloist's queue identities and concurrent updates.
 
 On Linux with PipeWire, Spotifast routes its own Soloist process through a
 private audio input, using Soloist's documented `--pipewire-device` option.
-The existing equalizer, spectrum, oscilloscope and MilkDrop work on this route.
+The existing equalizer, spectrum and oscilloscope work on this route.
 The equalizer runs at the output's negotiated sample rate; the visualization
 copy is converted to 44.1 kHz. Visualizers receive audio after EQ and before
 volume, so zero volume still animates. Spotify's reported volume controls the
@@ -314,8 +314,8 @@ bit-perfect or as a DRM workaround.
 Regular builds include native process capture on macOS 14.2 or newer and
 Windows build 20348 or newer (including Windows 11). On Mac, allow **System Audio
 Recording** for Spotifast, then play a song: a private Core Audio tap passes
-only Spotifast's Soloist child through its EQ, limiter and visualizers,
-including MilkDrop. The tap reads Soloist on the default output's stream that
+only Spotifast's Soloist child through its EQ, limiter and visualizers.
+The tap reads Soloist on the default output's stream that
 holds the pair of channels the device plays stereo on, and keeps that pair. A
 stereo mixdown would fold every channel of a multichannel interface into two at
 a fraction of their level, about 22 dB down on a 24-output interface. A mono
@@ -326,7 +326,7 @@ sample-rate or speaker-configuration change stops the player, and Spotifast
 restarts it.
 
 On Windows, WASAPI captures only the owned Soloist process and its children
-for the spectrum, oscilloscope and MilkDrop. It does not change the audio
+for the spectrum and oscilloscope. It does not change the audio
 output, so Soloist EQ remains unavailable. Capture failure leaves playback
 running. No virtual driver is installed on either platform and no captured
 audio is saved. The Mac playback path keeps the tap's sample rate; only the

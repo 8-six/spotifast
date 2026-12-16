@@ -55,7 +55,6 @@ impl Input {
 enum Kind {
     Ordinary,
     Lyrics,
-    Playlist { row_points: f32 },
 }
 
 #[derive(Clone, Copy)]
@@ -114,7 +113,6 @@ struct Active {
 pub struct Outcome {
     pub scrolling: bool,
     pub stop_following_lyrics: bool,
-    pub playlist_scroll: Option<usize>,
 }
 
 impl Outcome {
@@ -221,7 +219,7 @@ impl Autoscroll {
                 self.active = None;
                 return Outcome::owned();
             }
-            let mut outcome = Outcome::owned();
+            let outcome = Outcome::owned();
             let dt = (owner.input.time - active.time).clamp(0.0, MAX_STEP) as f32;
             active.time = owner.input.time;
             let mut velocity = active.velocity;
@@ -232,14 +230,7 @@ impl Autoscroll {
                 velocity.y = 0.0;
             }
             let offset = (active.offset + velocity * dt).clamp(Vec2::ZERO, owner.max);
-            match owner.kind {
-                Kind::Ordinary | Kind::Lyrics => {
-                    ctx.data_mut(|data| data.insert_temp(pending_offset_id(owner.id), offset));
-                }
-                Kind::Playlist { row_points } => {
-                    outcome.playlist_scroll = Some((offset.y / row_points).floor() as usize)
-                }
-            }
+            ctx.data_mut(|data| data.insert_temp(pending_offset_id(owner.id), offset));
             if offset != active.offset {
                 // One frame at 60 Hz, so the app's uncapped renderer does
                 // not spin while scrolling.
@@ -291,7 +282,6 @@ impl Autoscroll {
         Outcome {
             scrolling: true,
             stop_following_lyrics: matches!(owner.kind, Kind::Lyrics),
-            playlist_scroll: None,
         }
     }
 }
@@ -478,34 +468,6 @@ pub fn lyrics(ui: &Ui, id: Id) {
         {
             area.kind = Kind::Lyrics;
         }
-    });
-}
-
-/// The skinned playlist scrolls in whole rows instead of using ScrollArea.
-/// It still participates in the same ownership and cancellation rules.
-pub fn playlist(ui: &mut Ui, rect: Rect, offset: usize, maximum: usize, row_points: f32) {
-    let enabled = ui.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
-            .enabled
-    });
-    if !enabled || row_points <= 0.0 {
-        return;
-    }
-    let rect = rect.intersect(ui.clip_rect());
-    let id = ui.scope_id().with("autoscroll-winamp-playlist");
-    let area = Area {
-        kind: Kind::Playlist { row_points },
-        id,
-        layer: ui.layer_id(),
-        rect,
-        max: egui::vec2(0.0, maximum as f32 * row_points),
-        input: Input::read(ui.ctx()),
-        offset: egui::vec2(0.0, offset as f32 * row_points),
-    };
-    ui.ctx().data_mut(|data| {
-        data.get_temp_mut_or_default::<Observations>(Id::unique(FRAME_ID))
-            .areas
-            .push(area)
     });
 }
 

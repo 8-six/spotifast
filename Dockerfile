@@ -7,11 +7,10 @@
 FROM ubuntu:26.04
 
 ENV DEBIAN_FRONTEND=noninteractive
-# GUI, audio and MilkDrop build dependencies (as .github/workflows/ci.yml),
-# a C++ compiler and libclang for projectM and the PipeWire bindings,
-# Ninja, bison and flex for the Windows projectM build cargo-xwin drives
-# with CMake, dbus-run-session for the launcher test, and Ruby for the docs
-# site.
+# GUI and audio build dependencies (as .github/workflows/ci.yml), a C
+# compiler and libclang for the PipeWire bindings, Ninja, bison and flex for
+# the C builds cargo-xwin drives, dbus-run-session for the launcher test,
+# and Ruby for the docs site.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         bison build-essential ca-certificates clang cmake curl dbus flex git \
         libasound2-dev libclang-dev libgl1-mesa-dev libpipewire-0.3-dev \
