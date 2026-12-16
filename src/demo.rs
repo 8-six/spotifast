@@ -2632,10 +2632,10 @@ mod tests {
                 &mut app,
                 vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
             );
-            // After Home, Tab lands on the sidebar's next control, the
-            // panel toggle. Its label names the platform's shortcut, as
-            // the drawn one does.
-            let panel_toggle = accessible_node(
+            // Home sits beside the search field in the top bar, so Tab
+            // goes on to the field. The library's panel toggle names the
+            // platform's shortcut, as the drawn one does.
+            accessible_node(
                 &tree,
                 &gettext(
                     locale,
@@ -2648,7 +2648,8 @@ mod tests {
                 Role::Button,
             );
             assert_eq!(
-                tree.focus, panel_toggle,
+                ctx.memory(|memory| memory.focused()),
+                Some(egui::Id::unique("global-search")),
                 "Tab order must survive translation"
             );
             accessible_frame(
@@ -13226,7 +13227,7 @@ mod tests {
     }
 
     #[test]
-    fn side_panels_keep_their_full_height_beside_the_page_toolbar() {
+    fn side_panels_keep_their_full_height_under_the_top_bar() {
         for theme in ["dark", "light"] {
             let (ctx, mut app) = accessible_app(&format!("full-height-panels-{theme}"));
             app.open(Page::Playlist("pl1".into()));
@@ -13265,12 +13266,16 @@ mod tests {
                     let library = rect("sidebar");
                     let player = rect("player-bar");
                     assert_eq!(side.top(), library.top(), "{panel} at {width} in {theme}");
-                    assert_eq!(side.top(), 0.0, "{panel} must start at the window top");
+                    assert_eq!(
+                        side.top(),
+                        rect("topbar").bottom(),
+                        "{panel} must start under the top bar"
+                    );
                     assert_eq!(side.bottom(), player.top());
                     let search = ctx
                         .read_response(egui::Id::unique("global-search"))
                         .unwrap();
-                    assert!(side.top() < search.rect.top());
+                    assert!(side.top() > search.rect.bottom());
                 }
             }
             app.backend.shutdown();

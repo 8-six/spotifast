@@ -42,8 +42,10 @@ const RIGHT_CONTROLS_WIDTH: f32 =
     super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
 
 /// What precedes the field until the bar has drawn once: the page padding,
-/// the back and forward buttons and the gaps after them.
-const LEAD_GUESS: f32 = super::widgets::PAGE_PADDING + 2.0 * 32.0 + 3.0 * ITEM_SPACING + 8.0;
+/// the back, forward and Home buttons and the gaps after them.
+const LEAD_GUESS: f32 = super::widgets::PAGE_PADDING + 3.0 * 32.0 + 4.0 * ITEM_SPACING + 8.0;
+/// The Home button beside the field, with its gap.
+const HOME_WIDTH: f32 = 32.0 + ITEM_SPACING;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
@@ -194,21 +196,21 @@ fn nav_button(
     }
 }
 
+/// How tall the bar is in a window `width` wide: the bar itself, the room
+/// macOS keeps for its traffic lights, and the caption row it moves under
+/// when the window is too narrow to share it.
+pub fn height(ctx: &egui::Context, width: f32) -> f32 {
+    super::window_controls_reservation(ctx, width).topbar_top
+        + theme::top_bar_height()
+        + theme::titlebar_inset(ctx)
+}
+
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
     let width = ui.available_width();
-    let mut window_controls = super::window_controls_reservation(
-        ui.ctx(),
-        app.show_queue_panel || app.show_friends_panel,
-        app.show_lyrics_panel,
-        width,
-    );
-    if !app.settings.sidebar_visible {
-        window_controls.topbar_top = window_controls
-            .topbar_top
-            .max(super::linux_left_controls_inset(ui.ctx()));
-    }
+    let window_controls = super::window_controls_reservation(ui.ctx(), width);
+    let left_controls = super::linux_left_controls_width(ui.ctx());
     // Where the titlebar used to be: the bar grows upwards into that space and
     // its empty parts drag the window.
     let inset = theme::titlebar_inset(ui.ctx());
@@ -234,7 +236,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         vec2(width, content_height - top_padding),
         Layout::left_to_right(Align::Center),
         |ui| {
-            ui.add_space(super::widgets::PAGE_PADDING);
+            ui.add_space(super::widgets::PAGE_PADDING + left_controls);
             ui.spacing_mut().item_spacing.x = ITEM_SPACING;
             if !app.settings.sidebar_visible {
                 if nav_button(
@@ -252,11 +254,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     app.actions.push(Action::ToggleSidebar);
                 }
                 ui.add_space(2.0);
-            }
-            if !app.settings.sidebar_visible
-                && nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked()
-            {
-                app.actions.push(Action::Open(Page::Home));
             }
             if nav_button(
                 ui,
@@ -344,14 +341,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     0.0
                 };
 
-            let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
+            let search_room =
+                (ui.available_width() - window_controls.topbar_width - HOME_WIDTH).max(0.0);
             // What sits before the field: the page padding, the navigation
-            // buttons, and any window buttons. The panels beside the page
-            // keep room for it (`least_width`).
-            let lead = width - ui.available_width() + window_controls.topbar_width;
+            // and Home buttons, and any window buttons. The window keeps room
+            // for it (`least_width`).
+            let lead = width - ui.available_width() + window_controls.topbar_width + HOME_WIDTH;
             ui.ctx().data_mut(|data| data.insert_temp(lead_id(), lead));
             let fit = topbar_fit(search_room, controls, badges(true), badges(false));
             let search_width = fit.search;
+            // Home and the field sit in the middle of the window when the
+            // room beside them allows, and slide left as it runs out.
+            let spare = search_room - controls - badges(fit.labels) - search_width;
+            let centred = ui.max_rect().center().x - (HOME_WIDTH + search_width) / 2.0;
+            ui.add_space((centred - ui.cursor().min.x).clamp(0.0, spare.max(0.0)));
+            if nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked() {
+                app.actions.push(Action::Open(Page::Home));
+            }
             let id = egui::Id::unique("global-search");
             let before = app.search.query.clone();
             if app.search.focus_requested {
