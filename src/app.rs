@@ -3002,6 +3002,12 @@ impl App {
         self.art_palettes.get(&url).map(Vec::as_slice)
     }
 
+    /// The colours read from the cover at `url`, the most striking first,
+    /// or none until [`App::tint_for`] has read them.
+    pub fn art_colors(&self, url: &str) -> &[[u8; 3]] {
+        self.art_palettes.get(url).map_or(&[], Vec::as_slice)
+    }
+
     pub fn tint_for(&mut self, url: Option<&str>) -> Option<Color32> {
         let url = url?;
         if let Some(color) = self.accents.get(url) {

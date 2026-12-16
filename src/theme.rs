@@ -641,6 +641,11 @@ pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
 /// painting the window's colour just outside the curve. `rect` is the
 /// panel's whole rect, gaps included.
 pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Palette) {
+    // Under the ambient light the panels let it through, and the window's
+    // colour would outline them.
+    if palette.panel.a() < 255 {
+        return;
+    }
     let ctx = ui.ctx();
     let painter = egui::Painter::new(ctx.clone(), ui.layer_id(), ctx.content_rect());
     painter.rect_stroke(

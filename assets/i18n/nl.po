@@ -4358,3 +4358,34 @@ msgstr "Muziek"
 #, rust-format
 msgid "Featuring {name}"
 msgstr "Met {name}"
+
+#: src/ui/settings.rs
+msgid "Ambient light"
+msgstr "Sfeerlicht"
+
+#: src/ui/settings.rs
+msgid "A soft light in the playing cover's colours moves behind the panels while music plays."
+msgstr "Een zacht licht in de kleuren van de spelende hoes beweegt achter de panelen terwijl er muziek speelt."
+
+#. Translators: A style of the ambient light: soft pools of colour.
+#: src/ui/settings.rs
+msgid "Glow"
+msgstr "Gloed"
+
+#. Translators: A style of the ambient light: waving ribbons of colour, like the northern lights.
+#: src/ui/settings.rs
+msgid "Aurora"
+msgstr "Noorderlicht"
+
+#. Translators: A style of the ambient light: a light that swells and settles slowly.
+#: src/ui/settings.rs
+msgid "Breathe"
+msgstr "Ademen"
+
+#: src/ui/settings.rs
+msgid "Dynamic theme"
+msgstr "Dynamisch thema"
+
+#: src/ui/settings.rs
+msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
+msgstr "Neem de accentkleur en een vleugje paneelkleur over van de spelende hoes."

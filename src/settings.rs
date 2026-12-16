@@ -101,6 +101,20 @@ impl PlayerBarVis {
     }
 }
 
+/// The light that moves behind the panels while music plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AmbientLight {
+    Off,
+    /// Wide pools of the cover's colours drifting slowly.
+    #[default]
+    Glow,
+    /// Ribbons of colour waving across the top of the window.
+    Aurora,
+    /// Light under the player bar that swells and settles.
+    Breathe,
+}
+
 /// The interface language: the operating system's, or one chosen in Settings.
 ///
 /// Stored as `"system"` or a locale tag such as `"es"` or `"pt-BR"`. A file
@@ -299,6 +313,12 @@ pub struct Settings {
     pub accent_from_art: bool,
     /// A spectrum or waveform of the playing song behind the player bar.
     pub player_bar_vis: PlayerBarVis,
+    /// A soft light in the cover's colours behind the panels while music
+    /// plays.
+    pub ambient_light: AmbientLight,
+    /// Take the accent and a trace of the panels' colour from the playing
+    /// cover.
+    pub dynamic_theme: bool,
     /// Allow clicks on the player bar background to cycle visualizer modes.
     pub player_bar_vis_click: bool,
     /// How many frames a second the player bar's visualizer draws; 0 is
@@ -456,6 +476,8 @@ impl Default for Settings {
             home: HomeSettings::default(),
             accent_from_art: true,
             player_bar_vis: PlayerBarVis::Off,
+            ambient_light: AmbientLight::Glow,
+            dynamic_theme: true,
             player_bar_vis_click: true,
             visualizer_fps: 60,
             volume: (u16::MAX as u32 * 70 / 100) as u16,

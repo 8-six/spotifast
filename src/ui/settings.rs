@@ -1167,6 +1167,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let theme_guide = gettext(locale, "How to make a theme");
     let themes_folder = gettext(locale, "Open themes folder");
     let accent_from_art = gettext(locale, "Colour from album art");
+    let ambient_light = gettext(locale, "Ambient light");
+    let dynamic_theme = gettext(locale, "Dynamic theme");
     let sidebar_compact = gettext(locale, "Compact library sidebar");
     let tracklist_compact = gettext(locale, "Compact track list");
     let middle_click = gettext(locale, "Middle-click autoscroll");
@@ -1289,6 +1291,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         ),
         pair_row(fastframe_theme::Base::Light),
         pair_row(fastframe_theme::Base::Dark),
+        RowText::new(
+            ambient_light.clone(),
+            gettext(
+                locale,
+                "A soft light in the playing cover's colours moves behind the panels while music plays.",
+            ),
+        ),
+        RowText::new(
+            dynamic_theme.clone(),
+            gettext(
+                locale,
+                "Take the accent colour and a trace of the panels' colour from the playing cover.",
+            ),
+        ),
     ];
     for index in [8, 9, 10] {
         appearance_rows[index].available &= visualizers;
@@ -1422,6 +1438,81 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         &palette,
                         &accent_from_art,
                         &mut app.settings.accent_from_art,
+                    )
+                    .changed()
+                    {
+                        changed = true;
+                    }
+                },
+            );
+            {
+                use crate::settings::AmbientLight;
+                let choices = [
+                    (AmbientLight::Off, gettext(locale, "Off")),
+                    (AmbientLight::Glow, gettext(locale, "Glow")),
+                    (AmbientLight::Aurora, gettext(locale, "Aurora")),
+                    (AmbientLight::Breathe, gettext(locale, "Breathe")),
+                ];
+                let choice_gap = 6.0;
+                let choices_width = choices
+                    .iter()
+                    .map(|(_, label)| theme::soft_button_width(ui, label))
+                    .sum::<f32>()
+                    + choice_gap * (choices.len() - 1) as f32;
+                filtered_row_sized(
+                    ui,
+                    &palette,
+                    &needle,
+                    &appearance,
+                    &appearance_rows[13],
+                    choices_width,
+                    |ui| {
+                        let mut choose = |ui: &mut egui::Ui, light: AmbientLight, label: &str| {
+                            if theme::soft_button(
+                                ui,
+                                &palette,
+                                None,
+                                label,
+                                app.settings.ambient_light == light,
+                            )
+                            .clicked()
+                                && app.settings.ambient_light != light
+                            {
+                                app.settings.ambient_light = light;
+                                changed = true;
+                            }
+                        };
+                        if ui.available_width() >= choices_width {
+                            // Laid right to left, so the last choice goes first.
+                            ui.horizontal(|ui| {
+                                ui.spacing_mut().item_spacing.x = choice_gap;
+                                for (light, label) in choices.iter().rev() {
+                                    choose(ui, *light, label);
+                                }
+                            });
+                        } else {
+                            ui.with_layout(Layout::top_down(Align::Max), |ui| {
+                                ui.spacing_mut().item_spacing.y = choice_gap;
+                                for (light, label) in &choices {
+                                    choose(ui, *light, label);
+                                }
+                            });
+                        }
+                    },
+                );
+            }
+            filtered_row(
+                ui,
+                &palette,
+                &needle,
+                &appearance,
+                &appearance_rows[14],
+                |ui| {
+                    if widgets::switch(
+                        ui,
+                        &palette,
+                        &dynamic_theme,
+                        &mut app.settings.dynamic_theme,
                     )
                     .changed()
                     {

@@ -4278,3 +4278,34 @@ msgstr "음악"
 #, rust-format
 msgid "Featuring {name}"
 msgstr "{name} 참여"
+
+#: src/ui/settings.rs
+msgid "Ambient light"
+msgstr "앰비언트 라이트"
+
+#: src/ui/settings.rs
+msgid "A soft light in the playing cover's colours moves behind the panels while music plays."
+msgstr "음악이 재생되는 동안 재생 중인 커버 색의 은은한 빛이 패널 뒤에서 움직입니다."
+
+#. Translators: A style of the ambient light: soft pools of colour.
+#: src/ui/settings.rs
+msgid "Glow"
+msgstr "글로우"
+
+#. Translators: A style of the ambient light: waving ribbons of colour, like the northern lights.
+#: src/ui/settings.rs
+msgid "Aurora"
+msgstr "오로라"
+
+#. Translators: A style of the ambient light: a light that swells and settles slowly.
+#: src/ui/settings.rs
+msgid "Breathe"
+msgstr "호흡"
+
+#: src/ui/settings.rs
+msgid "Dynamic theme"
+msgstr "다이내믹 테마"
+
+#: src/ui/settings.rs
+msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
+msgstr "재생 중인 커버에서 강조 색과 패널의 은은한 색을 가져옵니다."

@@ -4332,3 +4332,34 @@ msgstr "音楽"
 #, rust-format
 msgid "Featuring {name}"
 msgstr "{name}をフィーチャー"
+
+#: src/ui/settings.rs
+msgid "Ambient light"
+msgstr "アンビエントライト"
+
+#: src/ui/settings.rs
+msgid "A soft light in the playing cover's colours moves behind the panels while music plays."
+msgstr "音楽の再生中、再生中のジャケットの色のやわらかな光がパネルの後ろで動きます。"
+
+#. Translators: A style of the ambient light: soft pools of colour.
+#: src/ui/settings.rs
+msgid "Glow"
+msgstr "グロー"
+
+#. Translators: A style of the ambient light: waving ribbons of colour, like the northern lights.
+#: src/ui/settings.rs
+msgid "Aurora"
+msgstr "オーロラ"
+
+#. Translators: A style of the ambient light: a light that swells and settles slowly.
+#: src/ui/settings.rs
+msgid "Breathe"
+msgstr "呼吸"
+
+#: src/ui/settings.rs
+msgid "Dynamic theme"
+msgstr "ダイナミックテーマ"
+
+#: src/ui/settings.rs
+msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
+msgstr "再生中のジャケットからアクセントカラーとパネルのほのかな色を取ります。"

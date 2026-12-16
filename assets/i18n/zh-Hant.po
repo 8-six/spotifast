@@ -4193,3 +4193,34 @@ msgstr "音樂"
 #, rust-format
 msgid "Featuring {name}"
 msgstr "{name} 精選"
+
+#: src/ui/settings.rs
+msgid "Ambient light"
+msgstr "環境光"
+
+#: src/ui/settings.rs
+msgid "A soft light in the playing cover's colours moves behind the panels while music plays."
+msgstr "播放音樂時，面板後方會有目前封面顏色的柔和光暈緩緩移動。"
+
+#. Translators: A style of the ambient light: soft pools of colour.
+#: src/ui/settings.rs
+msgid "Glow"
+msgstr "光暈"
+
+#. Translators: A style of the ambient light: waving ribbons of colour, like the northern lights.
+#: src/ui/settings.rs
+msgid "Aurora"
+msgstr "極光"
+
+#. Translators: A style of the ambient light: a light that swells and settles slowly.
+#: src/ui/settings.rs
+msgid "Breathe"
+msgstr "呼吸"
+
+#: src/ui/settings.rs
+msgid "Dynamic theme"
+msgstr "動態主題"
+
+#: src/ui/settings.rs
+msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
+msgstr "從正在播放的封面中取強調色，並為面板帶上一點顏色。"

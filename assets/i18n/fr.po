@@ -4396,3 +4396,34 @@ msgstr "Musique"
 #, rust-format
 msgid "Featuring {name}"
 msgstr "Avec {name}"
+
+#: src/ui/settings.rs
+msgid "Ambient light"
+msgstr "Lumière d'ambiance"
+
+#: src/ui/settings.rs
+msgid "A soft light in the playing cover's colours moves behind the panels while music plays."
+msgstr "Une lumière douce aux couleurs de la pochette en cours se déplace derrière les panneaux pendant la lecture."
+
+#. Translators: A style of the ambient light: soft pools of colour.
+#: src/ui/settings.rs
+msgid "Glow"
+msgstr "Halo"
+
+#. Translators: A style of the ambient light: waving ribbons of colour, like the northern lights.
+#: src/ui/settings.rs
+msgid "Aurora"
+msgstr "Aurore"
+
+#. Translators: A style of the ambient light: a light that swells and settles slowly.
+#: src/ui/settings.rs
+msgid "Breathe"
+msgstr "Respiration"
+
+#: src/ui/settings.rs
+msgid "Dynamic theme"
+msgstr "Thème dynamique"
+
+#: src/ui/settings.rs
+msgid "Take the accent colour and a trace of the panels' colour from the playing cover."
+msgstr "Prend la couleur d'accent et une touche de la couleur des panneaux dans la pochette en cours."
