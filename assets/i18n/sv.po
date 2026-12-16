@@ -4310,3 +4310,8 @@ msgstr ""
 "här datorn eller virtuella maskinen har ingen. Installera grafikdrivrutinen "
 "eller slå på GPU-acceleration för den virtuella maskinen. Öppna {url} för "
 "att läsa mer?"
+
+#. Translators: A Home filter chip: music only, no podcasts.
+#: src/ui/home.rs
+msgid "Music"
+msgstr "Musik"

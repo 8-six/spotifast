@@ -4353,3 +4353,8 @@ msgstr ""
 "questo PC o macchina virtuale non lo fornisce. Installa il driver grafico, "
 "oppure attiva l’accelerazione GPU della macchina virtuale. Aprire {url} per "
 "saperne di più?"
+
+#. Translators: A Home filter chip: music only, no podcasts.
+#: src/ui/home.rs
+msgid "Music"
+msgstr "Musica"

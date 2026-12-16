@@ -4366,3 +4366,8 @@ msgstr ""
 "или эта виртуальная машина его не предоставляет. Установите графический "
 "драйвер или включите GPU-ускорение для виртуальной машины. Открыть {url}, "
 "чтобы узнать больше?"
+
+#. Translators: A Home filter chip: music only, no podcasts.
+#: src/ui/home.rs
+msgid "Music"
+msgstr "Музыка"

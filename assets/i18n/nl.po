@@ -4347,3 +4347,8 @@ msgstr ""
 "en deze pc of virtuele machine biedt dat niet. Installeer het grafische "
 "stuurprogramma of zet GPU-versnelling aan voor de virtuele machine. {url} "
 "openen voor meer informatie?"
+
+#. Translators: A Home filter chip: music only, no podcasts.
+#: src/ui/home.rs
+msgid "Music"
+msgstr "Muziek"

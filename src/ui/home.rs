@@ -6,7 +6,7 @@ use egui::{CornerRadius, Rect, Sense, Vec2, pos2, vec2};
 
 use crate::api::models::{Album, Episode, PlayableItem, Playlist, Show, pick_image};
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{gettext, pgettext};
 use crate::model::{Action, Loadable, Page, RowContext, TopPeriod};
 use crate::theme::{self, Icon};
 
@@ -42,21 +42,84 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     ui.add_space(6.0);
     let greeting = crate::util::greeting(app.locale);
     theme::text(ui, greeting.as_ref(), theme::bold(30.0), palette.text);
+    ui.add_space(10.0);
+    let filter = filter_chips(app, ui);
     ui.add_space(12.0);
-    quick_access(app, ui);
+    quick_access(app, ui, filter);
     ui.add_space(16.0);
 
+    if filter == Filter::Podcasts {
+        if !podcasts(app, ui) {
+            widgets::empty_state(
+                ui,
+                &palette,
+                Icon::Mic,
+                &gettext(app.locale, "No podcasts yet"),
+                &gettext(app.locale, "Followed podcasts appear here."),
+            );
+        }
+        return;
+    }
     if app.settings.home.made_for_you.visible {
         made_for_you(app, ui);
         top_mixes(app, ui);
     }
     new_releases(app, ui);
     recently_played(app, ui);
-    podcasts(app, ui);
+    if filter == Filter::All {
+        podcasts(app, ui);
+    }
     top_artists(app, ui);
     top_tracks(app, ui);
     if app.settings.home.recommendations.visible {
         recommendations(app, ui);
+    }
+}
+
+/// What Home shows, as its chips choose: everything, music alone, or
+/// podcasts alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Filter {
+    #[default]
+    All,
+    Music,
+    Podcasts,
+}
+
+impl Filter {
+    /// Whether a quick-access tile for `page` belongs under this filter.
+    fn admits(self, page: &Page) -> bool {
+        let podcast = matches!(page, Page::Show(_) | Page::Episodes | Page::Podcasts);
+        match self {
+            Self::All => true,
+            Self::Music => !podcast,
+            Self::Podcasts => podcast,
+        }
+    }
+}
+
+/// Home's chips, kept for the window's life rather than saved: a fresh
+/// start shows everything.
+fn filter_chips(app: &App, ui: &mut egui::Ui) -> Filter {
+    let id = egui::Id::unique("home-filter");
+    let current = ui
+        .data(|data| data.get_temp::<Filter>(id))
+        .unwrap_or_default();
+    let options = [
+        (Filter::All, pgettext(app.locale, "filter", "All")),
+        (Filter::Music, gettext(app.locale, "Music")),
+        (Filter::Podcasts, gettext(app.locale, "Podcasts")),
+    ];
+    let labels: Vec<(Filter, &str)> = options
+        .iter()
+        .map(|(filter, label)| (*filter, label.as_ref()))
+        .collect();
+    match widgets::chips(ui, &app.palette, &labels, current) {
+        Some(picked) => {
+            ui.data_mut(|data| data.insert_temp(id, picked));
+            picked
+        }
+        None => current,
     }
 }
 
@@ -189,9 +252,10 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
     tiles
 }
 
-fn quick_access(app: &mut App, ui: &mut egui::Ui) {
+fn quick_access(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     let palette = app.palette;
-    let tiles = quick_access_tiles(app);
+    let mut tiles = quick_access_tiles(app);
+    tiles.retain(|tile| filter.admits(&tile.page));
     let available = ui.available_width();
     let columns = ((available / 300.0).floor() as usize).clamp(2, 4);
     let gap = 10.0;
@@ -668,7 +732,8 @@ pub(crate) fn podcast_episodes(
         .collect()
 }
 
-fn podcasts(app: &mut App, ui: &mut egui::Ui) {
+/// The podcasts shelf, when there are episodes to show; whether it showed.
+fn podcasts(app: &mut App, ui: &mut egui::Ui) -> bool {
     let palette = app.palette;
     let episodes = podcast_episodes(
         &app.home.podcasts,
@@ -676,7 +741,7 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
         jiff::Zoned::now().date(),
     );
     if episodes.is_empty() {
-        return;
+        return false;
     }
     widgets::shelf(
         ui,
@@ -733,6 +798,7 @@ fn podcasts(app: &mut App, ui: &mut egui::Ui) {
             }
         },
     );
+    true
 }
 
 fn top_artists(app: &mut App, ui: &mut egui::Ui) {
@@ -980,6 +1046,17 @@ fn recommendations(app: &mut App, ui: &mut egui::Ui) {
 mod tests {
     use super::*;
     use crate::api::models::ResumePoint;
+
+    /// Music keeps every tile but podcasts; Podcasts keeps only them.
+    #[test]
+    fn home_filters_split_music_from_podcasts() {
+        let playlist = Page::Playlist("p".into());
+        let podcast = Page::Show("s".into());
+        assert!(Filter::All.admits(&playlist) && Filter::All.admits(&podcast));
+        assert!(Filter::Music.admits(&playlist) && !Filter::Music.admits(&podcast));
+        assert!(!Filter::Podcasts.admits(&playlist) && Filter::Podcasts.admits(&podcast));
+        assert!(Filter::Podcasts.admits(&Page::Episodes));
+    }
 
     fn show(id: &str) -> Show {
         Show {
