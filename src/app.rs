@@ -6571,6 +6571,7 @@ impl App {
                         self.backend
                             .api(ApiRequest::RelatedArtists { id: id.clone() });
                     }
+                    self.request_artist_playlists(&id);
                     self.request_contains(vec![format!("spotify:artist:{id}")]);
                 }
             }
@@ -10005,6 +10006,7 @@ impl App {
                         Err(error) => Loadable::Failed(friendly_api_error(self.locale, &error)),
                     };
                 }
+                self.request_artist_playlists(&id);
             }
             ApiResponse::ArtistTopTracks {
                 id,
@@ -10059,6 +10061,14 @@ impl App {
                         Ok(albums) => list.absorb(offset, albums),
                         Err(error) => list.fail(friendly_api_error(self.locale, &error)),
                     }
+                }
+            }
+            ApiResponse::ArtistPlaylists { id, result } => {
+                if let Some(page) = self.artist_pages.get_mut(&id) {
+                    page.playlists = match result {
+                        Ok(playlists) => Loadable::Loaded(playlists),
+                        Err(error) => Loadable::Failed(friendly_api_error(self.locale, &error)),
+                    };
                 }
             }
             ApiResponse::RelatedArtists { id, result } => {
@@ -16196,6 +16206,30 @@ pub fn volume_to_percent(volume: u16) -> u8 {
 
 pub fn percent_to_volume(percent: u8) -> u16 {
     ((u32::from(percent.min(100)) * u32::from(u16::MAX)) / 100) as u16
+}
+
+impl App {
+    /// Asks for the playlists made around an artist once its name is known,
+    /// for its page's Featuring shelf.
+    fn request_artist_playlists(&mut self, id: &str) {
+        if !self.network_reachable || !self.is_connected() {
+            return;
+        }
+        let Some(page) = self.artist_pages.get_mut(id) else {
+            return;
+        };
+        let Some(name) = page.artist.get().map(|artist| artist.name.clone()) else {
+            return;
+        };
+        if name.trim().is_empty() || !page.playlists.needs_load() {
+            return;
+        }
+        page.playlists = Loadable::Loading;
+        self.backend.api(ApiRequest::ArtistPlaylists {
+            id: id.to_string(),
+            name,
+        });
+    }
 }
 
 fn page_related_needs_load(pages: &HashMap<String, ArtistPage>, id: &str) -> bool {

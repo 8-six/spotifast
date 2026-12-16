@@ -997,6 +997,8 @@ pub struct ArtistPage {
     pub top_tracks_generation: u64,
     pub albums: HashMap<String, PagedList<Album>>,
     pub related: Loadable<Vec<Artist>>,
+    /// Playlists made around the artist, such as This Is.
+    pub playlists: Loadable<Vec<Playlist>>,
     pub filter: DiscographyFilter,
     pub show_all_top: bool,
 }

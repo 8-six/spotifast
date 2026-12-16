@@ -375,6 +375,12 @@ pub enum ApiRequest {
     RelatedArtists {
         id: String,
     },
+    /// Playlists made around an artist, such as Spotify's This Is ones,
+    /// found by the artist's name.
+    ArtistPlaylists {
+        id: String,
+        name: String,
+    },
     Album {
         id: String,
     },
@@ -655,6 +661,10 @@ pub enum ApiResponse {
     RelatedArtists {
         id: String,
         result: ApiResult<Vec<Artist>>,
+    },
+    ArtistPlaylists {
+        id: String,
+        result: ApiResult<Vec<Playlist>>,
     },
     Album {
         id: String,
@@ -5423,6 +5433,7 @@ fn operation_for(api: &ApiGateway, request: &ApiRequest) -> Operation {
         }
         ApiRequest::ArtistTopTracks { .. } => Operation::ArtistTopTracks,
         ApiRequest::RelatedArtists { .. } => Operation::RelatedArtists,
+        ApiRequest::ArtistPlaylists { .. } => Operation::PlaylistSearch,
         ApiRequest::Recommendations { .. } => Operation::UnsupportedDevelopmentMode,
         ApiRequest::Artist { .. }
         | ApiRequest::ArtistAlbums { .. }
@@ -5450,6 +5461,10 @@ fn observe_playlists(api: &ApiGateway, response: &ApiResponse) {
         ApiResponse::MyPlaylists {
             result: Ok(page), ..
         } => api.observe_playlists(&page.items),
+        ApiResponse::ArtistPlaylists {
+            result: Ok(playlists),
+            ..
+        } => api.observe_playlists(playlists),
         ApiResponse::Playlist {
             result: Ok(playlist),
             ..
@@ -6259,6 +6274,10 @@ async fn handle(
         },
         ApiRequest::RelatedArtists { id } => ApiResponse::RelatedArtists {
             result: routed!(related_artists(&id)),
+            id,
+        },
+        ApiRequest::ArtistPlaylists { id, name } => ApiResponse::ArtistPlaylists {
+            result: routed!(artist_playlists(&name)),
             id,
         },
         ApiRequest::Album { id } => ApiResponse::Album {

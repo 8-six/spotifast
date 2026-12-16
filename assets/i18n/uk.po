@@ -4382,3 +4382,9 @@ msgstr ""
 #: src/ui/home.rs
 msgid "Music"
 msgstr "Музика"
+
+#. Translators: {name} is an artist's name; playlists made around them follow.
+#: src/ui/artist.rs
+#, rust-format
+msgid "Featuring {name}"
+msgstr "За участю {name}"

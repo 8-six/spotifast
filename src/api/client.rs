@@ -1302,6 +1302,14 @@ impl ApiClient {
         Ok(related.artists)
     }
 
+    /// Playlists made around the artist called `name`: Spotify's own
+    /// first, such as This Is and Radio, then others named after them.
+    pub async fn artist_playlists(&self, name: &str) -> Result<Vec<Playlist>> {
+        let results = self.search_page(name, &["playlist"], 0).await?;
+        let found = results.playlists.map(|page| page.items).unwrap_or_default();
+        Ok(artist_playlists(name, found))
+    }
+
     pub async fn album(&self, id: &str) -> Result<Album> {
         self.get(&format!("/albums/{id}"), &[]).await
     }
@@ -1353,8 +1361,55 @@ impl ApiClient {
     }
 }
 
+/// How many playlists an artist's page lists.
+const ARTIST_PLAYLISTS: usize = 10;
+
+/// The search results that are about the artist called `name`: those that
+/// name the artist, Spotify's own ahead of the rest, keeping search order
+/// within each.
+pub(crate) fn artist_playlists(name: &str, found: Vec<Playlist>) -> Vec<Playlist> {
+    let wanted = name.trim().to_lowercase();
+    if wanted.is_empty() {
+        return Vec::new();
+    }
+    let (mut spotify, others): (Vec<_>, Vec<_>) = found
+        .into_iter()
+        .filter(|playlist| !playlist.id.is_empty())
+        .filter(|playlist| playlist.name.to_lowercase().contains(&wanted))
+        .partition(|playlist| playlist.owner.id.as_deref() == Some("spotify"));
+    spotify.extend(others);
+    spotify.truncate(ARTIST_PLAYLISTS);
+    spotify
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn an_artists_playlists_name_them_with_spotifys_first() {
+        let playlist = |id: &str, name: &str, owner: &str| Playlist {
+            id: id.into(),
+            name: name.into(),
+            owner: crate::api::models::Owner {
+                id: Some(owner.into()),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        let found = vec![
+            playlist("fan", "Best of Bonobo", "someone"),
+            playlist("other", "Chill evening", "spotify"),
+            playlist("this-is", "This Is Bonobo", "spotify"),
+            playlist("", "Bonobo radio", "spotify"),
+            playlist("radio", "BONOBO Radio", "spotify"),
+        ];
+        let ids: Vec<_> = artist_playlists("Bonobo", found)
+            .into_iter()
+            .map(|playlist| playlist.id)
+            .collect();
+        assert_eq!(ids, ["this-is", "radio", "fan"]);
+        assert!(artist_playlists(" ", vec![playlist("x", "x", "spotify")]).is_empty());
+    }
+
     use super::*;
 
     /// An unrelated Pathfinder request can finish while another reply is slow.

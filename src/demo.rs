@@ -463,6 +463,21 @@ pub fn populate(app: &mut App) {
         artist: Loadable::Loaded(artist(0)),
         top_tracks: Loadable::Loaded(tracks.iter().take(10).cloned().collect()),
         related: Loadable::Loaded((1..8).map(artist).collect()),
+        playlists: Loadable::Loaded(
+            (0..6)
+                .map(|index| {
+                    let mut list = playlist(index);
+                    list.id = format!("artpl{index}");
+                    list.uri = format!("spotify:playlist:artpl{index}");
+                    list.name = match index {
+                        0 => format!("This Is {}", artist(0).name),
+                        1 => format!("{} Radio", artist(0).name),
+                        _ => list.name,
+                    };
+                    list
+                })
+                .collect(),
+        ),
         ..ArtistPage::default()
     };
     let mut albums = PagedList::default();
@@ -7722,6 +7737,13 @@ mod tests {
                 album(1).name,
                 album(1).uri,
                 vec!["Add to queue", "Shuffle play"],
+            ),
+            (
+                Page::Artist("art0".into()),
+                "Featuring Bonobo",
+                "This Is Bonobo".to_string(),
+                "spotify:playlist:artpl0".to_string(),
+                vec!["Shuffle play", "Add to Your Library"],
             ),
             (
                 Page::Artist("art0".into()),

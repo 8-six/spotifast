@@ -268,6 +268,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             }
             ui.add_space(20.0);
 
+            // Playlists made around the artist, as Spotify's This Is.
+            if let (Loadable::Loaded(playlists), Some(artist)) =
+                (&page.playlists, page.artist.get())
+                && !playlists.is_empty()
+            {
+                // Translators: {name} is an artist's name; playlists made around them follow.
+                let title = gettext(locale, "Featuring {name}").replace("{name}", &artist.name);
+                widgets::shelf(ui, &palette, "artist-playlists", &title, |ui| {
+                    super::home::playlist_cards(app, ui, "artist-playlist", playlists);
+                });
+            }
+
             // Related.
             if let Loadable::Loaded(related) = &page.related
                 && !related.is_empty()
