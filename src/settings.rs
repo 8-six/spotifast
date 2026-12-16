@@ -1699,6 +1699,10 @@ pub struct SessionState {
     /// Last good playlist tree, scoped to the account that supplied it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rootlist: Option<CachedRootlist>,
+    /// The account Spotify last confirmed here. Its cached library and Home
+    /// show while the next start signs in again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_account: Option<String>,
     /// Shuffle mode saved across contexts and restarts.
     pub shuffle_on: bool,
     /// Local repeat mode ("off", "context" or "track") saved across

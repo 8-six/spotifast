@@ -1030,6 +1030,11 @@ pub struct App {
     pub rootlist: Vec<crate::player::RootlistEntry>,
     /// Last good tree and the account it belongs to, kept across restarts.
     rootlist_cache: Option<CachedRootlist>,
+    /// The account Spotify last confirmed here, kept across restarts.
+    last_account: Option<String>,
+    /// The account whose cached library shows while a start signs in
+    /// again, until Spotify confirms or replaces it.
+    preview_account: Option<String>,
     /// The read of the verified account's cached library on its way.
     account_caches_generation: u64,
     /// A session connected and its account's cache is still to be read,
@@ -1691,6 +1696,8 @@ impl App {
             last_album_queue: None,
             rootlist: Vec::new(),
             rootlist_cache: session.rootlist.clone(),
+            last_account: session.last_account.clone(),
+            preview_account: None,
             account_caches_generation: 0,
             account_caches_due: false,
             rootlist_read_at: None,
@@ -1729,6 +1736,11 @@ impl App {
         // What was played here is on disk and needs nothing from the
         // network, so the tab has rows before Spotify has answered.
         app.rebuild_recents();
+        if options.restore_sign_in
+            && let Some(account) = app.last_account.clone()
+        {
+            app.start_preview(account);
+        }
         // Whether Spotifast starts at login, for its Settings row; the
         // answer comes from the backend's thread.
         if app.autostart_live {
@@ -3829,7 +3841,11 @@ impl App {
                         prefs: self.soloist_prefs(),
                     });
                 }
-                self.reset_data();
+                // A preview shows the account still to be confirmed; `Me`
+                // keeps it or replaces it.
+                if !self.previewing() {
+                    self.reset_data();
+                }
                 // `Me` follows and reads the cache, even for the same
                 // account signing in again.
                 self.account_caches_due = true;
@@ -3870,6 +3886,8 @@ impl App {
                 self.gone_device_check = None;
                 self.rootlist.clear();
                 self.rootlist_cache = None;
+                self.last_account = None;
+                self.preview_account = None;
                 self.device_history = Default::default();
                 self.editable_by_grant.clear();
                 self.account_caches_due = false;
@@ -3878,10 +3896,14 @@ impl App {
             }
             AuthStatus::Failed(message) => {
                 self.sign_in_url = None;
+                let _ = self.end_preview();
                 self.toast_error(message.clone());
             }
             // The sign-in screen explains it; a toast would say it twice.
-            AuthStatus::Refused(_) => self.sign_in_url = None,
+            AuthStatus::Refused(_) => {
+                self.sign_in_url = None;
+                let _ = self.end_preview();
+            }
             _ => {}
         }
         self.auth = status;
@@ -6148,7 +6170,48 @@ impl App {
         self.account_caches_generation = self.load_generation;
         self.backend.send(Command::LoadAccountCaches {
             generation: self.account_caches_generation,
+            account: None,
         });
+    }
+
+    /// Shows the last confirmed account's sidebar, library and Home from
+    /// disk while the stored sign-in is checked, rather than a sign-in
+    /// screen that waits on the network. Spotify's answer replaces them.
+    fn start_preview(&mut self, account: String) {
+        if let Some(cached) = &self.rootlist_cache
+            && cached.account_id == account
+        {
+            self.rootlist = cached.entries.clone();
+        }
+        self.load_generation = self.load_generation.wrapping_add(1);
+        self.account_caches_generation = self.load_generation;
+        self.backend.send(Command::LoadAccountCaches {
+            generation: self.account_caches_generation,
+            account: Some(account.clone()),
+        });
+        self.preview_account = Some(account);
+    }
+
+    /// Drops what the preview showed, when the sign-in it waited on did
+    /// not bring back the same account.
+    fn end_preview(&mut self) -> bool {
+        let shown = self.preview_account.take().is_some() && self.user.is_none();
+        if shown {
+            self.rootlist.clear();
+            self.reset_data();
+        }
+        shown
+    }
+
+    /// Whether the main window shows the last account's cached library
+    /// while its sign-in is checked.
+    pub fn previewing(&self) -> bool {
+        self.preview_account.is_some()
+            && self.user.is_none()
+            && matches!(
+                self.auth,
+                AuthStatus::Starting | AuthStatus::Connecting | AuthStatus::Connected { .. }
+            )
     }
 
     /// Shows the verified account's last playlist list and Home shelves
@@ -6160,7 +6223,10 @@ impl App {
         playlists: Option<Vec<Playlist>>,
         home: Option<HomeSnapshot>,
     ) {
-        if self.user_id() != Some(account) || generation != self.account_caches_generation {
+        let previewed = self.user.is_none() && self.preview_account.as_deref() == Some(account);
+        if (self.user_id() != Some(account) && !previewed)
+            || generation != self.account_caches_generation
+        {
             return;
         }
         if let Some(cached) = home {
@@ -8443,6 +8509,19 @@ impl App {
                     if free && !self.premium_notice_shown {
                         self.premium_notice_shown = true;
                         self.dialog = Some(Dialog::PremiumNeeded);
+                    }
+                    if self.preview_account.as_deref() != Some(user.id.as_str())
+                        && self.end_preview()
+                        && self.is_connected()
+                    {
+                        // The list asked for when the session connected
+                        // went with the preview.
+                        self.load_playlists();
+                    }
+                    self.preview_account = None;
+                    if self.last_account.as_deref() != Some(user.id.as_str()) {
+                        self.last_account = Some(user.id.clone());
+                        self.session_dirty = true;
                     }
                     let due = std::mem::take(&mut self.account_caches_due);
                     let changed = self.user_id() != Some(user.id.as_str());
@@ -15753,6 +15832,7 @@ impl App {
                 last_position_ms: self.resume_position_ms,
                 collapsed_folders: self.collapsed_folders.clone(),
                 rootlist: self.rootlist_cache.clone(),
+                last_account: self.last_account.clone(),
                 last_added_queue: if self.resume_queue.is_empty() {
                     self.manual_queue.clone()
                 } else {
@@ -20180,6 +20260,113 @@ mod tests {
         assert!(app.library.playlists.get().is_none());
         assert!(app.home.recently_played.get().is_none());
         assert!(app.home.made_for_you.get().is_none());
+    }
+
+    /// A start that restores a sign-in shows the last confirmed account's
+    /// library and Home from disk at once, and keeps them when Spotify
+    /// confirms the same account.
+    #[test]
+    fn a_restored_sign_in_shows_the_last_accounts_library_at_once() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.last_account = Some("alice".into());
+        app.rootlist_cache = Some(CachedRootlist {
+            account_id: "alice".into(),
+            entries: vec![crate::player::RootlistEntry::Playlist(
+                "spotify:playlist:a".into(),
+            )],
+        });
+        app.start_preview("alice".into());
+        assert!(app.previewing(), "the window opens on the library");
+        assert_eq!(app.rootlist.len(), 1, "the sidebar has its folders");
+        let generation = app.account_caches_generation;
+        app.receive_account_caches("bob", generation, cached_playlists(&["theirs"]), None);
+        assert!(
+            app.library.playlists.get().is_none(),
+            "only the last account's"
+        );
+        app.receive_account_caches(
+            "alice",
+            generation,
+            cached_playlists(&["a", "b"]),
+            Some(cached_home()),
+        );
+        assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+        assert!(app.home.recently_played.get().is_some());
+
+        app.handle_auth(AuthStatus::Connected {
+            username: "alice".into(),
+        });
+        assert!(
+            app.previewing(),
+            "still shown while Spotify checks the account"
+        );
+        assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+        app.handle_api(ApiResponse::Me(Ok(User {
+            id: "alice".into(),
+            ..User::default()
+        })));
+        assert!(!app.previewing());
+        assert!(app.preview_account.is_none());
+        assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+        assert!(app.home.recently_played.get().is_some());
+        assert_eq!(app.last_account.as_deref(), Some("alice"));
+    }
+
+    /// When Spotify confirms another account, what the preview showed of
+    /// the last one goes, and the new account is the one remembered.
+    #[test]
+    fn another_account_replaces_the_preview() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.rootlist_cache = Some(CachedRootlist {
+            account_id: "alice".into(),
+            entries: vec![crate::player::RootlistEntry::Playlist(
+                "spotify:playlist:a".into(),
+            )],
+        });
+        app.start_preview("alice".into());
+        let generation = app.account_caches_generation;
+        app.receive_account_caches(
+            "alice",
+            generation,
+            cached_playlists(&["a"]),
+            Some(cached_home()),
+        );
+        app.handle_auth(AuthStatus::Connected {
+            username: "bob".into(),
+        });
+        app.handle_api(ApiResponse::Me(Ok(User {
+            id: "bob".into(),
+            ..User::default()
+        })));
+        assert!(app.rootlist.is_empty());
+        assert!(app.home.recently_played.get().is_none());
+        assert!(
+            !listed_playlists(&app).is_some_and(|ids| ids.contains(&"a".to_string())),
+            "alice's list is not bob's"
+        );
+        assert_eq!(app.last_account.as_deref(), Some("bob"));
+    }
+
+    /// A stored sign-in that fails, or signing out, leaves nothing of the
+    /// preview on screen or remembered.
+    #[test]
+    fn a_failed_sign_in_ends_the_preview() {
+        let mut app = headless_app();
+        app.backend.set_offline(true);
+        app.start_preview("alice".into());
+        let generation = app.account_caches_generation;
+        app.receive_account_caches("alice", generation, cached_playlists(&["a"]), None);
+        app.handle_auth(AuthStatus::Failed("no network".into()));
+        assert!(!app.previewing());
+        assert!(app.library.playlists.get().is_none());
+
+        app.last_account = Some("alice".into());
+        app.start_preview("alice".into());
+        app.handle_auth(AuthStatus::SignedOut);
+        assert!(!app.previewing());
+        assert!(app.last_account.is_none(), "the next start asks to sign in");
     }
 
     /// The streaming session does not always name a playlist's owner. The

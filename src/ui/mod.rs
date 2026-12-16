@@ -39,7 +39,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
     keys::handle(app, ctx);
-    let signed_in = app.is_connected() && app.user.is_some();
+    // A start that restores a sign-in shows the last account's cached
+    // library at once; Spotify's answer replaces it.
+    let signed_in = (app.is_connected() && app.user.is_some()) || app.previewing();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)
         || (app.is_connected() && app.user.is_none());
     if !signed_in {
@@ -142,8 +144,7 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
         return;
     }
     let panels = app.lyrics_fullscreen.is_none()
-        && app.is_connected()
-        && app.user.is_some()
+        && ((app.is_connected() && app.user.is_some()) || app.previewing())
         && app.soloist_view() == crate::app::SoloistView::App;
     let width = main_min_width(
         topbar::least_width(ctx),
