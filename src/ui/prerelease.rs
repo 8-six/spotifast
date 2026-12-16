@@ -180,9 +180,9 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
                 if palette.dark {
                     shade(0.18)
                 } else {
-                    super::blend(palette.window, top, 0.12)
+                    super::blend(palette.panel, top, 0.12)
                 },
-                palette.window,
+                palette.panel,
             ),
         );
     }

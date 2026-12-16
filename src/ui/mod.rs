@@ -68,6 +68,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         fastframe_titlebar::resize(ui);
         return;
     }
+    // The window's colour shows between the rounded panels.
+    ui.painter()
+        .rect_filled(ui.max_rect(), 0.0, app.palette.window);
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
         fastframe_titlebar::drag(
             ui,
@@ -315,8 +318,9 @@ fn page_tint(app: &mut App) -> Option<Color32> {
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let tint = page_tint(app);
-    egui::CentralPanel::default()
-        .frame(Frame::new().fill(palette.window))
+    let gaps = theme::panel_gaps(true, true);
+    let response = egui::CentralPanel::default()
+        .frame(theme::panel_frame(&palette, gaps))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
@@ -410,6 +414,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 palette.dark,
             );
         });
+    theme::round_panel(ui, response.response.rect, gaps, &palette);
 }
 
 /// Where the "Why?" link of the slow-app banner leads.
@@ -567,7 +572,7 @@ fn banner(
 }
 
 /// The gradient behind a page's header, top to bottom: the art's colour
-/// blended into the window, stronger on a cover's own page than on an
+/// blended into the page's panel, stronger on a cover's own page than on an
 /// overview, or else the palette's `tint` fading out, whose alpha is its
 /// strength. `None` leaves the plain window.
 fn header_wash(
@@ -577,7 +582,7 @@ fn header_wash(
 ) -> Option<(Color32, Color32)> {
     if let Some(art) = art {
         let strength = if overview { 0.45 } else { 0.85 };
-        return Some((blend(palette.window, art, strength), palette.window));
+        return Some((blend(palette.panel, art, strength), palette.panel));
     }
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
 }
@@ -869,8 +874,8 @@ mod tests {
         let art = Color32::from_rgb(0x50, 0x38, 0xc8);
         let (page, _) = header_wash(&palette, false, Some(art)).unwrap();
         let (overview, _) = header_wash(&palette, true, Some(art)).unwrap();
-        assert_eq!(page, blend(palette.window, art, 0.85));
-        assert_eq!(overview, blend(palette.window, art, 0.45));
+        assert_eq!(page, blend(palette.panel, art, 0.85));
+        assert_eq!(overview, blend(palette.panel, art, 0.45));
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(

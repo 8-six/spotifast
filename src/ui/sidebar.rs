@@ -547,14 +547,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.settings.sidebar_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()) - beside,
     );
+    let gaps = theme::panel_gaps(true, false);
     let panel = egui::Panel::left("sidebar")
         .resizable(true)
         .default_size(app.settings.sidebar_width)
         .size_range(fit.range.clone())
         .show_separator_line(false)
-        .frame(Frame::new().fill(palette.panel).inner_margin(Margin {
-            left: 12,
-            right: 8,
+        .frame(theme::panel_frame(&palette, gaps).inner_margin(Margin {
+            left: 8,
+            right: 4,
             top,
             bottom: if expanded_art { 0 } else { 8 },
         }));
@@ -571,6 +572,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             paint_expanded_art(app, ui, rect);
         }
     });
+    theme::round_panel(ui, response.response.rect, gaps, &palette);
     let width = response.response.rect.width();
     if (width - app.settings.sidebar_width).abs() > 1.0
         && super::panel_width_chosen(ui, "sidebar", &fit)

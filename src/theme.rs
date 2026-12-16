@@ -40,24 +40,26 @@ pub struct Palette {
 
 impl Palette {
     pub fn dark() -> Self {
+        // Neutral greys on black, the way Spotify's desktop app lays its
+        // panels out: the window shows between rounded panels.
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0f, 0x11, 0x14),
-            panel: Color32::from_rgb(0x15, 0x18, 0x1c),
-            surface: Color32::from_rgb(0x1d, 0x21, 0x27),
-            surface_hover: Color32::from_rgb(0x26, 0x2b, 0x33),
-            surface_active: Color32::from_rgb(0x2f, 0x35, 0x3f),
-            outline: Color32::from_rgb(0x2a, 0x30, 0x38),
-            text: Color32::from_rgb(0xf2, 0xf4, 0xf6),
-            secondary: Color32::from_rgb(0xa9, 0xb1, 0xbc),
-            dim: Color32::from_rgb(0x6e, 0x77, 0x84),
+            window: Color32::from_rgb(0x00, 0x00, 0x00),
+            panel: Color32::from_rgb(0x12, 0x12, 0x12),
+            surface: Color32::from_rgb(0x1f, 0x1f, 0x1f),
+            surface_hover: Color32::from_rgb(0x2a, 0x2a, 0x2a),
+            surface_active: Color32::from_rgb(0x33, 0x33, 0x33),
+            outline: Color32::from_rgb(0x29, 0x29, 0x29),
+            text: Color32::from_rgb(0xff, 0xff, 0xff),
+            secondary: Color32::from_rgb(0xb3, 0xb3, 0xb3),
+            dim: Color32::from_rgb(0x7c, 0x7c, 0x7c),
             accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
-            accent_hover: Color32::from_rgb(0x3c, 0xe8, 0x7a),
-            on_accent: Color32::from_rgb(0x0a, 0x14, 0x0e),
-            danger: Color32::from_rgb(0xf5, 0x71, 0x7f),
-            warning: Color32::from_rgb(0xf2, 0xb8, 0x5c),
-            overlay: Color32::from_rgb(0x22, 0x27, 0x2e),
-            shadow: Color32::from_black_alpha(140),
+            accent_hover: Color32::from_rgb(0x3b, 0xe4, 0x77),
+            on_accent: Color32::from_rgb(0x00, 0x00, 0x00),
+            danger: Color32::from_rgb(0xf1, 0x5e, 0x6c),
+            warning: Color32::from_rgb(0xff, 0xa4, 0x2b),
+            overlay: Color32::from_rgb(0x28, 0x28, 0x28),
+            shadow: Color32::from_black_alpha(160),
             tint: Color32::TRANSPARENT,
         }
     }
@@ -65,15 +67,15 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xf8, 0xf9, 0xfb),
+            window: Color32::from_rgb(0xe9, 0xea, 0xec),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xee, 0xf0, 0xf3),
-            surface_hover: Color32::from_rgb(0xe3, 0xe6, 0xeb),
-            surface_active: Color32::from_rgb(0xd7, 0xdb, 0xe1),
-            outline: Color32::from_rgb(0xdd, 0xe1, 0xe6),
-            text: Color32::from_rgb(0x14, 0x17, 0x1a),
-            secondary: Color32::from_rgb(0x53, 0x5b, 0x66),
-            dim: Color32::from_rgb(0x8b, 0x93, 0x9e),
+            surface: Color32::from_rgb(0xf1, 0xf2, 0xf4),
+            surface_hover: Color32::from_rgb(0xe6, 0xe7, 0xea),
+            surface_active: Color32::from_rgb(0xda, 0xdc, 0xe0),
+            outline: Color32::from_rgb(0xdd, 0xdf, 0xe3),
+            text: Color32::from_rgb(0x12, 0x12, 0x12),
+            secondary: Color32::from_rgb(0x55, 0x57, 0x5c),
+            dim: Color32::from_rgb(0x8a, 0x8d, 0x93),
             accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
             accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
             on_accent: Color32::WHITE,
@@ -255,6 +257,8 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
 }
 
 pub const RADIUS: u8 = 8;
+/// The window's colour between its rounded panels, and around them.
+pub const PANEL_GAP: i8 = 8;
 pub const RADIUS_SMALL: u8 = 4;
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
@@ -568,6 +572,42 @@ fastframe_icons::icons! {
 }
 
 /// A static icon.
+/// The frame of one of the window's rounded panels, the sidebar, the page
+/// and the side panels: the panel colour, set off from the window's edge
+/// and its neighbours by `gaps`.
+pub fn panel_frame(palette: &Palette, gaps: egui::Margin) -> egui::Frame {
+    egui::Frame::new()
+        .fill(palette.panel)
+        .corner_radius(RADIUS)
+        .outer_margin(gaps)
+}
+
+/// The gaps a panel keeps: from the window's edge or a neighbour on the
+/// sides asked for, and from the window's top and the player bar.
+pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
+    egui::Margin {
+        left: if left { PANEL_GAP } else { 0 },
+        right: if right { PANEL_GAP } else { 0 },
+        top: PANEL_GAP,
+        bottom: PANEL_GAP,
+    }
+}
+
+/// Rounds the corners of a panel drawn with [`panel_frame`] over whatever
+/// its contents drew there, such as a cover's wash or a scrolled row, by
+/// painting the window's colour just outside the curve. `rect` is the
+/// panel's whole rect, gaps included.
+pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Palette) {
+    let ctx = ui.ctx();
+    let painter = egui::Painter::new(ctx.clone(), ui.layer_id(), ctx.content_rect());
+    painter.rect_stroke(
+        rect - gaps,
+        RADIUS,
+        Stroke::new(f32::from(RADIUS) * 0.5, palette.window),
+        egui::StrokeKind::Outside,
+    );
+}
+
 pub fn icon(ui: &mut egui::Ui, icon: Icon, size: f32, color: Color32) -> Response {
     ui.add(icon.image(color, size))
 }

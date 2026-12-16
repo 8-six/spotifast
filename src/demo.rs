@@ -10962,7 +10962,7 @@ mod tests {
             &mut app,
             vec![egui::Event::PointerMoved(egui::pos2(
                 start.x,
-                800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                800.0 - crate::theme::PLAYER_BAR_HEIGHT - f32::from(crate::theme::PANEL_GAP) - 14.0,
             ))],
         );
         for _ in 0..400 {
@@ -12418,7 +12418,10 @@ mod tests {
                 &mut app,
                 vec![egui::Event::PointerMoved(egui::pos2(
                     112.0,
-                    800.0 - crate::theme::PLAYER_BAR_HEIGHT - 14.0,
+                    800.0
+                        - crate::theme::PLAYER_BAR_HEIGHT
+                        - f32::from(crate::theme::PANEL_GAP)
+                        - 14.0,
                 ))],
             );
             for _ in 0..400 {

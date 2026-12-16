@@ -3637,7 +3637,7 @@ pub fn chips<T: PartialEq + Copy>(
 ) -> Option<T> {
     let mut selected = None;
     let id = ui.next_auto_id();
-    chip_row(ui, id, palette.window, |ui| {
+    chip_row(ui, id, palette.panel, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
             let chip = theme::soft_button(ui, palette, None, label, *value == current);
