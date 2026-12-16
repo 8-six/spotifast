@@ -3976,10 +3976,9 @@ pub fn search_field(
     response
 }
 
-/// A toggle drawn as a switch: fastframe-ui's, in the look's switch style.
+/// A toggle drawn as a switch: fastframe-ui's, with the controls' corners.
 pub fn switch(ui: &mut Ui, _palette: &Palette, label: &str, on: &mut bool) -> egui::Response {
-    let response =
-        ui.add(fastframe_ui::Toggle::without_label(on).style(&fastframe_ui::toggle_styles::Switch));
+    let response = ui.add(fastframe_ui::Toggle::without_label(on).style(&crate::look::SwitchStyle));
     let checked = *on;
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::Switch, ui.is_enabled(), checked, label)

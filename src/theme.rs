@@ -459,7 +459,8 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.grid.striped = false;
     visuals.table.striped = false;
     visuals.slider_trailing_fill = true;
-    visuals.handle_shape = egui::style::HandleShape::Circle;
+    // A rounded bar, like every other control: no circles.
+    visuals.handle_shape = egui::style::HandleShape::Rect { aspect_ratio: 0.5 };
 
     use egui::FontFamily::{Monospace, Proportional};
     use egui::{FontId, TextStyle};
@@ -1296,6 +1297,40 @@ pub(crate) mod tests {
         assert_ne!(hover, Color32::WHITE);
         assert_eq!((hover.r(), hover.g()), (0xff, 0x00), "{hover:?}");
         assert!(hover.b() >= 0x3c && hover.b() < 0x50, "{hover:?}");
+    }
+
+    /// The settings switch and the slider handle are rounded squares,
+    /// like every other control: neither paints a circle or a pill.
+    #[test]
+    fn switches_and_slider_handles_keep_the_controls_corners() {
+        // #given a switch that is on and a slider, in the app's style
+        let ctx = egui::Context::default();
+        let palette = Palette::dark();
+        let mut on = true;
+        let mut value = 0.5_f32;
+        apply(&ctx, &palette);
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            crate::ui::widgets::switch(ui, &palette, "Switch", &mut on);
+            ui.add(egui::Slider::new(&mut value, 0.0..=1.0));
+        });
+        output.textures_delta.clear();
+
+        // #then no circle is painted, and no corner is rounder than a control's
+        fn check(shape: &egui::epaint::Shape) {
+            match shape {
+                egui::epaint::Shape::Circle(circle) => panic!("a circle: {circle:?}"),
+                egui::epaint::Shape::Rect(rect) => {
+                    let corner = rect.corner_radius.nw.max(rect.corner_radius.se);
+                    assert!(corner <= CONTROL_RADIUS, "{rect:?}");
+                }
+                egui::epaint::Shape::Vec(shapes) => shapes.iter().for_each(check),
+                _ => {}
+            }
+        }
+        output
+            .shapes
+            .iter()
+            .for_each(|clipped| check(&clipped.shape));
     }
 
     /// The logo drawn in the app is the app icon's own picture, not a

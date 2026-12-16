@@ -202,6 +202,64 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
 pub static SOFT: SoftStyle = SoftStyle;
 
+/// The settings switch: fastframe's switch with the controls' corners in
+/// place of a pill, so its track and thumb match every other control.
+pub struct SwitchStyle;
+
+/// The gap between a switch's thumb and its track's edge.
+const SWITCH_INSET: f32 = 2.0;
+
+impl fastframe_ui::ToggleStyle for SwitchStyle {
+    fn paint(&self, ui: &egui::Ui, toggle: &fastframe_ui::ToggleConfiguration<'_>) {
+        let theme = fastframe_ui::tokens(ui.ctx());
+        let track = toggle.indicator;
+        let on = if toggle.is_on {
+            toggle.tint.map_or(theme.primary.background, |tint| {
+                tint.fill(&theme).background
+            })
+        } else {
+            theme.controls.switch
+        };
+        let on = if toggle.state.enabled {
+            on
+        } else {
+            on.gamma_multiply(0.5)
+        };
+        let radius = f32::from(CONTROL_RADIUS).min(track.height() / 2.0);
+        let painter = toggle.painter();
+        painter.rect_filled(track, radius, on);
+        let thumb = track.height() - 2.0 * SWITCH_INSET;
+        let travel = track.width() - thumb - 2.0 * SWITCH_INSET;
+        let thumb = Rect::from_min_size(
+            egui::pos2(
+                track.left() + SWITCH_INSET + travel * toggle.progress.clamp(0.0, 1.0),
+                track.center().y - thumb / 2.0,
+            ),
+            Vec2::splat(thumb),
+        );
+        painter.rect_filled(
+            thumb,
+            (radius - SWITCH_INSET).max(1.0),
+            theme.controls.switch_thumb,
+        );
+        let label = if toggle.state.enabled {
+            theme.foreground
+        } else {
+            theme.muted_foreground
+        };
+        toggle.paint_label(ui, label);
+        toggle.paint_focus_ring(&theme, track, radius);
+    }
+
+    fn layout(&self, size: Size) -> fastframe_ui::ToggleLayout {
+        fastframe_ui::toggle_styles::Switch.layout(size)
+    }
+
+    fn role(&self) -> egui::accesskit::Role {
+        egui::accesskit::Role::Switch
+    }
+}
+
 /// The text button of main actions such as Follow or Save: filled for the
 /// primary action, outlined otherwise, with the controls' corners.
 pub struct ActionStyle;
