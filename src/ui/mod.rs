@@ -380,6 +380,18 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                         })
                         .show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
+                            // A page that replaces another fades in as it
+                            // rises into place.
+                            let arrived = crate::motion::enter(
+                                ui.ctx(),
+                                Id::unique("page-enter"),
+                                Id::unique(&page_key).value(),
+                                crate::motion::EMPHASIS,
+                            );
+                            if arrived < 1.0 {
+                                ui.multiply_opacity(arrived);
+                                ui.add_space(crate::motion::RISE * (1.0 - arrived));
+                            }
                             match page {
                                 Page::Home => home::show(app, ui),
                                 Page::TopSongs => collection::top_songs(app, ui),

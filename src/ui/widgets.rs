@@ -86,11 +86,12 @@ pub(super) fn paint_cover_with_thumbnail(
     let at = |url| CoverAt { url, rect, corner };
     // A copy at this size, or while it is made, the nearest copy of the
     // same artwork already on the GPU.
-    let loaded = sources.requested.is_some_and(|url| {
-        paint_cover_url(ui, at(url), art, false) || paint_nearest_copy(ui, at(url), art)
-    }) || sources
-        .previous
-        .is_some_and(|url| paint_ready_cover_url(ui, at(url), art))
+    let loaded = sources
+        .requested
+        .is_some_and(|url| paint_arriving_cover(ui, palette, at(url), art))
+        || sources
+            .previous
+            .is_some_and(|url| paint_ready_cover_url(ui, at(url), art))
         || sources.softened.is_some_and(|texture| {
             paint_cover_texture(
                 ui,
@@ -105,20 +106,49 @@ pub(super) fn paint_cover_with_thumbnail(
             .thumbnail
             .is_some_and(|url| paint_cover_url(ui, at(url), art, sources.align_thumbnail));
     if !loaded {
-        let painter = ui.painter();
-        let fill = if palette.dark {
-            palette.surface_hover
-        } else {
-            palette.surface_active
-        };
-        if radius >= rect.width() / 2.0 - 0.5 {
-            painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
-        } else {
-            painter.rect_filled(rect, corner, fill);
-        }
+        paint_cover_placeholder(ui, palette, rect, corner);
         let icon_size = (rect.width() * 0.42).clamp(12.0, 64.0);
         theme::paint_icon(ui, fallback, rect, icon_size, palette.dim);
     }
+}
+
+/// The plain fill a cover shows while it has no artwork.
+fn paint_cover_placeholder(ui: &Ui, palette: &Palette, rect: Rect, corner: CornerRadius) {
+    let painter = ui.painter();
+    let fill = if palette.dark {
+        palette.surface_hover
+    } else {
+        palette.surface_active
+    };
+    if f32::from(corner.nw) >= rect.width() / 2.0 - 0.5 {
+        painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
+    } else {
+        painter.rect_filled(rect, corner, fill);
+    }
+}
+
+/// Paints `cover`'s artwork at its size, fading it in over what stood in
+/// for it when it arrives after the cover was first drawn without it: a
+/// copy at another size, or the plain fill. Artwork that is there the first
+/// time it is drawn shows at once.
+fn paint_arriving_cover(
+    ui: &Ui,
+    palette: &Palette,
+    cover: CoverAt<'_>,
+    art: Option<&crate::images::ArtLoader>,
+) -> bool {
+    let fade = egui::Id::unique(("cover-in", cover.url, cover.rect.width().round() as i32));
+    let ctx = ui.ctx();
+    let Some(texture) = cover_copy(ui, cover.url, cover.rect.size(), art) else {
+        crate::motion::toggle(ctx, fade, false, crate::motion::STANDARD);
+        return paint_nearest_copy(ui, cover, art);
+    };
+    let shown = crate::motion::toggle(ctx, fade, true, crate::motion::STANDARD);
+    if shown < 1.0 && !paint_nearest_copy(ui, cover, art) {
+        paint_cover_placeholder(ui, palette, cover.rect, cover.corner);
+    }
+    paint_texture_faded(ui, texture, cover.rect, cover.corner, false, shown);
+    true
 }
 
 /// A cover to paint: its artwork, where it goes, and its corners.
@@ -305,6 +335,18 @@ fn paint_cover_texture(
     corner: CornerRadius,
     shift_thumbnail: bool,
 ) {
+    paint_texture_faded(ui, texture, rect, corner, shift_thumbnail, 1.0);
+}
+
+/// [`paint_cover_texture`] at `opacity`.
+fn paint_texture_faded(
+    ui: &Ui,
+    texture: egui::load::SizedTexture,
+    rect: Rect,
+    corner: CornerRadius,
+    shift_thumbnail: bool,
+    opacity: f32,
+) {
     let image_aspect = texture.size.x / texture.size.y;
     let rect_aspect = rect.width() / rect.height();
     let mut uv = if image_aspect > rect_aspect {
@@ -325,6 +367,7 @@ fn paint_cover_texture(
     egui::Image::new(texture)
         .uv(uv)
         .corner_radius(corner)
+        .tint(Color32::WHITE.gamma_multiply(opacity))
         .paint_at(ui, rect);
 }
 
@@ -3162,13 +3205,20 @@ pub fn card(
     let mut play = false;
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
-        if hovered {
+        let focused = response.has_focus();
+        let lit = crate::motion::toggle(
+            ui.ctx(),
+            response.id.with("lit"),
+            hovered || focused,
+            crate::motion::QUICK,
+        );
+        if lit > 0.0 {
             ui.painter().rect_filled(
                 rect,
                 CornerRadius::same(theme::RADIUS),
                 palette
                     .surface_hover
-                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 }),
+                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 } * lit),
             );
         }
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
@@ -3215,16 +3265,41 @@ pub fn card(
         ui.painter()
             .galley(subtitle_pos, subtitle_galley, palette.secondary);
 
-        if playable && hovered {
+        // The play button rises into the cover's corner as the card lights
+        // up, and sinks away as it dims; a playing card keeps it.
+        let shown = crate::motion::toggle(
+            ui.ctx(),
+            response.id.with("play"),
+            playable && (hovered || focused || playing),
+            crate::motion::STANDARD,
+        );
+        if playable && shown > 0.0 {
             let button_rect = Rect::from_center_size(
-                pos2(image_rect.right() - 26.0, image_rect.bottom() - 26.0),
+                pos2(
+                    image_rect.right() - 26.0,
+                    image_rect.bottom() - 26.0 + crate::motion::RISE * (1.0 - shown),
+                ),
                 Vec2::splat(44.0),
             );
+            if palette.dark {
+                let shadow = egui::epaint::Shadow {
+                    offset: [0, 8],
+                    blur: 16,
+                    spread: 0,
+                    color: Color32::from_black_alpha((100.0 * shown) as u8),
+                };
+                ui.painter()
+                    .add(shadow.as_shape(button_rect, CornerRadius::same(22)));
+            }
             let mut child = ui.new_child(
                 UiBuilder::new()
                     .max_rect(button_rect)
                     .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
             );
+            child.multiply_opacity(shown);
+            if shown < 1.0 && !(hovered || focused) {
+                child.disable();
+            }
             play = theme::circle_button(
                 &mut child,
                 if playing {
