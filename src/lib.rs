@@ -51,6 +51,7 @@ pub mod single_instance;
 pub mod sink;
 pub mod soloist;
 pub mod sonos;
+pub mod startup;
 mod storage;
 pub mod terminate;
 pub mod theme;

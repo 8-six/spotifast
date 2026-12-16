@@ -464,6 +464,7 @@ pub(crate) fn run() -> eframe::Result<()> {
         eprintln!("not logging: {error}");
     }
     folders.log();
+    spotifast::startup::mark("logging ready");
     if let Err(error) = dirs_ready {
         log::warn!("unable to create the application directories: {error}");
     }
@@ -475,6 +476,7 @@ pub(crate) fn run() -> eframe::Result<()> {
         log::warn!("unable to set the Dock icon: {error}");
     }
     let mut settings = settings::Settings::load(&dirs.settings_file());
+    spotifast::startup::mark("settings loaded");
     // An update an earlier run downloaded installs now, before anything
     // opens, when it installs on its own. The helper relaunches the new
     // version with this launch's link and options; it shows the window,
@@ -542,6 +544,7 @@ pub(crate) fn run() -> eframe::Result<()> {
     }
     #[allow(unused_mut)]
     let mut app = app::App::new(&waker, dirs, settings, options);
+    spotifast::startup::mark("app created");
     if guarded {
         app.remember_newest_run();
         app.enable_desktop_themes();
@@ -632,6 +635,7 @@ pub(crate) fn run() -> eframe::Result<()> {
     // asked for, a wake, or a menu item chosen; its sleep serves AppKit's
     // loop on macOS, so the menu-bar item answers meanwhile.
     let shell = fastframe_shell::Shell::new(app, &waker).start_hidden(start_hidden);
+    spotifast::startup::mark("shell ready");
     shell.run(|lease| {
         #[cfg(windows)]
         let creator_waker = waker.clone();
@@ -676,6 +680,7 @@ pub(crate) fn run() -> eframe::Result<()> {
                     );
                 }
             }
+            spotifast::startup::mark("window created");
             let mut app = lease.take(&cc.egui_ctx);
             // Built once per window, before the first frame; the
             // handler wakes the loop so a menu pick is not held until
@@ -1348,6 +1353,7 @@ impl eframe::App for Shell {
         let mut stalls = std::mem::take(&mut self.stalls);
         stalls.ui(|| self.draw(ui));
         self.stalls = stalls;
+        spotifast::startup::first_frame();
     }
 
     /// The window paints itself over eframe's own ground.

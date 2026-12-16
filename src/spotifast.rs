@@ -5,5 +5,6 @@
 mod entrypoint;
 
 fn main() -> eframe::Result<()> {
+    spotifast::startup::begin();
     entrypoint::run()
 }
