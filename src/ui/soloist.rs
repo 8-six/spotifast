@@ -214,7 +214,8 @@ fn progress(app: &App, ui: &mut egui::Ui, step: usize) {
 fn badge(ui: &mut egui::Ui, palette: &theme::Palette, icon: theme::Icon, color: egui::Color32) {
     const SIZE: f32 = 52.0;
     let (rect, _) = ui.allocate_exact_size(Vec2::splat(SIZE), egui::Sense::hover());
-    ui.painter().circle_filled(
+    theme::dot(
+        ui.painter(),
         rect.center(),
         SIZE / 2.0,
         super::blend(palette.panel, color, 0.16),

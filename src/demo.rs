@@ -6681,11 +6681,16 @@ mod tests {
                 |ui| crate::ui::player_bar::show(app, ui),
             );
             output.textures_delta.clear();
-            // The play disc is the bar's only circle this large.
+            // The play button is the bar's only filled square this large.
             fn discs(shape: &egui::epaint::Shape, found: &mut Vec<egui::Color32>) {
                 match shape {
-                    egui::epaint::Shape::Circle(circle) if circle.radius > 17.0 => {
-                        found.push(circle.fill);
+                    egui::epaint::Shape::Rect(rect)
+                        if rect.rect.width() > 34.0
+                            && rect.rect.width() < 60.0
+                            && (rect.rect.width() - rect.rect.height()).abs() < 0.5
+                            && rect.fill != egui::Color32::TRANSPARENT =>
+                    {
+                        found.push(rect.fill);
                     }
                     egui::epaint::Shape::Vec(shapes) => {
                         shapes.iter().for_each(|shape| discs(shape, found));
@@ -6709,8 +6714,9 @@ mod tests {
         let fills = draw(&mut app, play);
 
         // #then the disc grows in the theme's own hover, not white
-        assert_eq!(fills, vec![app.palette.text_hover()]);
-        assert_ne!(fills[0], egui::Color32::WHITE);
+        // The cover placeholder is a square too, so look for the hover fill.
+        assert!(fills.contains(&app.palette.text_hover()), "{fills:?}");
+        assert!(!fills.contains(&egui::Color32::WHITE), "{fills:?}");
         app.backend.shutdown();
     }
 

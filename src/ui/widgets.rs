@@ -82,6 +82,7 @@ pub(super) fn paint_cover_with_thumbnail(
     if !ui.is_rect_visible(rect) {
         return;
     }
+    let radius = theme::capped_corner(radius, rect.width().min(rect.height()));
     let corner = CornerRadius::same(radius.min(127.0) as u8);
     let at = |url| CoverAt { url, rect, corner };
     // A copy at this size, or while it is made, the nearest copy of the
@@ -120,11 +121,7 @@ fn paint_cover_placeholder(ui: &Ui, palette: &Palette, rect: Rect, corner: Corne
     } else {
         palette.surface_active
     };
-    if f32::from(corner.nw) >= rect.width() / 2.0 - 0.5 {
-        painter.circle_filled(rect.center(), rect.width() / 2.0, fill);
-    } else {
-        painter.rect_filled(rect, corner, fill);
-    }
+    painter.rect_filled(rect, corner, fill);
 }
 
 /// Paints `cover`'s artwork at its size, fading it in over what stood in
@@ -373,6 +370,7 @@ fn paint_texture_faded(
 
 /// A soft drop shadow under a cover or card.
 pub fn paint_shadow(ui: &Ui, palette: &Palette, rect: Rect, radius: f32) {
+    let radius = theme::capped_corner(radius, rect.width().min(rect.height()));
     if !palette.dark {
         return;
     }
@@ -1257,19 +1255,22 @@ fn picker_row(
             let center = pos2(rect.right() - 20.0, rect.center().y);
             match mark {
                 Mark::Checked => {
-                    ui.painter().circle_filled(center, 9.0, palette.accent);
+                    theme::dot(ui.painter(), center, 9.0, palette.accent);
                     Icon::Check
                         .image(palette.on_accent, 12.0)
                         .paint_at(ui, Rect::from_center_size(center, Vec2::splat(12.0)));
                 }
                 Mark::Unchecked => {
-                    ui.painter()
-                        .circle_stroke(center, 8.5, Stroke::new(1.5, palette.secondary));
+                    theme::dot_stroke(
+                        ui.painter(),
+                        center,
+                        8.5,
+                        Stroke::new(1.5, palette.secondary),
+                    );
                 }
                 Mark::Unknown => {
                     let faint = palette.secondary.gamma_multiply(0.4);
-                    ui.painter()
-                        .circle_stroke(center, 8.5, Stroke::new(1.5, faint));
+                    theme::dot_stroke(ui.painter(), center, 8.5, Stroke::new(1.5, faint));
                 }
             }
         }
@@ -3289,7 +3290,7 @@ pub fn card(
                     color: Color32::from_black_alpha((100.0 * shown) as u8),
                 };
                 ui.painter()
-                    .add(shadow.as_shape(button_rect, CornerRadius::same(22)));
+                    .add(shadow.as_shape(button_rect, CornerRadius::same(theme::RADIUS)));
             }
             let mut child = ui.new_child(
                 UiBuilder::new()
@@ -3482,7 +3483,11 @@ fn skeleton_cards_sized(
         }
         let painter = ui.painter();
         let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(CARD_ART));
-        let radius = if round { CARD_ART / 2.0 } else { 6.0 };
+        let radius = if round {
+            theme::corner_for(CARD_ART)
+        } else {
+            6.0
+        };
         painter.rect_filled(art, CornerRadius::same(radius as u8), fill);
         let title = Rect::from_min_size(
             pos2(art.left(), art.bottom() + 12.0),
@@ -3696,8 +3701,12 @@ pub fn thin_slider_at(
         let fill = if active { palette.accent } else { palette.text };
         ui.painter().rect_filled(filled, 2.0, fill);
         if active {
-            ui.painter()
-                .circle_filled(pos2(filled.right(), bar.center().y), 6.0, palette.text);
+            theme::dot(
+                ui.painter(),
+                pos2(filled.right(), bar.center().y),
+                6.0,
+                palette.text,
+            );
         }
     }
     event
@@ -3884,11 +3893,11 @@ pub fn search_field(
     } else {
         palette.surface
     };
-    ui.painter().rect_filled(rect, height / 2.0, fill);
+    ui.painter().rect_filled(rect, theme::CONTROL_RADIUS, fill);
     if has_focus {
         ui.painter().rect_stroke(
             rect,
-            height / 2.0,
+            theme::CONTROL_RADIUS,
             Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
             egui::StrokeKind::Inside,
         );

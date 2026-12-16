@@ -420,7 +420,8 @@ pub(super) fn step(
     ui.horizontal_top(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let (badge, _) = ui.allocate_exact_size(Vec2::splat(22.0), egui::Sense::hover());
-        ui.painter().circle_filled(
+        theme::dot(
+            ui.painter(),
             badge.center(),
             11.0,
             super::blend(palette.panel, palette.accent, 0.18),

@@ -221,7 +221,7 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, data: &Prerelease) {
                     } else {
                         Stroke::NONE
                     })
-                    .corner_radius(24)
+                    .corner_radius(crate::theme::RADIUS)
                     .min_size(vec2(content_width + 48.0, 48.0)),
             )
             .on_hover_text(gettext(locale, "Pre-save on Spotify"));

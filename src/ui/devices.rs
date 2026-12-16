@@ -602,7 +602,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                         Icon::Check.image(palette.secondary, 16.0).paint_at(ui,
                                             Rect::from_center_size(dot, egui::Vec2::splat(16.0)));
                                     } else {
-                                        ui.painter().circle_filled(dot, 4.0, palette.accent);
+                                        theme::dot(ui.painter(), dot, 4.0, palette.accent);
                                     }
                                 }
                                 if response.clicked()

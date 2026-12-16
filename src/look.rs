@@ -13,7 +13,7 @@ use fastframe_ui::{
     ShadowColors, ShadowShape, Size, Theme, Tokens,
 };
 
-use crate::theme::{Icon, Palette, RADIUS, RADIUS_SMALL};
+use crate::theme::{CONTROL_RADIUS, Icon, Palette, RADIUS};
 
 /// fastframe-ui's colours from a Spotifast palette.
 pub fn colors(palette: &Palette) -> Colors {
@@ -63,7 +63,7 @@ pub fn look(palette: &Palette) -> Look {
         .with_theme(Theme::uniform("Spotifast", colors))
         .with_shape(|shape| {
             // Controls round at 6, cards and menus at 8 (theme.rs RADIUS).
-            shape.radius = f32::from(RADIUS_SMALL + 2);
+            shape.radius = f32::from(CONTROL_RADIUS);
             shape.radius_lg = f32::from(RADIUS);
             let [xsmall, small, medium, large] = HEIGHTS;
             shape.controls = ControlSizes {
@@ -171,7 +171,7 @@ impl ButtonStyle for SoftStyle {
         } else {
             theme.foreground
         };
-        button.paint_frame(button.rect.height() / 2.0, fill, None);
+        button.paint_frame(f32::from(CONTROL_RADIUS), fill, None);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }
@@ -201,3 +201,58 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
 pub static SOFT: SoftStyle = SoftStyle;
+
+/// The text button of main actions such as Follow or Save: filled for the
+/// primary action, outlined otherwise, with the controls' corners.
+pub struct ActionStyle;
+
+impl ButtonStyle for ActionStyle {
+    fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
+        let theme = button.tokens();
+        let radius = f32::from(CONTROL_RADIUS);
+        if button.paint_colors(ui, theme, radius) {
+            return;
+        }
+        let state = button.state;
+        let hovered = state.enabled && state.hovered;
+        let text = if button.role == fastframe_ui::ButtonRole::Primary {
+            let fill = if hovered {
+                theme.primary.hover
+            } else {
+                theme.primary.background
+            };
+            button.paint_frame(radius, fill, None);
+            theme.primary.foreground
+        } else {
+            let edge = if hovered {
+                theme.foreground
+            } else {
+                theme.muted_foreground
+            };
+            button.painter().rect_stroke(
+                button.rect,
+                radius,
+                egui::Stroke::new(1.0, edge),
+                StrokeKind::Inside,
+            );
+            theme.foreground
+        };
+        let text = if state.enabled {
+            text
+        } else {
+            text.gamma_multiply(0.5)
+        };
+        button.paint_focus_ring(theme, radius);
+        button.paint_content(ui, text, false);
+    }
+
+    fn font(
+        &self,
+        ctx: &egui::Context,
+        theme: &Tokens,
+        size: Size,
+        tint: Option<fastframe_ui::Tint>,
+    ) -> egui::FontId {
+        fastframe_ui::button_styles::Pill.font(ctx, theme, size, tint)
+    }
+}

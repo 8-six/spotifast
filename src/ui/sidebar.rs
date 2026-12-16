@@ -197,9 +197,12 @@ fn grid_play_button(
                 spread: 0,
                 color: egui::Color32::from_black_alpha(90),
             }
-            .as_shape(rect, egui::CornerRadius::same(127)),
+            .as_shape(
+                rect,
+                egui::CornerRadius::same(theme::corner_for(size) as u8),
+            ),
         );
-        ui.painter().circle_filled(rect.center(), size / 2.0, fill);
+        theme::dot(ui.painter(), rect.center(), size / 2.0, fill);
         let icon = if playing {
             Icon::PauseFilled
         } else {
@@ -382,7 +385,7 @@ fn sort_menu(app: &mut App, ui: &mut egui::Ui, shelf: Filter, selected: LibraryS
         )
         .wrap()
         .fill(app.palette.surface)
-        .corner_radius(12)
+        .corner_radius(theme::RADIUS)
         .min_size(vec2(0.0, 28.0)),
     );
     fastframe_ui::Menu::new().show(&response, |ui| {
@@ -674,7 +677,8 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
             egui::Id::unique("sidebar-art-collapse"),
             Sense::click(),
         );
-        ui.painter().circle_filled(
+        theme::dot(
+            ui.painter(),
             chevron_rect.center(),
             10.0,
             palette.panel.gamma_multiply(0.9),
@@ -1870,7 +1874,8 @@ fn library_grid(
 
                             if pinned {
                                 let pin_rect = grid_pin_rect(cover_rect);
-                                ui.painter().circle_filled(
+                                theme::dot(
+                                    ui.painter(),
                                     pin_rect.center(),
                                     pin_rect.width() / 2.0,
                                     egui::Color32::from_black_alpha(170),

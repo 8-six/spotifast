@@ -603,8 +603,7 @@ fn liked_songs_row(app: &mut App, ui: &mut egui::Ui, artist: &Artist, count: usi
     );
     // Small heart badge in the avatar's bottom-right corner.
     let badge_center = avatar.right_bottom() - egui::vec2(6.0, 6.0);
-    ui.painter()
-        .circle_filled(badge_center, 10.0, palette.accent);
+    theme::dot(ui.painter(), badge_center, 10.0, palette.accent);
     theme::paint_icon(
         ui,
         Icon::HeartFilled,

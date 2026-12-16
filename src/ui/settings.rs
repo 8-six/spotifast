@@ -203,7 +203,7 @@ fn slider_value_style(style: &mut egui::Style, palette: &Palette) {
     style.visuals.widgets.inactive.bg_fill = palette.surface;
     style.visuals.widgets.hovered.bg_fill = palette.surface_hover;
     style.visuals.widgets.active.bg_fill = palette.surface_active;
-    let pill = CornerRadius::same(14);
+    let pill = CornerRadius::same(theme::CONTROL_RADIUS);
     for widget in [
         &mut style.visuals.widgets.inactive,
         &mut style.visuals.widgets.hovered,
@@ -2337,7 +2337,7 @@ fn eq_slider(ui: &mut egui::Ui, palette: &Palette, label: &str, value: &mut f32,
                 Stroke::new(1.0, palette.dim),
             );
             let handle = pos2(track.center().x, y_of(*value));
-            painter.circle_filled(handle, 7.0, palette.text);
+            theme::dot(painter, handle, 7.0, palette.text);
             if response.hovered() || response.dragged() {
                 painter.text(
                     pos2(track.center().x, rect.top() + 2.0),
@@ -2397,7 +2397,12 @@ fn eq_curve(ui: &mut egui::Ui, palette: &Palette, settings: &crate::eq::EqSettin
     };
     painter.add(Shape::line(points, Stroke::new(2.0, color)));
     for (hz, db) in crate::eq::BANDS.iter().zip(settings.bands_db) {
-        painter.circle_filled(pos2(x_of(*hz), y_of(db + settings.preamp_db)), 3.0, color);
+        theme::dot(
+            painter,
+            pos2(x_of(*hz), y_of(db + settings.preamp_db)),
+            3.0,
+            color,
+        );
     }
 }
 
@@ -2722,7 +2727,7 @@ mod tests {
             super::slider_value_style(&mut style, &palette);
             assert_eq!(
                 style.visuals.widgets.inactive.corner_radius,
-                egui::CornerRadius::same(14)
+                egui::CornerRadius::same(crate::theme::CONTROL_RADIUS)
             );
         });
         output.textures_delta.clear();

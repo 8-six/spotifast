@@ -134,7 +134,7 @@ fn badge(
     });
     ui.painter().rect_filled(
         rect,
-        CornerRadius::same(14),
+        CornerRadius::same(theme::CONTROL_RADIUS),
         palette.accent.gamma_multiply(0.16),
     );
     let icon_center = if labels {
@@ -178,7 +178,7 @@ fn nav_button(
         } else {
             egui::Color32::from_black_alpha(20)
         };
-        ui.painter().circle_filled(rect.center(), 16.0, fill);
+        theme::dot(ui.painter(), rect.center(), 16.0, fill);
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {
@@ -446,7 +446,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         palette.surface
                     };
-                    ui.painter().circle_filled(rect.center(), 18.0, fill);
+                    theme::dot(ui.painter(), rect.center(), 18.0, fill);
                     let inner = egui::Rect::from_center_size(rect.center(), Vec2::splat(28.0));
                     match avatar.as_deref() {
                         Some(url) => super::widgets::paint_cover(
@@ -465,8 +465,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                                 .unwrap_or('?')
                                 .to_uppercase()
                                 .to_string();
-                            ui.painter()
-                                .circle_filled(inner.center(), 14.0, palette.accent);
+                            theme::dot(ui.painter(), inner.center(), 14.0, palette.accent);
                             ui.painter().text(
                                 inner.center(),
                                 egui::Align2::CENTER_CENTER,
@@ -551,7 +550,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         } else {
                             egui::Color32::from_rgb(41, 121, 255)
                         };
-                        ui.painter().circle_filled(rect.center(), 14.5, fill);
+                        theme::dot(ui.painter(), rect.center(), 14.5, fill);
                         theme::paint_icon(
                             ui,
                             Icon::WifiOff,

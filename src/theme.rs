@@ -260,6 +260,49 @@ pub const RADIUS: u8 = 8;
 /// The window's colour between its rounded panels, and around them.
 pub const PANEL_GAP: i8 = 8;
 pub const RADIUS_SMALL: u8 = 4;
+/// The corners of controls: buttons, chips, fields, badges and avatars.
+pub const CONTROL_RADIUS: u8 = 6;
+
+/// No shape in Spotifast is round. What would be a disc or a pill takes the
+/// radius every other corner uses: a panel's for large shapes, a control's
+/// for the rest, never more than a quarter of `side`, the shorter side.
+pub fn corner_for(side: f32) -> f32 {
+    if side >= 40.0 {
+        f32::from(RADIUS)
+    } else {
+        f32::from(CONTROL_RADIUS).min(side / 4.0)
+    }
+}
+
+/// `radius` for a shape whose shorter side is `side`, with a circle or a
+/// pill brought down to [`corner_for`].
+pub fn capped_corner(radius: f32, side: f32) -> f32 {
+    if radius >= side / 2.0 - 0.5 {
+        corner_for(side)
+    } else {
+        radius
+    }
+}
+
+/// A filled square `2 * radius` wide around `center`, with the shared
+/// corner, where a disc would otherwise go.
+pub fn dot(painter: &egui::Painter, center: egui::Pos2, radius: f32, fill: Color32) {
+    painter.rect_filled(
+        Rect::from_center_size(center, Vec2::splat(radius * 2.0)),
+        corner_for(radius * 2.0),
+        fill,
+    );
+}
+
+/// The outline of a [`dot`].
+pub fn dot_stroke(painter: &egui::Painter, center: egui::Pos2, radius: f32, stroke: Stroke) {
+    painter.rect_stroke(
+        Rect::from_center_size(center, Vec2::splat(radius * 2.0)),
+        corner_for(radius * 2.0),
+        stroke,
+        egui::StrokeKind::Middle,
+    );
+}
 pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
@@ -898,7 +941,7 @@ fn paint_circle_button(
         let grow = if hovered { 1.05 } else { 1.0 };
         let radius = diameter / 2.0 * grow;
         let fill = if hovered { fill_hover } else { fill };
-        ui.painter().circle_filled(rect.center(), radius, fill);
+        dot(ui.painter(), rect.center(), radius, fill);
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =
@@ -927,8 +970,7 @@ pub fn circle_spinner(
         egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), tooltip)
     });
     if ui.is_rect_visible(rect) {
-        ui.painter()
-            .circle_filled(rect.center(), diameter / 2.0, fill);
+        dot(ui.painter(), rect.center(), diameter / 2.0, fill);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
             egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
         ));
@@ -953,7 +995,7 @@ pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: 
         fastframe_ui::Button::new(label)
             .role(role)
             .size(fastframe_ui::Size::Medium)
-            .style(&fastframe_ui::button_styles::Pill),
+            .style(&crate::look::ActionStyle),
     )
 }
 
@@ -1047,7 +1089,7 @@ fn soft_button_inner(
         } else {
             palette.surface
         };
-        ui.painter().rect_filled(rect, rect.height() / 2.0, fill);
+        ui.painter().rect_filled(rect, CONTROL_RADIUS, fill);
         let mut x = rect.left() + padding.x;
         if let Some(icon) = icon {
             let icon = if dismiss.is_some() && hovered {

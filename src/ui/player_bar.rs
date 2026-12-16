@@ -491,8 +491,12 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             egui::Id::unique("now-playing-art-expand"),
             Sense::click(),
         );
-        ui.painter()
-            .circle_filled(expand_rect.center(), 9.0, palette.panel.gamma_multiply(0.9));
+        theme::dot(
+            ui.painter(),
+            expand_rect.center(),
+            9.0,
+            palette.panel.gamma_multiply(0.9),
+        );
         Icon::ChevronUp.image(palette.text, 12.0).paint_at(
             ui,
             Rect::from_center_size(expand_rect.center(), Vec2::splat(12.0)),

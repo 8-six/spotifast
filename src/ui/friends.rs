@@ -179,7 +179,8 @@ fn row(
                 Some(app.backend.art()),
             );
             if response.hovered() {
-                ui.painter().circle_filled(
+                theme::dot(
+                    ui.painter(),
                     rect.center(),
                     AVATAR / 2.0,
                     egui::Color32::from_black_alpha(140),
@@ -194,8 +195,8 @@ fn row(
             if friend.playing {
                 // Inside the avatar's box, so the list's edge never cuts it.
                 let center = rect.right_top() + egui::vec2(-6.0, 6.0);
-                ui.painter().circle_filled(center, 6.0, palette.panel);
-                ui.painter().circle_filled(center, 4.5, LISTENING_DOT);
+                theme::dot(ui.painter(), center, 6.0, palette.panel);
+                theme::dot(ui.painter(), center, 4.5, LISTENING_DOT);
             }
         }
         let hint = if playing_here == Some(true) {
