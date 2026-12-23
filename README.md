@@ -31,12 +31,17 @@ The interface includes complete
 **Playback needs Spotify Premium.** Free accounts can browse and search, but
 cannot play music through Spotifast.
 
-![Spotifast Home with the playlist library, recommendations, queue, and player visible](docs/screenshot.png)
+![Home in this fork: rounded panels over a soft light in the playing cover's colours, with the library, the queue and the player bar](docs/screenshot.png)
+
+| | |
+|---|---|
+| ![A playlist page with the spectrum moving in the player bar](docs/assets/images/readme-playlist.webp) | ![An artist page with the listener's liked songs by that artist](docs/assets/images/readme-artist.webp) |
+| ![Full-screen lyrics beside the cover, in the cover's colours](docs/assets/images/readme-lyrics.webp) | ![Settings grouped under Account, Playback, Appearance, System and About](docs/assets/images/readme-settings.webp) |
 
 <details>
-<summary><strong>Watch Spotifast in action</strong></summary>
+<summary><strong>See the light theme</strong></summary>
 
-https://github.com/user-attachments/assets/a5f669ce-b3b7-4f8e-9933-976a78876c7e
+![Home and the queue in the light theme](docs/assets/images/readme-light.webp)
 
 </details>
 
