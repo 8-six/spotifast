@@ -4519,7 +4519,6 @@ mod tests {
             ("Sign out", Role::Button),
             ("Normalize volume", Role::CheckBox),
             ("Dark", Role::Button),
-            ("Switch to it", Role::Button),
             ("Equalizer", Role::CheckBox),
             ("Clear artwork", Role::Button),
             ("Check for updates", Role::Button),
