@@ -223,6 +223,9 @@ filtering and sorting stay visible. Spotifast finishes saving your edits before
 loading changes from Spotify. If loading fails, your songs stay visible and
 you can choose **Retry**.
 
+An open playlist also picks up changes by itself after a few
+minutes, such as Release Radar's new songs.
+
 A podcast's **…** menu has the same **Refresh**. It asks Spotify for the
 podcast again instead of reusing the episodes loaded earlier, so new
 episodes appear without restarting Spotifast. The episodes already shown
@@ -297,8 +300,10 @@ this playlist**. On macOS, both `Delete` and `Fn+Delete` work. Text fields,
 dialogs and open menus keep Delete from acting on the list.
 
 Press and hold the player bar's volume slider to update local volume without
-moving the pointer. Spotifast's own Soloist follows a drag as you go; other
-remote volume is sent on release. Both keep your chosen
+moving the pointer. Spotifast's own Soloist and a Sonos follow a drag as you
+go. A long drag on a Sonos pauses live updates to stay within Spotify's
+limits. Releasing the slider sends the final level. Other remote devices
+receive the volume on release. Spotifast keeps your chosen
 level while Spotify updates, including during rate limits. Fresh updates
 can confirm the level or show a change made on another device. Some speakers,
 Sonos among them, report the old level for a few seconds after a change, so
@@ -536,7 +541,8 @@ Appearance** sets how often it draws: 30, 60
 which follows the display. They draw at half that rate while Spotifast's
 window is out of focus, at most 30 frames a second while the system saves
 energy, and not at all while nobody can see the window: minimised, in the
-tray, with the display off or the screen locked. Disable **Click player bar to change
+tray, with the display off or the screen locked. Toasts fade at the same
+rate, and ask for no frames between their fades. Disable **Click player bar to change
 visualizer** in **Settings > Appearance** to prevent accidental changes.
 
 Spotifast follows the system when it asks for less motion: **Animation

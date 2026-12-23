@@ -46,7 +46,10 @@ Spotifast uses separate credentials for Web API access and local playback:
    browser approval and keeps an independent reusable credential. Spotify Premium
    is required. While it is signed in, its session also reads the playlists
    a personal app cannot: other people's, Spotify's own among them, and the
-   account's own when there is no personal app. The personalized Made for you
+   account's own when there is no personal app. A playlist opened before the
+   session is up, such as Discover Weekly right after starting, goes to the
+   Web API; if that fails, what failed is read again over the session once it
+   connects. The personalized Made for you
    shelf needs this active session and a verified Web API grant, preferably
    personal. Spotify's private Home request receives the Web API access token as
    its `sp_t` context and the session's Login5 bearer and client token as
@@ -168,11 +171,18 @@ signing in again.
 Each personal app has its own Development Mode quota; a shared grant shares
 its app's quota with everyone still signed in through it. Playback state is
 checked every 15
-seconds, every 20 while this computer's player is active, every 30 while the
+seconds, every 30 while the
 window cannot be seen and nothing plays, every 4 while the window is visible
 for ten seconds after a command or a switch to another device, once more
 just after a song on another device should end, and as soon as this computer's
-player stops. See
+player stops. While local playback is signed in, Spotify pushes changes on
+another device over the session: a switch, play or pause, another song,
+shuffle or repeat prompts a check soon after (pushes that arrive close
+together, or while a check is under way, share one; a volume change needs
+none), so the regular check runs only every 60 seconds as a safety net. The
+Home podcast shelf reads its episodes at most once an hour for the same saved
+shows, unless you refresh; a read that failed for any show, or a change to the
+saved shows, reads them again on the next Home refresh. See
 [Make It Even Faster](/make-it-even-faster/#api-rate-limits).
 
 Since 0.8.0, a search runs as two requests when a
@@ -216,6 +226,15 @@ Spotifast reads the rootlist again over the playback session, at most once
 every 5 seconds, so an order changed in another Spotify app appears without a
 restart. A return sooner than that reads once the 5 seconds have passed. This
 read uses no Web API quota.
+
+Sorting a playlist's table needs every row before the order is final, and
+filtering one may need every row before its matches turn up. While
+local playback is signed in as the same account, the rows after those already
+loaded are read over the playback session 500 at a time, two requests per page
+(the rows, then their songs' details), the account's own playlists included,
+which otherwise page through the personal app 50 at a time. A page the session
+cannot read, or does not answer within 30 seconds, takes the usual route.
+These reads use no Web API quota.
 
 Since 0.9.0, a playlist-folder and invitation-permission read requested
 before local playback connects waits for that connection instead of being lost.
@@ -375,6 +394,14 @@ page through the existing session or Web API read path, without fetching all
 preceding tracks. These reads run one at a time per list and retain the existing
 rate-limit handling. Unloaded
 rows are placeholders until their page arrives; scrolling never starts playback.
+Liked Songs does the same, one page of 50 songs through the Web API
+for each place you stop at.
+
+The playlist on screen is checked for changes every five minutes,
+or every 15 for your own. Playing from someone else's or Spotify's own
+playlist, such as Release Radar, also checks it unless that happened in the
+last minute. A check reads the playlist's details once, and its songs again
+only when Spotify reports a new version.
 
 ## When Spotify pushes back
 
@@ -389,6 +416,17 @@ dropped connection, a read that takes longer than 30 seconds, or a page whose
 song details Spotify did not supply in full, hands the read to the Web API
 instead of caching rows without songs. A song Spotify no longer has, or
 withholds for legal reasons, is an empty row, as the Web API shows it.
+Once Spotify has named the account's country, a song read over the session
+says whether the account may play it, as the Web API's `is_playable` does: it
+plays when it is released, and the song's country restrictions on the
+account's catalogue allow it. This is the judgement librespot's player makes
+before playing. A withheld song that Spotify links to another release of the
+same recording stays unknown, since librespot refuses it and Spotify's own
+players may not. Session rows carry the song's ISRC, so a song liked on
+another release still shows as liked. When a bulk page times out on the
+session, that page and the bulk pages of the next five minutes go straight
+to the Web API, skipping both session reads, instead of waiting on the
+session again.
 
 While a shared grant is signed in, the playlist list and fallback Made for you
 searches go through it even when a personal app is set up, because a personal
@@ -442,6 +480,9 @@ the scan reads the playlist's song links over the playback session
 (`/playlist/v2/playlist/{id}`), 1,000 rows per request without song details,
 and uses no Web API quota. Without that session, or when its read fails or
 takes longer than 30 seconds, the scan pages through the Web API instead.
+Opening the heart's checklist looks for the playing song in the same way in up
+to 20 playlists not loaded in full, the playing one first, but only over the
+playback session: without it they stay marked as unknown.
 Once confirmed, the new rows appear locally at once.
 Since 0.8.0,
 a drop into an open editable playlist sends its chosen insertion position
@@ -508,8 +549,10 @@ eight most recently saved shows, all at once within the Web API session's
 concurrency limit, through the normal personal/shared app routing. Spotify includes each episode's resume point in
 those answers. Play uses that position so an in-progress episode continues
 rather than starting over. Shows known to be audiobooks are not asked for. These requests
-run when Home refreshes: on opening Home, at most once every ten minutes, and
-on a manual refresh. A rate limit, exhausted quota or expired sign-in stops the
+can run when Home refreshes (on opening Home, at most once every ten minutes),
+but episodes read for the same saved shows are reused for an hour; a manual
+refresh always reads them again, and so does the next Home refresh after a read
+that failed for any show or a change to the saved shows. A rate limit, exhausted quota or expired sign-in stops the
 remaining shows for that refresh; the shelf keeps what it showed before.
 
 ## Album queueing
@@ -608,6 +651,17 @@ without its device id. Commands for it, starting a song or playlist included,
 then name no device and go to the device the session's Connect cluster names
 as playing, which the session knows from the moment it connects.
 
+Volume writes over this route spend no Web API requests, so dragging the
+volume slider changes a restricted device's volume as the slider moves, while
+the Web API reports that device as restricted or without an id. One write is
+on its way at a time: the newest level waits for Spotify's answer to the write
+before it and goes next, so an older level never lands after a newer one, and
+the level at release goes last. A write left unanswered for two seconds stops
+holding up the next one. During a drag, Spotifast sends at most one change
+every 250 ms and at most 20 in 30 seconds. After a refusal, live updates
+pause for 30 seconds. The release still sends the final level. Other
+remote devices get their volume on release.
+
 Spotify does not always report a restricted device as such, for example a
 Sonos that another app is already steering when Spotifast starts. When the Web
 API refuses a command as restricted, Spotifast remembers the device it named,
@@ -616,10 +670,15 @@ as restricted and sends the same command over the Connect route once, so later
 commands go there directly.
 
 Shuffle Play enables shuffle before starting the context, as it does for
-Web API devices. If enabling shuffle fails, playback does not start. On a Web
-API device, one refusal is the exception: "Restriction violated" means what
-plays now forbids shuffle, as autoplay does, so the start goes first and
-shuffle follows. If shuffle is refused again, the start keeps playing in order.
+Web API devices. For context plays, if enabling shuffle fails, playback does
+not start. On a Web API device, one refusal is the exception: "Restriction
+violated" means what plays now forbids shuffle, as autoplay does, so the start
+goes first and shuffle follows. If shuffle is refused again, the start keeps
+playing in order. On the Web API path, including Soloist, a request that starts
+a list of songs rather than a context, such as Liked Songs on Soloist, starts
+before shuffle is enabled, because Spotify resets shuffle when it starts such
+a list; if shuffle cannot be enabled, the list keeps playing in order. The
+Connect path above keeps shuffle before play for every request.
 
 Individual and album queue additions use the same Connect route, one song at
 a time. A later addition waits for the whole album, repeated songs keep their
@@ -732,8 +791,9 @@ approval; the browser opens only when there is none or Spotify rejects it.
 On macOS, local playback and track loading declare a user-initiated activity
 so App Nap does not throttle them when another application covers Spotifast.
 Pausing, stopping, or an output error releases the activity; a song playing
-on through a dropped session keeps it, and remote playback does not hold it. The activity permits idle system sleep
-and does not keep the display awake.
+on through a dropped session keeps it. Spotifast's own Soloist counts as local
+playback here; playback on any other device does not hold it. The activity
+permits idle system sleep and does not keep the display awake.
 
 Local playback and track loading also keep the computer from
 sleeping when idle, released at the same moments (#962): on macOS an
@@ -756,10 +816,18 @@ API answers 404 to Play for a device named by id, Spotifast reads the device
 list once before saying so, because Spotify also sends that 404 now and then
 for a device that is still there. A device gone from the list (a Sonos on the
 network excepted) is forgotten and the play starts where playback goes
-without it: this computer when its player is ready. A device still listed
-keeps the choice and the play fails with Spotify's message. The play shows as
-asked while the list loads. A new play, a Play press, Next, Previous or
+without it: this computer when its player is ready, on Soloist where that is
+its player. A device still listed keeps the choice and the play fails with
+Spotify's message. The play shows as asked while the list loads. A new play, a Play press, Next, Previous or
 another device chosen replaces it.
+
+A switch to a device can get the same 404: an Echo that has gone quiet stays
+in the list but cannot be reached for the first seconds. Spotifast then reads
+the device list too, and tries the switch again every two seconds, for up to
+20 seconds, while the device is listed. Two lists in a row without the device
+end the attempt and forget the choice. It ends with Spotify's message, as any
+other error does at once. A new play, a Play or Pause press or another device
+chosen replaces the switch.
 
 The engine prepares the next two songs of the queue while one plays, so Next
 starts the following song without waiting for it to load. For each, it reads
@@ -811,9 +879,13 @@ mixers (`application.name`, with the `spotifast` icon), with **Spotify
 playback** as its media name and no media role, so its volume is remembered
 for Spotifast rather than shared with other music players.
 The same session checks releases that the Web API calls `single`, so confirmed
-EPs can carry their precise label. Spotifast deduplicates these checks while
-the app session is active. If the engine reconnects, an interrupted check may
-be tried again; if metadata is unavailable, its label stays `Single`.
+EPs can carry their precise label. One metadata request
+(`/extended-metadata/v0/extended-metadata`, `ALBUM_V4`) checks up to 50
+releases at a time, and up to 200 more wait for the next requests; a
+release past those keeps its `Single` label. Spotifast deduplicates these
+checks while the app session is active. If the engine reconnects, an
+interrupted check may be tried again; if metadata is unavailable, its label
+stays `Single`.
 
 The engine discovers access points through `apresolve.spotify.com` and
 connects over TCP in the resolver's preference order: port 4070 first,
@@ -921,11 +993,12 @@ it never automatically repeats a mutation. Requests have a 20-second deadline.
 Sign-out cancels work, stale session/page generations are ignored, and a new
 link or history navigation cannot be overwritten by an older response.
 
-## Removing one copy of a repeated song
+## Removing repeated songs and local files
 
 Removing a song from a playlist uses the Web API's `DELETE
-/playlists/{id}/items`, which removes every copy of the song. When the
-playlist holds the removed song more than once, Spotifast instead reads the
+/playlists/{id}/items`, which removes every copy of the song and rejects
+`spotify:local:` URIs. When the playlist holds the removed song more than once
+or the removal includes a local file, Spotifast instead reads the
 playlist's rows and revision over the session (`/playlist/v2/playlist/{id}`)
 and sends one `/playlist/v2/playlist/{id}/changes` request through librespot
 that removes the picked rows by index, based on that revision, with the
@@ -950,14 +1023,18 @@ key and pairing data. Soloist's own streaming traffic is not routed by
 Spotifast's proxy settings.
 
 On Linux with PipeWire as the audio server, the managed child is given a
-private input through `--pipewire-device`. A PipeWire with no sink or sound
-card, running beside PulseAudio, carries no route, and the child is started
-with `PIPEWIRE_REMOTE` naming a remote that doesn't exist, so it plays through
-PulseAudio. Native PipeWire streams apply the existing equalizer and
+private input through `--pipewire-device`, and through `PULSE_SINK` for a
+Soloist that plays through pipewire-pulse instead. A PipeWire with no sink or
+sound card, running beside PulseAudio, carries no route, and the child is
+started with `PIPEWIRE_REMOTE` naming a remote that doesn't exist, so it plays
+through PulseAudio. Native PipeWire streams apply the existing equalizer and
 feed the visualizers before volume, then play through the default output.
 Only that child's stream is held at unity gain; its documented volume events
-set the final processed gain. The route is temporary and local, and writes no
-audio to disk. The Mac native-audio route also reroutes the owned child.
+set the final processed gain. The child's internal PipeWire stream class
+keeps it out of the PulseAudio compatibility layer's playback-stream list.
+The processed stream uses the same mixer name and icon as the built-in
+player. The route is temporary and local, and writes no audio to disk.
+The Mac native-audio route also reroutes the owned child.
 Once its private tap mutes direct output, the loopback API sets source volume
 to 100% and confirms that level from playback state or a volume event.
 Subsequent volume-change events from Spotify update Spotifast's output fader,

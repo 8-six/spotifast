@@ -426,11 +426,11 @@ pub const NO_PIPEWIRE: &str = "spotifast-no-pipewire";
 
 /// The stream properties Soloist runs with, added to any the user set.
 ///
-/// The internal class keeps the raw stream out of PipeWire-Pulse's playback
-/// list while leaving it linkable to the processing input.
-///
 /// Only this child's stream stays at unity: its documented volume events
 /// drive our final gain, after the equalizer and visualizers.
+/// WirePlumber still links the internal stream to its explicit target.
+/// PipeWire's PulseAudio server enumerates only the exact playback class
+/// `Stream/Output/Audio`, so application capture sees the processed stream.
 ///
 /// `node.dont-fallback` keeps it from ever reaching a speaker unprocessed,
 /// but alone it makes WirePlumber destroy the stream the moment the private
@@ -445,14 +445,23 @@ pub fn child_props(existing: &str) -> String {
         .and_then(|props| props.strip_suffix('}'))
         .unwrap_or(existing);
     format!(
-        "{{ {existing}
-            media.class = Stream/Output/Audio/Internal
-            channelmix.lock-volumes = true
-            node.dont-fallback = true
-            node.dont-move = true
-            node.linger = true
-        }}"
+        "{{ {existing}\n media.class = Stream/Output/Audio/Internal node.hidden = true \
+          channelmix.lock-volumes = true node.dont-fallback = true node.dont-move = true node.linger = true }}"
     )
+}
+
+/// The same for a Soloist that plays through libpulse, which it does where it
+/// finds no PipeWire client.conf in the usual places, as on NixOS: it reads
+/// neither `--pipewire-device` nor `PIPEWIRE_PROPS`, and `PULSE_SINK` names
+/// its sink (#1347). The stream keeps its class: pipewire-pulse finds a
+/// client's own stream by it.
+#[cfg(target_os = "linux")]
+pub fn pulse_props(existing: &str) -> String {
+    format!(
+        "{existing} channelmix.lock-volumes=true node.dont-fallback=true node.dont-move=true node.linger=true"
+    )
+    .trim_start()
+    .to_owned()
 }
 
 #[cfg(all(
@@ -503,10 +512,7 @@ mod tests {
         assert_eq!(volume.route_percent(), Some(40));
     }
 
-    /// The route is rebuilt under Soloist's running stream, which must wait
-    /// for it rather than be destroyed or fall back to a speaker.
-    /// Only a PipeWire that plays audio carries the route, and only one that
-    /// runs without playing any is kept from Soloist (#1217).
+    /// Soloist reports `buffering` before it is the active device (#1573).
     #[cfg(target_os = "linux")]
     #[test]
     fn playback_resumes_when_soloist_becomes_active_after_its_status() {
@@ -528,6 +534,8 @@ mod tests {
         assert!(!playing(&state));
     }
 
+    /// Only a PipeWire that plays audio carries the route, and only one that
+    /// runs without playing any is kept from Soloist (#1217).
     #[cfg(target_os = "linux")]
     #[test]
     fn soloist_is_routed_through_pipewire_only_when_it_plays_audio() {
@@ -539,13 +547,21 @@ mod tests {
         assert!(!Server::Absent.hides_from_child());
     }
 
+    /// The route is rebuilt under Soloist's running stream, which must wait
+    /// for it rather than be destroyed or fall back to a speaker.
     #[cfg(target_os = "linux")]
     #[test]
     fn soloist_s_stream_waits_for_a_rebuilt_route_and_keeps_the_user_s_props() {
         let props = child_props(" { node.latency = 1024/48000 } ");
         assert!(props.contains("node.latency = 1024/48000"), "{props}");
+        let commented = child_props("{ node.latency = 1024/48000 # mine }");
+        let ours = commented.find("node.dont-fallback").unwrap();
+        let comment = commented.find('#').unwrap();
+        assert!(commented[comment..ours].contains('\n'), "{commented}");
         assert!(props.starts_with('{') && props.ends_with('}'), "{props}");
         for wanted in [
+            "media.class = Stream/Output/Audio/Internal",
+            "node.hidden = true",
             "node.linger = true",
             "node.dont-fallback = true",
             "node.dont-move = true",
@@ -1911,7 +1927,11 @@ mod pipewire {
             },
         )?;
         let mut output_properties = properties! {
-            "media.type" => "Audio", "media.category" => "Playback", "media.role" => "Music",
+            // Like the built-in player, this stream's mixer volume belongs to the app.
+            "media.type" => "Audio", "media.category" => "Playback",
+            "application.name" => crate::sink::MIXER_APP_NAME,
+            "application.icon-name" => crate::sink::MIXER_ICON_NAME,
+            "node.description" => crate::sink::MIXER_APP_NAME,
             // This is ordinary playback, not the stream of a smart filter:
             // WirePlumber must not chain it through other private inputs.
             "node.name" => format!("{name}.output"), "node.group" => name,
@@ -1924,7 +1944,8 @@ mod pipewire {
             output_properties.insert("target.object", target);
             output_properties.insert("node.dont-fallback", "true");
         }
-        let output = pw::stream::StreamRc::new(core, "Soloist output", output_properties)?;
+        let output =
+            pw::stream::StreamRc::new(core, crate::sink::MIXER_MEDIA_NAME, output_properties)?;
         let ready_input = RefCell::new(Some(ready));
         let input_state = state.clone();
         let in_audio = audio.clone();
@@ -3413,6 +3434,44 @@ mod pipewire {
             private.finish().await;
         }
 
+        /// A Soloist on libpulse reads only the environment (#1347). It has to
+        /// reach the private input too, and its stream's own volume must not
+        /// be applied before the equalizer.
+        #[tokio::test]
+        #[ignore = "requires private PipeWire with WirePlumber, pipewire-pulse, pacat and SOLOIST_AUDIO_TEST_OUTPUT"]
+        async fn a_pulse_client_takes_the_route_from_its_environment() {
+            use tokio::io::AsyncWriteExt;
+            let mut private = Private::open().await;
+            private.source.kill().await.unwrap();
+            tokio::time::sleep(Duration::from_millis(500)).await;
+            let mut source = tokio::process::Command::new("pacat");
+            source
+                .args(["--playback", "--raw", "--format=float32le"])
+                .args(["--rate=48000", "--channels=2", "--volume=32768"])
+                .env("PULSE_SINK", &private.bridge.name)
+                .env("PULSE_PROP", pulse_props(""))
+                .stdin(std::process::Stdio::piped())
+                .kill_on_drop(true);
+            private.source = source.spawn().unwrap();
+            private.bridge.child(private.source.id().unwrap());
+            let mut stdin = private.source.stdin.take().unwrap();
+            private.feed = tokio::spawn(async move {
+                let tone = tone(48_000, 48_000);
+                while stdin.write_all(&tone).await.is_ok() {}
+            });
+            tokio::time::sleep(Duration::from_secs(2)).await;
+            let peak = private
+                .bridge
+                .config
+                .tap
+                .window(512, 0)
+                .iter()
+                .fold(0.0, |peak: f32, sample| peak.max(sample.abs()));
+            assert!((peak - 0.1).abs() < 0.01, "a full-level tone: {peak}");
+            assert!(!private.bridge.failed(), "{:?}", private.bridge.fault());
+            private.finish().await;
+        }
+
         /// Records the private sink for `SOLOIST_SOAK_SECONDS` and reports
         /// every break in the tone. Run it with and without CPU load.
         #[tokio::test]
@@ -3776,7 +3835,12 @@ mod pipewire {
                     "2",
                     "-",
                 ])
-                .env("PIPEWIRE_PROPS", child_props(""))
+                .env(
+                    "PIPEWIRE_PROPS",
+                    child_props(
+                        "node.name = spotifast_test_soloist media.class = Stream/Output/Audio",
+                    ),
+                )
                 .stdin(Stdio::piped())
                 .stdout(Stdio::null())
                 .stderr(Stdio::null())
@@ -3797,6 +3861,15 @@ mod pipewire {
                 .unwrap();
             let graph: serde_json::Value = serde_json::from_slice(&graph.stdout).unwrap();
             let nodes = graph.as_array().unwrap();
+            let child = nodes
+                .iter()
+                .find(|node| node["info"]["props"]["node.name"] == "spotifast_test_soloist")
+                .expect("Soloist stand-in stream registered");
+            assert_eq!(
+                child["info"]["props"]["media.class"],
+                "Stream/Output/Audio/Internal"
+            );
+            let output_name = format!("{}.output", bridge.name);
             assert!(
                 !nodes
                     .iter()
@@ -3812,21 +3885,21 @@ mod pipewire {
                 .unwrap();
             let graph: serde_json::Value = serde_json::from_slice(&graph.stdout).unwrap();
             let nodes = graph.as_array().unwrap();
-            let route_output = nodes
-                .iter()
-                .find(|node| {
-                    node["info"]["props"]["node.name"] == format!("{}.output", bridge.name)
-                })
-                .expect("private output registered");
-            assert_eq!(
-                route_output["info"]["props"]["node.rate"], "1/44100",
-                "the output suggests the route's rate where it joins the graph"
-            );
             let other_output = nodes
                 .iter()
                 .find(|node| node["info"]["props"]["node.name"] == format!("{}.output", other.name))
-                .expect("second output registered")["id"]
-                .clone();
+                .expect("second output registered");
+            assert_eq!(
+                other_output["info"]["props"]["node.rate"], "1/44100",
+                "the output suggests the route's rate where it joins the graph"
+            );
+            let props = &other_output["info"]["props"];
+            assert_eq!(props["media.class"], "Stream/Output/Audio");
+            assert_eq!(props["application.name"], "Spotifast");
+            assert_eq!(props["application.icon-name"], "spotifast");
+            assert_eq!(props["media.name"], "Spotify playback");
+            assert_eq!(props["node.description"], "Spotifast");
+            let other_output = other_output["id"].clone();
             let links: Vec<_> = nodes
                 .iter()
                 .filter(|node| node["info"]["props"]["link.output.node"] == other_output)
@@ -3863,7 +3936,7 @@ mod pipewire {
             );
             bridge.update(&json!({"status":"playing", "volume":0, "is_active":true}));
             tokio::time::sleep(Duration::from_secs(1)).await;
-            assert!(!bridge.failed());
+            assert!(!bridge.failed(), "{:?}", bridge.fault());
             assert!(bridge.routed(), "route must match the owned child's PID");
             assert!(!other.routed());
             assert!(!other.failed(), "private routes must not chain together");
@@ -3877,13 +3950,15 @@ mod pipewire {
                 (tap_peak - 0.2).abs() < 0.01,
                 "zero-volume post-EQ tap: {tap_peak}"
             );
-            async fn capture(output: &str) -> f32 {
+            async fn capture(target: &str, monitor_sink: bool) -> f32 {
                 let child = tokio::process::Command::new("pw-record")
                     .args([
                         "--target",
-                        output,
+                        target,
                         "--properties",
-                        "{ stream.capture.sink=true node.dont-fallback=true }",
+                        &format!(
+                            "{{ stream.capture.sink={monitor_sink} node.dont-fallback=true }}"
+                        ),
                         "--raw",
                         "--format",
                         "f32",
@@ -3917,11 +3992,11 @@ mod pipewire {
                 assert!(output.stderr.is_empty());
                 peak(&output.stdout)
             }
-            let silent = capture(&output).await;
-            assert_eq!(silent, 0.0, "zero volume must silence the native output");
+            let silent = capture(&output_name, false).await;
+            assert_eq!(silent, 0.0, "zero volume must silence application capture");
             bridge.update(&json!({"volume":50}));
             tokio::time::sleep(Duration::from_millis(150)).await;
-            let half = capture(&output).await;
+            let half = capture(&output_name, false).await;
             assert!(
                 (half - 0.025).abs() < 0.005,
                 "processed output at 50%: {half}"
@@ -3931,7 +4006,7 @@ mod pipewire {
             assert!(tap.window(512, 0).iter().all(|v| *v == 0.0));
             bridge.update(&json!({"status":"playing", "volume":100}));
             tokio::time::sleep(Duration::from_millis(250)).await;
-            let full = capture(&output).await;
+            let full = capture(&output, true).await;
             assert!((full - 0.2).abs() < 0.01, "resumed output: {full}");
             println!(
                 "Native private route: zero={silent}, half={half}, full={full}, pre-volume tap={tap_peak}"

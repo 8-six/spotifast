@@ -632,7 +632,7 @@ pub fn populate(app: &mut App) {
     app.recents.complete = false;
     // Podcast shelf: episodes to continue and new ones, dated from today so
     // the new ones stay new.
-    let today = jiff::Zoned::now().date();
+    let today = jiff::ZonedDateTime::now().date();
     app.home.podcasts = (0..4)
         .map(|show_index| {
             let episodes = (0..3)
@@ -1550,7 +1550,8 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     crate::app::local_file_key(DEMO_LOCAL_FOUND),
                     "/home/you/Music/Kitchen Demo.mp3".into(),
                 );
-                app.local_files = Some(("/home/you/Music".into(), std::sync::Arc::new(uris)));
+                app.local_files =
+                    Some(("/home/you/Music".into(), std::sync::Arc::new(uris.into())));
             }
             "rtl" => {
                 if let Some(page) = app.playlist_pages.get_mut("pl1") {
@@ -1712,6 +1713,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             "dark" => {
                 app.settings.theme = crate::settings::ThemeChoice::Dark;
                 app.actions.push(Action::SettingsChanged);
+            }
+            // Settings filtered down to the equalizer, with Rock applied.
+            "settings-equalizer" => {
+                app.demo_settings_filter = Some("Equalizer".into());
+                app.settings.eq_on = true;
+                app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;
             }
             // Follow system on a desktop fixed light or dark (Linux), for
             // shots of the light and dark mode themes.
@@ -6654,6 +6661,65 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Over the format badge only the badge's own tooltip shows. The badge
+    /// takes no clicks, so egui calls the empty space behind it hovered as
+    /// well, and its tooltip used to cover the badge's (#1512).
+    #[cfg(feature = "demo")]
+    #[test]
+    fn the_format_badge_shows_its_own_tooltip() {
+        let (ctx, mut app) = accessible_app("player-bar-badge-tooltip");
+        apply_flags(&mut app, None, Some("soloist-playing"));
+        app.soloist_audio = true;
+        ctx.global_style_mut(|style| style.interaction.tooltip_delay = 0.0);
+        let mut time = 0.0;
+        let mut draw = |app: &mut App, pos: egui::Pos2| {
+            time += 1.0;
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 800.0),
+                    )),
+                    time: Some(time),
+                    events: vec![egui::Event::PointerMoved(pos)],
+                    ..Default::default()
+                },
+                |ui| crate::ui::player_bar::show(app, ui),
+            );
+            output.textures_delta.clear();
+            menu_text(&output)
+        };
+        let tip = "Click to change the visualizer";
+        let shows = |found: &[(String, egui::Rect)], words: &str| {
+            found.iter().any(|(text, _)| text.contains(words))
+        };
+
+        // #given the visualizer's tooltip shown over the empty space
+        let empty = egui::pos2(6.0, 796.0);
+        for _ in 0..3 {
+            draw(&mut app, empty);
+        }
+        let found = draw(&mut app, empty);
+        assert!(shows(&found, tip), "{found:?}");
+        let badge = found
+            .iter()
+            .find(|(text, _)| text.starts_with("FLAC"))
+            .unwrap_or_else(|| panic!("the format badge is drawn: {found:?}"))
+            .1
+            .center();
+
+        // #when the pointer rests on the badge
+        for _ in 0..3 {
+            draw(&mut app, badge);
+        }
+
+        // #then the badge explains itself, and only itself
+        let found = draw(&mut app, badge);
+        assert!(shows(&found, "Sample rate"), "{found:?}");
+        assert!(!shows(&found, tip), "{found:?}");
+        app.backend.shutdown();
+    }
+
     /// Hovering the player bar's play button with a custom dark theme fills
     /// it in the theme's text colour, never a hard-coded white (#1426).
     #[cfg(feature = "demo")]
@@ -7476,7 +7542,7 @@ mod tests {
                 pointer_click(details, egui::PointerButton::Primary),
             );
             search_frame(&ctx, &mut app, vec![]);
-            let output = ctx.run_ui(
+            let mut output = ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
@@ -7486,6 +7552,8 @@ mod tests {
                 },
                 |ui| crate::ui::search::show(&mut app, ui),
             );
+            // A cover may arrive in this very frame.
+            output.textures_delta.clear();
             let text = menu_text(&output);
             let tree = output.platform_output.accesskit_update.unwrap();
             // A menu item spans its menu, so its width is the menu's.

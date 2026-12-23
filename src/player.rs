@@ -27,8 +27,7 @@ use librespot_core::{
     spotify_id::SpotifyId,
 };
 use librespot_metadata::{
-    Album as MetadataAlbum, Metadata, Track as MetadataTrack,
-    album::AlbumType,
+    Metadata, Track as MetadataTrack,
     audio::{AudioItem, UniqueFields},
 };
 use librespot_playback::{
@@ -337,11 +336,11 @@ pub enum EngineEvent {
     /// Spotify pushed a change to playback on another device: a switch,
     /// play or pause, a seek, another song or collection, shuffle or repeat.
     RemoteChanged,
-    LocalHistory(LocalHistory),
     RemoteTakeover {
         from: String,
         device: String,
     },
+    LocalHistory(LocalHistory),
     /// Spotify pushed a new volume for the device playing elsewhere, and
     /// nothing else changed. It carries the value, so no poll is needed.
     RemoteVolume {
@@ -637,9 +636,32 @@ pub struct Engine {
     carrying: std::sync::atomic::AtomicBool,
     watch: Arc<Mutex<Watch>>,
     notify: Notify,
+    /// When a bulk playlist read last timed out on this session.
+    bulk_stalled_at: Mutex<Option<Instant>>,
+}
+
+/// How long bulk playlist reads leave a session alone after one timed out.
+const BULK_STALL_PAUSE: Duration = Duration::from_secs(5 * 60);
+
+/// Whether a bulk read that timed out `stalled_at` still keeps bulk reads
+/// off the session `now`.
+fn bulk_paused(stalled_at: Option<Instant>, now: Instant) -> bool {
+    stalled_at.is_some_and(|at| now.saturating_duration_since(at) < BULK_STALL_PAUSE)
 }
 
 impl Engine {
+    /// Whether bulk playlist reads should skip this session: one timed out
+    /// within the last five minutes. A new session starts clear.
+    pub(crate) fn bulk_reads_paused(&self) -> bool {
+        bulk_paused(*lock(&self.bulk_stalled_at), Instant::now())
+    }
+
+    /// Keeps bulk playlist reads off this session for a while, after one
+    /// timed out, so the pages that follow ask the Web API at once.
+    pub(crate) fn pause_bulk_reads(&self) {
+        *lock(&self.bulk_stalled_at) = Some(Instant::now());
+    }
+
     pub(crate) fn credentials(&self) -> Option<Credentials> {
         self.session.cache().and_then(|cache| cache.credentials())
     }
@@ -778,6 +800,7 @@ impl Engine {
             carrying: std::sync::atomic::AtomicBool::new(carrying),
             watch,
             notify: held_notify,
+            bulk_stalled_at: Mutex::new(None),
         })
     }
 
@@ -954,15 +977,6 @@ impl Engine {
             self.spirc.set_volume(volume)?;
         }
         Ok(())
-    }
-
-    /// Whether Spotify classifies this album as an EP in its internal metadata.
-    pub(crate) async fn album_is_ep(&self, album_uri: &str) -> Result<bool> {
-        let uri = SpotifyUri::from_uri(album_uri).context("invalid album URI")?;
-        let album = MetadataAlbum::get(&self.session, &uri)
-            .await
-            .context("album metadata")?;
-        Ok(album.album_type == AlbumType::EP)
     }
 
     /// Spotify's own transcription of a track, as the raw JSON its clients
@@ -1988,6 +2002,18 @@ fn read_lyrics(bytes: &[u8]) -> (Option<serde_json::Value>, String) {
 
 #[cfg(test)]
 mod tests {
+    /// A session whose bulk read timed out is left alone for five minutes,
+    /// then tried again; one that never stalled is never skipped.
+    #[test]
+    fn a_stalled_session_is_skipped_for_bulk_reads_for_a_while() {
+        let stalled = std::time::Instant::now();
+        assert!(!super::bulk_paused(None, stalled));
+        assert!(super::bulk_paused(Some(stalled), stalled));
+        let later = |minutes: u64| stalled + std::time::Duration::from_secs(minutes * 60);
+        assert!(super::bulk_paused(Some(stalled), later(4)));
+        assert!(!super::bulk_paused(Some(stalled), later(5)));
+    }
+
     #[test]
     fn loading_another_song_keeps_repeat_with_or_without_shuffle() {
         for shuffle in [None, Some(false), Some(true)] {
