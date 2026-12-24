@@ -1653,6 +1653,16 @@ pub fn context_menu_items(
     {
         app.actions.push(Action::ShufflePlay(uri.to_string()));
     }
+    if let Some(source) = crate::ui::smart_shuffle::source_of(uri)
+        && menu_item(
+            ui,
+            &palette,
+            Some(Icon::Sparkles),
+            &gettext(locale, "Smart shuffle"),
+        )
+    {
+        app.actions.push(Action::SmartShuffle(source));
+    }
     if kind == "album"
         && menu_item(
             ui,

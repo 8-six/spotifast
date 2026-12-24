@@ -66,6 +66,7 @@ mod saved;
 mod search;
 mod selection;
 mod shell;
+mod smart;
 mod social;
 mod soloist;
 mod speed;
@@ -362,6 +363,8 @@ pub struct App {
     pub plays: crate::history::History,
     /// Listening statistics, on this computer only. See [`crate::stats`].
     pub stats: crate::stats::Stats,
+    /// The smart shuffle mix, while there is one.
+    pub smart: Option<crate::smart_shuffle::Mix>,
     /// The period the statistics page shows.
     pub stats_period: crate::stats::Period,
     /// Writes settings, session and history off the UI thread.

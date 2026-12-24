@@ -285,7 +285,9 @@ The Web API and librespot do not provide these features:
   `settings.json`. See [issue #31](https://github.com/crmne/spotifast/issues/31).
 - **Editing playlist folders.** librespot can only read them.
 - **Smart Shuffle, Jam, Blend, and similar Spotify features.** Spotify
-  generates these for its own clients. Spotifast only has plain shuffle.
+  generates these for its own clients. Spotifast's **Smart shuffle** is its own:
+  it reorders a list on this computer and mixes in songs from the list's radio
+  station.
   A Blend that a Spotify app already made opens like any playlist, with
   who added each song, but Spotifast cannot start or manage one.
 - **Spotify DJ.** Its special playlist context does not expose playable tracks

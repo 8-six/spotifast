@@ -34,6 +34,7 @@ impl App {
     }
 
     pub(super) fn tick(&mut self, ctx: &egui::Context) {
+        self.tick_smart_shuffle(ctx);
         self.poll_custom_themes(ctx);
         self.sync_downloads();
         self.retry_soloist_when_due(ctx);
