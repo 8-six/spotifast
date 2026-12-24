@@ -222,12 +222,12 @@ fn the_listening_activity_button_never_crowds_the_transport() {
         };
         let repeat = button("Repeat").expect("Repeat");
         let lyrics = button("Lyrics").expect("Lyrics");
-        // The full screen button is the last on the right, keeps clear
-        // of Repeat, and outlasts Listening activity as it narrows.
+        // The full screen button keeps clear of Repeat and outlasts
+        // Listening activity as it narrows.
         if let Some(full) = button("Full screen lyrics") {
             button_at.get_or_insert(width);
             assert!(full.x1 <= f64::from(width), "inside the bar at {width}");
-            assert!(lyrics.x1 < full.x0, "right of the rest at {width}");
+            assert!(full.x1 < lyrics.x0, "before the grouped tools at {width}");
             assert!(lyrics.x0 - repeat.x1 >= 10.0, "clear of Repeat at {width}");
         } else {
             assert!(button_at.is_none(), "it stays once shown, gone at {width}");
@@ -236,14 +236,16 @@ fn the_listening_activity_button_never_crowds_the_transport() {
             shown_at.get_or_insert(width);
             assert!(friends.y0 > 700.0, "in the player bar at {width}");
             assert!(friends.x1 <= lyrics.x0, "before Lyrics at {width}");
+            if let Some(full) = button("Full screen lyrics") {
+                assert!(friends.x1 <= full.x0, "outside Full screen at {width}");
+            }
             assert!(friends.x0 - repeat.x1 >= 10.0, "clear of Repeat at {width}");
         } else {
             assert!(shown_at.is_none(), "it stays once shown, gone at {width}");
         }
     }
-    // The times flank the transport on its own line, which takes room.
-    assert!(button_at.is_some_and(|width| width > 760.0 && width <= 860.0));
-    assert!(shown_at.is_some_and(|width| Some(width) > button_at && width <= 940.0));
+    assert!(button_at.is_some());
+    assert!(shown_at.is_some_and(|width| Some(width) > button_at && width <= 1000.0));
     app.backend.shutdown();
 }
 

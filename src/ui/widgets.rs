@@ -3924,7 +3924,9 @@ pub fn edge_slider(
     } = slider_at(ui, id, label, value, hit, None);
     let height = if active { EDGE_LINE.1 } else { EDGE_LINE.0 };
     let track = Rect::from_min_max(pos2(rect.left(), rect.bottom() - height), rect.max);
-    ui.painter().rect_filled(track, 0.0, palette.surface_active);
+    // The part not yet played is a faint accent.
+    ui.painter()
+        .rect_filled(track, 0.0, palette.accent.gamma_multiply(0.22));
     let mut filled = track;
     filled.set_width(track.width() * shown.clamp(0.0, 1.0));
     ui.painter().rect_filled(filled, 0.0, palette.accent);

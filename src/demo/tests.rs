@@ -4834,7 +4834,8 @@ fn clicking_the_player_bars_empty_space_cycles_the_visualizer() {
     };
     draw(&mut app, vec![]);
     // The margin at the bar's left edge, beside the cover.
-    let empty = egui::pos2(6.0, 770.0);
+    // Between the song's tools and the transport.
+    let empty = egui::pos2(460.0, 735.0);
     draw(&mut app, pointer_click(empty, egui::PointerButton::Primary));
     assert!(
         app.actions
@@ -4908,7 +4909,8 @@ fn the_visualizer_tooltip_stays_off_the_player_bar_controls() {
     let tip = "Click to change the visualizer";
 
     // #given the tooltip shown over the empty margin beside the cover
-    let empty = egui::pos2(6.0, 770.0);
+    // Between the song's tools and the transport.
+    let empty = egui::pos2(460.0, 735.0);
     for _ in 0..3 {
         draw(&mut app, empty);
     }
@@ -4960,7 +4962,8 @@ fn the_format_badge_shows_its_own_tooltip() {
     };
 
     // #given the visualizer's tooltip shown over the empty space
-    let empty = egui::pos2(6.0, 770.0);
+    // Between the song's tools and the transport.
+    let empty = egui::pos2(460.0, 735.0);
     for _ in 0..3 {
         draw(&mut app, empty);
     }
