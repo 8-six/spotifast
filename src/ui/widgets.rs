@@ -211,6 +211,8 @@ const PLAYING_COVER_HOLD: f64 = 2.0;
 struct ShownCover {
     url: std::sync::Arc<str>,
     seen: f64,
+    /// The cover this one took over from, which it fades in over.
+    before: Option<std::sync::Arc<str>>,
 }
 
 /// The cover that stands in for `url`'s while it loads: the last one shown,
@@ -241,20 +243,60 @@ pub fn playing_cover(
     let id = egui::Id::unique(("playing-cover", key));
     let now = ui.input(|input| input.time);
     let shown = ui.ctx().data(|data| data.get_temp::<ShownCover>(id));
-    let previous = stand_in(shown.as_ref(), url, now);
-    paint_cover_with_thumbnail(
-        ui,
-        palette,
-        CoverSources {
-            requested: url,
-            previous: previous.as_deref(),
-            ..Default::default()
-        },
-        rect,
-        radius,
-        Icon::Music,
-        Some(art),
-    );
+    // A new song's cover that can be drawn fades in over the last one's,
+    // whether it had to load or a copy was already here.
+    let ready = url.filter(|url| {
+        ui.is_rect_visible(rect) && cover_copy(ui, url, rect.size(), Some(art)).is_some()
+    });
+    let before = ready.and_then(|url| match &shown {
+        Some(shown) if *shown.url != *url => Some(std::sync::Arc::clone(&shown.url)),
+        Some(shown) => shown.before.clone(),
+        None => None,
+    });
+    let arrived = ready.map_or(1.0, |url| {
+        crate::motion::enter(
+            ui.ctx(),
+            id.with("in"),
+            egui::Id::unique(url).value(),
+            crate::motion::STANDARD,
+        )
+    });
+    let fading = (arrived < 1.0)
+        .then(|| ready.zip(before.as_deref()))
+        .flatten();
+    let faded = fading.is_some_and(|(url, before)| {
+        let corner = CornerRadius::same(
+            theme::capped_corner(radius, rect.width().min(rect.height())).min(127.0) as u8,
+        );
+        let under = CoverAt {
+            url: before,
+            rect,
+            corner,
+        };
+        let copy = cover_copy(ui, url, rect.size(), Some(art));
+        copy.is_some_and(|texture| {
+            paint_ready_cover_url(ui, under, Some(art)) && {
+                paint_texture_faded(ui, texture, rect, corner, false, arrived);
+                true
+            }
+        })
+    });
+    if !faded {
+        let previous = stand_in(shown.as_ref(), url, now);
+        paint_cover_with_thumbnail(
+            ui,
+            palette,
+            CoverSources {
+                requested: url,
+                previous: previous.as_deref(),
+                ..Default::default()
+            },
+            rect,
+            radius,
+            Icon::Music,
+            Some(art),
+        );
+    }
     // Remembered while its own cover has a copy, from the frame it shows.
     if let Some(url) = url
         && art.has_copy(url)
@@ -263,8 +305,16 @@ pub fn playing_cover(
             Some(shown) if *shown.url == *url => shown.url,
             _ => std::sync::Arc::from(url),
         };
-        ui.ctx()
-            .data_mut(|data| data.insert_temp(id, ShownCover { url, seen: now }));
+        ui.ctx().data_mut(|data| {
+            data.insert_temp(
+                id,
+                ShownCover {
+                    url,
+                    seen: now,
+                    before,
+                },
+            )
+        });
     }
 }
 
@@ -4595,6 +4645,7 @@ mod playing_cover_tests {
     #[test]
     fn the_last_songs_cover_stands_in_only_for_a_moment() {
         let shown = ShownCover {
+            before: None,
             url: std::sync::Arc::from("https://i.scdn.co/image/a"),
             seen: 10.0,
         };
