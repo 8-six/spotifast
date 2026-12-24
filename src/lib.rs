@@ -11,6 +11,7 @@ pub mod backend;
 pub mod bidi;
 pub mod cast;
 pub mod credentials;
+pub mod credits;
 pub mod crossfade;
 
 #[cfg(any(test, feature = "demo"))]

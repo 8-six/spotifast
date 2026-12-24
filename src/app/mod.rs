@@ -36,6 +36,7 @@ mod app_updates;
 mod appearance_state;
 mod audio;
 mod catalogue;
+mod credits;
 mod devices;
 mod events;
 mod frame;
@@ -439,6 +440,9 @@ pub struct App {
     pub history: Vec<Page>,
     pub history_index: usize,
 
+    /// Who made the songs asked about this run, by URI. See
+    /// [`App::request_credits`].
+    pub track_credits: HashMap<String, Loadable<crate::credits::TrackCredits>>,
     pub saved: HashMap<String, bool>,
     /// Hearts painted from disk. See `liked_ids.rs`.
     liked_ids: liked_ids::LikedIds,
