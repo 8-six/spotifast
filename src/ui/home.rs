@@ -389,6 +389,8 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
                 }
                 theme::focus_ring(ui, &response);
                 if response.clicked() {
+                    let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
+                    super::flight::leave(ui.ctx(), cover, image.as_deref(), 6.0);
                     app.actions.push(Action::Open(page.clone()));
                 }
                 if !liked && let Some(uri) = uri {
@@ -636,6 +638,12 @@ fn release_feature(app: &mut App, ui: &mut egui::Ui) {
         }
     }
     if response.clicked() {
+        super::flight::leave(
+            ui.ctx(),
+            cover,
+            pick_image(&album.images, app.art_px(ART)),
+            6.0,
+        );
         app.actions
             .push(Action::Open(Page::Album(album.id.clone())));
     }

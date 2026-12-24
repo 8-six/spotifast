@@ -7,6 +7,7 @@ pub mod collection;
 mod cover_theme;
 pub(crate) mod devices;
 mod dialogs;
+mod flight;
 pub(crate) mod friends;
 pub mod home;
 mod keys;
@@ -473,6 +474,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 }
             }
             let page_key = page.encode();
+            flight::turn(ui.ctx(), &page_key);
             let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
             if let Some((_, offset)) = app.restore_scroll.take().filter(|(at, _)| *at == page_key) {
                 area = area.vertical_scroll_offset(offset);
@@ -528,6 +530,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     }
                 },
             );
+            flight::show(app, ui);
             app.page_scroll = Some((page_key, scroll.state.clamped_offset().y));
             ui.ctx()
                 .data_mut(|data| data.insert_temp(scrolled_id, scroll.state.clamped_offset().y));

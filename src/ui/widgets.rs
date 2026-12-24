@@ -3365,6 +3365,11 @@ pub fn card(
     }
     crate::autoscroll::row(ui, &response);
     theme::focus_ring(ui, &response);
+    if response.clicked() && !play {
+        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
+        let radius = if circular { image_size / 2.0 } else { 6.0 };
+        super::flight::leave(ui.ctx(), art, image, radius);
+    }
     CardResponse {
         clicked: response.clicked() && !play,
         response,

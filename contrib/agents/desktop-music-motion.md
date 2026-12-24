@@ -149,7 +149,7 @@ All helpers: return the target at once under reduced motion; request a frame onl
 | Light / dark | keep the existing theme reveal. |
 | Enter full-screen lyrics | panels fade out `STANDARD`; cover and lines fade in `EMPHASIS` with `RISE`. Leaving: `STANDARD`. |
 
-- No horizontal page slides. No cover flying from a card to a header: egui has no shared elements.
+- No horizontal page slides. A cover clicked on a card travels to the page's header, and back on the way back (`ui/flight.rs`, `EMPHASIS`); it is painted over the page, since egui has no shared elements.
 - Never stagger list rows or grid cards.
 
 ## 6. The four hero moments

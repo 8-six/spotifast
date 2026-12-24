@@ -139,8 +139,13 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             }
         }
         let radius = if hero.round { cover_size / 2.0 } else { 6.0 };
-        widgets::paint_shadow(ui, &palette, rect, radius);
-        if hero.liked {
+        // A cover opened from a card is still on its way here.
+        let away = super::flight::land(ui, rect, radius);
+        if !away {
+            widgets::paint_shadow(ui, &palette, rect, radius);
+        }
+        if away {
+        } else if hero.liked {
             super::sidebar::liked_cover(ui, rect, radius);
         } else {
             widgets::paint_cover_with_thumbnail(
