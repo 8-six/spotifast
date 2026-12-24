@@ -4152,3 +4152,107 @@ msgstr ""
 "ihtiyaç duyar ve bu bilgisayar ya da sanal makine bunu sağlamıyor. Grafik "
 "sürücüsünü yükleyin veya sanal makine için GPU hızlandırmayı açın. Daha "
 "fazlasını okumak için {url} açılsın mı?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} çalma"
+msgstr[1] "{count} çalma"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "Bu listenin radyosundan {count} şarkı eklendi"
+msgstr[1] "Bu listenin radyosundan {count} şarkı eklendi"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "Dinledikleriniz"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Bu bilgisayarda çalınanlardan sayılır. Asla yüklenmez."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Henüz gösterilecek bir şey yok"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "Bu bilgisayarda çaldığınız şarkılar yaklaşık otuz saniye sonra burada görünür."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Tüm dinleme istatistikleri silinsin mi? Bu geri alınamaz."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "İstatistikleri temizle"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "Son 7 gün"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "Son 12 ay"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "Tüm zamanlar"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "En çok dinlenen sanatçılar"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "En çok dinlenen albümler"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "En çok dinlenen şarkılar"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Akıllı karıştırma"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Sanatçıları dağıtır, yakın zamanda dinlenen şarkıları sona bırakır ve listenin radyosundan şarkılar katar."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Henüz karışım yok"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Bir çalma listesinde veya Beğenilen Şarkılar’da Akıllı karıştırma’yı seçin."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Yeniden karıştır"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Radyodan şarkı eklenemedi. Bunlar bu bilgisayardaki çalmadan gelir."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Bu karışımdan kaldır"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Eklendi"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "Burada çalınan parçalar {file} dosyasında, dinleme istatistikleriniz de yanında saklanır. Hiçbiri yüklenmez."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify listenin tamamını zamanında göndermedi."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "Bu listede çalınacak şarkı yok."

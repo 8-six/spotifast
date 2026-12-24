@@ -3979,3 +3979,107 @@ msgid ""
 "virtual machine does not provide one. Install the graphics driver, or turn "
 "on GPU acceleration for the virtual machine. Open {url} to read more?"
 msgstr ""
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr ""
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr ""
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr ""
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr ""
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr ""
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr ""

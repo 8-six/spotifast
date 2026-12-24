@@ -4006,3 +4006,105 @@ msgstr ""
 "Spotifast 需要支持 OpenGL 2.0 或更高版本的显卡驱动程序，而这台电脑或虚拟机没"
 "有提供。请安装显卡驱动程序，或为虚拟机开启 GPU 加速。要打开 {url} 了解更多"
 "吗？"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "播放 {count} 次"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "已从此列表的电台添加 {count} 首歌曲"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "你的聆听记录"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "根据这台电脑上播放过的内容统计。绝不会上传。"
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "暂无可显示的内容"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "在这台电脑上播放的歌曲约三十秒后会显示在这里。"
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "删除所有聆听统计？此操作无法撤销。"
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "清除统计"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "最近 7 天"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "最近 12 个月"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "全部时间"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "最常听的艺人"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "最常听的专辑"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "最常听的歌曲"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "智能随机播放"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "分散艺人，把最近听过的歌曲放到后面，并混入列表电台的歌曲。"
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "还没有混合列表"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "在歌单或“已点赞的歌曲”上选择“智能随机播放”。"
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "重新随机"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "无法添加电台歌曲。它们来自这台电脑上的播放。"
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "从此混合中移除"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "已添加"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "这里播放的曲目保存在 {file}，旁边是聆听统计。两者都不会上传。"
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify 未能及时发送完整列表。"
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "此列表中没有可播放的歌曲。"

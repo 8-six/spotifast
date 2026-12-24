@@ -4198,3 +4198,109 @@ msgstr ""
 "комп’ютер чи ця віртуальна машина його не надає. Установіть графічний "
 "драйвер або увімкніть GPU-прискорення для віртуальної машини. Відкрити "
 "{url}, щоб дізнатися більше?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} прослуховування"
+msgstr[1] "{count} прослуховування"
+msgstr[2] "{count} прослуховувань"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "Додано {count} трек із радіо цього списку"
+msgstr[1] "Додано {count} треки з радіо цього списку"
+msgstr[2] "Додано {count} треків із радіо цього списку"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "Ваше прослуховування"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Рахується за тим, що грало на цьому комп’ютері. Нікуди не надсилається."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Поки нічого показати"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "Треки, відтворені на цьому комп’ютері, з’являться тут приблизно через тридцять секунд."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Видалити всю статистику прослуховування? Це не можна скасувати."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "Очистити статистику"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "Останні 7 днів"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "Останні 12 місяців"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "За весь час"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "Топ виконавців"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "Топ альбомів"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "Топ треків"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Розумне перемішування"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Розподіляє виконавців, відкладає нещодавно прослухані треки та додає треки з радіо списку."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Добірки ще немає"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Виберіть «Розумне перемішування» для плейліста або «Вподобаних пісень»."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Перемішати знову"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Не вдалося додати треки з радіо. Вони беруться з відтворення на цьому комп’ютері."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Прибрати з добірки"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Додано"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "Відтворені тут треки зберігаються у {file}, поруч — статистика прослуховування. Нічого не надсилається."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify не надіслав увесь список вчасно."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "У цьому списку немає треків для відтворення."

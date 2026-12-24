@@ -4135,3 +4135,107 @@ msgstr ""
 "här datorn eller virtuella maskinen har ingen. Installera grafikdrivrutinen "
 "eller slå på GPU-acceleration för den virtuella maskinen. Öppna {url} för "
 "att läsa mer?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} spelning"
+msgstr[1] "{count} spelningar"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "{count} låt tillagd från listans radio"
+msgstr[1] "{count} låtar tillagda från listans radio"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "Ditt lyssnande"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Räknas från det som spelats på den här datorn. Det laddas aldrig upp."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Inget att visa än"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "Låtar du spelar på den här datorn visas här efter ungefär trettio sekunder."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Ta bort all lyssningsstatistik? Det går inte att ångra."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "Rensa statistik"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "Senaste 7 dagarna"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "Senaste 12 månaderna"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "Sedan början"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "Toppartister"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "Toppalbum"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "Topplåtar"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Smart blandning"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Sprider ut artisterna, sparar nyligen spelade låtar till senare och blandar in låtar från listans radio."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Ingen mix än"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Välj Smart blandning på en spellista eller på Gillade låtar."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Blanda igen"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Inga radiolåtar kunde läggas till. De kommer från uppspelningen på den här datorn."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Ta bort från mixen"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Tillagd"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "Spår som spelas här sparas i {file}, med din lyssningsstatistik bredvid. Inget laddas upp."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify skickade inte hela listan i tid."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "Den här listan har inga låtar att spela."

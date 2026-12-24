@@ -4143,3 +4143,105 @@ msgstr ""
 "この PC または仮想マシンにはありません。グラフィックドライバーをインストール"
 "するか、仮想マシンの GPU アクセラレーションを有効にしてください。詳しくは "
 "{url} を開きますか？"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count}回再生"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "このリストのラジオから{count}曲を追加しました"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "あなたのリスニング"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "このコンピューターで再生した内容から集計します。アップロードされることはありません。"
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "まだ表示するものがありません"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "このコンピューターで再生した曲は、約30秒後にここに表示されます。"
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "リスニング統計をすべて削除しますか？この操作は元に戻せません。"
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "統計を消去"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "過去7日間"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "過去12か月"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "全期間"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "トップアーティスト"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "トップアルバム"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "トップソング"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "スマートシャッフル"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "アーティストを分散し、最近聴いた曲を後に回し、リストのラジオの曲を混ぜます。"
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "ミックスはまだありません"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "プレイリストかお気に入りの曲で「スマートシャッフル」を選んでください。"
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "もう一度シャッフル"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "ラジオの曲を追加できませんでした。このコンピューターでの再生から取得します。"
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "このミックスから削除"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "追加"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "ここで再生した曲は{file}に保存され、その横にリスニング統計があります。どちらもアップロードされません。"
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotifyはリスト全体を時間内に送信しませんでした。"
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "このリストには再生できる曲がありません。"

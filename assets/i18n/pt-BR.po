@@ -4167,3 +4167,107 @@ msgstr ""
 "O Spotifast precisa de um driver gráfico com OpenGL 2.0 ou mais recente, e "
 "este PC ou máquina virtual não oferece um. Instale o driver gráfico ou ative "
 "a aceleração por GPU da máquina virtual. Abrir {url} para saber mais?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} reprodução"
+msgstr[1] "{count} reproduções"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "{count} música adicionada da rádio desta lista"
+msgstr[1] "{count} músicas adicionadas da rádio desta lista"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "O que você ouviu"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Contado a partir do que tocou neste computador. Nunca é enviado."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Nada para mostrar ainda"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "As músicas que você tocar neste computador aparecem aqui após cerca de trinta segundos."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Excluir todas as estatísticas de escuta? Isso não pode ser desfeito."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "Limpar estatísticas"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "Últimos 7 dias"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "Últimos 12 meses"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "Desde sempre"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "Artistas mais ouvidos"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "Álbuns mais ouvidos"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "Músicas mais ouvidas"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Aleatório inteligente"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Espalha os artistas, deixa as músicas ouvidas recentemente para depois e mistura músicas da rádio da lista."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Nenhuma mistura ainda"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Escolha Aleatório inteligente em uma playlist ou em Músicas Curtidas."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Embaralhar de novo"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Nenhuma música da rádio pôde ser adicionada. Elas vêm da reprodução neste computador."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Remover desta mistura"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Adicionada"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "As faixas tocadas aqui são guardadas em {file}, com as estatísticas de escuta ao lado. Nada disso é enviado."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "O Spotify não enviou a lista inteira a tempo."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "Esta lista não tem músicas para tocar."

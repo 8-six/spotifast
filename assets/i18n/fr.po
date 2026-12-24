@@ -4203,3 +4203,107 @@ msgstr ""
 "ce PC ou cette machine virtuelle n’en fournit pas. Installez le pilote "
 "graphique ou activez l’accélération GPU de la machine virtuelle. Ouvrir "
 "{url} pour en savoir plus ?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} écoute"
+msgstr[1] "{count} écoutes"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "{count} titre ajouté depuis la radio de cette liste"
+msgstr[1] "{count} titres ajoutés depuis la radio de cette liste"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "Votre écoute"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Calculé à partir de ce qui a été lu sur cet ordinateur. Rien n’est jamais envoyé."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Rien à afficher pour l’instant"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "Les titres lus sur cet ordinateur apparaissent ici au bout d’environ trente secondes."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Supprimer toutes les statistiques d’écoute ? Cette action est irréversible."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "Effacer les statistiques"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "7 derniers jours"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "12 derniers mois"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "Depuis toujours"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "Artistes les plus écoutés"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "Albums les plus écoutés"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "Titres les plus écoutés"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Aléatoire intelligent"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Répartit les artistes, garde les titres écoutés récemment pour plus tard et mêle des titres de la radio de la liste."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Pas encore de mélange"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Choisissez Aléatoire intelligent sur une playlist ou sur les Titres likés."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Mélanger à nouveau"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Aucun titre de la radio n’a pu être ajouté. Ils viennent de la lecture sur cet ordinateur."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Retirer de ce mélange"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Ajouté"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "Les titres lus ici sont enregistrés dans {file}, avec vos statistiques d’écoute à côté. Rien n’est envoyé."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify n’a pas envoyé la liste complète à temps."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "Cette liste ne contient aucun titre à lire."

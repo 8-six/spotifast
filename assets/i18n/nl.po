@@ -4176,3 +4176,107 @@ msgstr ""
 "en deze pc of virtuele machine biedt dat niet. Installeer het grafische "
 "stuurprogramma of zet GPU-versnelling aan voor de virtuele machine. {url} "
 "openen voor meer informatie?"
+
+#: src/ui/stats.rs
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] "{count} keer afgespeeld"
+msgstr[1] "{count} keer afgespeeld"
+
+#: src/ui/smart_shuffle.rs
+msgid "{count} song added from this list's station"
+msgid_plural "{count} songs added from this list's station"
+msgstr[0] "{count} nummer toegevoegd uit de radio van deze lijst"
+msgstr[1] "{count} nummers toegevoegd uit de radio van deze lijst"
+
+#: src/ui/stats.rs
+msgid "Your listening"
+msgstr "Jouw luistergedrag"
+
+#: src/ui/stats.rs
+msgid "Counted from what was played on this computer. It is never uploaded."
+msgstr "Geteld op basis van wat op deze computer is afgespeeld. Het wordt nooit geüpload."
+
+#: src/ui/stats.rs
+msgid "Nothing to show yet"
+msgstr "Nog niets te tonen"
+
+#: src/ui/stats.rs
+msgid "Songs you play on this computer appear here after about thirty seconds."
+msgstr "Nummers die je op deze computer afspeelt, verschijnen hier na ongeveer dertig seconden."
+
+#: src/ui/stats.rs
+msgid "Delete all listening statistics? This cannot be undone."
+msgstr "Alle luisterstatistieken verwijderen? Dit kan niet ongedaan worden gemaakt."
+
+#: src/ui/stats.rs
+msgid "Clear statistics"
+msgstr "Statistieken wissen"
+
+#: src/ui/stats.rs
+msgid "Last 7 days"
+msgstr "Afgelopen 7 dagen"
+
+#: src/ui/stats.rs
+msgid "Last 12 months"
+msgstr "Afgelopen 12 maanden"
+
+#: src/ui/stats.rs
+msgid "All time"
+msgstr "Altijd"
+
+#: src/ui/stats.rs
+msgid "Top artists"
+msgstr "Topartiesten"
+
+#: src/ui/stats.rs
+msgid "Top albums"
+msgstr "Topalbums"
+
+#: src/ui/stats.rs
+msgid "Top songs"
+msgstr "Topnummers"
+
+#: src/ui/smart_shuffle.rs
+msgid "Smart shuffle"
+msgstr "Slim shuffelen"
+
+#: src/ui/smart_shuffle.rs
+msgid "Spreads out artists, keeps recently played songs for later, and mixes in songs from the list's station."
+msgstr "Verspreidt artiesten, bewaart recent beluisterde nummers voor later en mengt er nummers uit de radio van de lijst door."
+
+#: src/ui/smart_shuffle.rs
+msgid "No mix yet"
+msgstr "Nog geen mix"
+
+#: src/ui/smart_shuffle.rs
+msgid "Choose Smart shuffle on a playlist or on Liked Songs."
+msgstr "Kies Slim shuffelen bij een afspeellijst of bij Gelikete nummers."
+
+#: src/ui/smart_shuffle.rs
+msgid "Shuffle again"
+msgstr "Opnieuw shuffelen"
+
+#: src/ui/smart_shuffle.rs
+msgid "No station songs could be added. They come from playback on this computer."
+msgstr "Er konden geen radionummers worden toegevoegd. Die komen uit het afspelen op deze computer."
+
+#: src/ui/smart_shuffle.rs
+msgid "Remove from this mix"
+msgstr "Uit deze mix verwijderen"
+
+#: src/ui/smart_shuffle.rs
+msgid "Added"
+msgstr "Toegevoegd"
+
+#: src/ui/settings/storage.rs
+msgid "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded."
+msgstr "Hier afgespeelde nummers worden bewaard in {file}, met je luisterstatistieken ernaast. Niets wordt geüpload."
+
+#: src/app/smart.rs
+msgid "Spotify did not send the whole list in time."
+msgstr "Spotify heeft niet op tijd de hele lijst gestuurd."
+
+#: src/app/smart.rs
+msgid "This list has no songs to play."
+msgstr "Deze lijst heeft geen nummers om af te spelen."
