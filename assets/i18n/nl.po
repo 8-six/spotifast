@@ -4488,3 +4488,31 @@ msgstr "De mappen konden niet worden gelezen."
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "Spotify kan vanaf hier geen lokale bestanden aan een afspeellijst toevoegen."
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "Mono-audio"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "Speelt op beide kanalen hetzelfde geluid af, bij afspelen op deze computer."
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "Balans"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "Legt de nadruk op het linker- of rechterkanaal op deze computer. Dubbelklik om te centreren."
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "Midden"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "Links {percent}%"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "Rechts {percent}%"

@@ -4393,3 +4393,31 @@ msgstr "폴더를 읽을 수 없습니다."
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "여기서는 Spotify 플레이리스트에 로컬 파일을 추가할 수 없습니다."
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "모노 오디오"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "이 컴퓨터에서 재생할 때 두 채널에서 같은 소리를 냅니다."
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "밸런스"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "이 컴퓨터에서 왼쪽이나 오른쪽 채널을 강조합니다. 두 번 클릭하면 가운데로 맞춥니다."
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "가운데"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "왼쪽 {percent}%"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "오른쪽 {percent}%"

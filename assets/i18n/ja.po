@@ -4451,3 +4451,31 @@ msgstr "フォルダーを読み込めませんでした。"
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "ここからSpotifyのプレイリストにローカルファイルを追加することはできません。"
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "モノラル音声"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "このコンピューターでの再生で、両チャンネルから同じ音を出します。"
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "バランス"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "このコンピューターで左右のチャンネルの比重を調整します。ダブルクリックで中央に戻ります。"
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "中央"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "左 {percent}%"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "右 {percent}%"

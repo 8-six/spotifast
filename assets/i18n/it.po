@@ -4489,3 +4489,31 @@ msgstr "Impossibile leggere le cartelle."
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "Spotify non permette di aggiungere file locali a una playlist da qui."
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "Audio mono"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "Riproduce lo stesso suono in entrambi i canali, per la riproduzione su questo computer."
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "Bilanciamento"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "Favorisce il canale sinistro o destro su questo computer. Fai doppio clic per centrare."
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "Centro"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "Sinistra {percent}%"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "Destra {percent}%"

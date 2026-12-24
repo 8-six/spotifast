@@ -4459,3 +4459,31 @@ msgstr "Klasörler okunamadı."
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "Spotify buradan bir çalma listesine yerel dosya ekleyemez."
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "Mono ses"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "Bu bilgisayardaki çalmada iki kanaldan da aynı sesi verir."
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "Denge"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "Bu bilgisayarda sol veya sağ kanalı öne çıkarır. Ortalamak için çift tıklayın."
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "Orta"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "Sol %{percent}"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "Sağ %{percent}"
