@@ -14,11 +14,14 @@ impl App {
         }
         self.load_generation = self.load_generation.wrapping_add(1);
         self.account_caches_generation = self.load_generation;
-        self.backend.send(Command::LoadAccountCaches {
-            generation: self.account_caches_generation,
-            account: Some(account.clone()),
-        });
-        self.preview_account = Some(account);
+        self.preview_account = Some(account.clone());
+        // Read here, not on the backend, so the first frame has them: a few
+        // milliseconds for a large library.
+        let playlists =
+            crate::account_cache::read_blocking(&self.dirs.library_cache_file(&account), &account);
+        let home =
+            crate::account_cache::read_blocking(&self.dirs.home_cache_file(&account), &account);
+        self.receive_account_caches(&account, self.account_caches_generation, playlists, home);
         // A page that opens on the songs is read now, beside the lists.
         self.restore_previewed(&self.page().clone());
     }

@@ -308,3 +308,25 @@ fn a_preview_adopts_rows_read_before_the_library_list() {
     );
     assert_eq!(app.playlist_pages["a"].items.items.len(), 1);
 }
+
+/// The window's first frame already has the last account's library: it is
+/// read before the app is handed to the window, not answered later.
+#[test]
+fn a_preview_has_the_cached_library_before_the_first_frame() {
+    let mut app = headless_app();
+    app.backend.set_offline(true);
+    let path = app.dirs.library_cache_file("alice");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(
+        &path,
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "account_id": "alice",
+            "data": cached_playlists(&["a", "b"]),
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    app.start_preview("alice".into());
+    assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+}
