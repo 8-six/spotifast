@@ -70,7 +70,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         return;
     }
     if !plays_here(app) {
-        theme::text(
+        theme::paragraph(
             ui,
             gettext(
                 locale,

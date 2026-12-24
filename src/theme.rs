@@ -1379,6 +1379,21 @@ pub fn text(
     )
 }
 
+/// Text that wraps onto as many lines as it needs, for sentences a narrow
+/// window or a longer language must not cut.
+pub fn paragraph(
+    ui: &mut egui::Ui,
+    text: impl Into<String>,
+    font: egui::FontId,
+    color: Color32,
+) -> Response {
+    ui.add(
+        egui::Label::new(egui::RichText::new(text).font(font).color(color))
+            .wrap()
+            .selectable(false),
+    )
+}
+
 /// Single-line text that acts like a link: underlines on hover, clickable.
 pub fn link(
     ui: &mut egui::Ui,

@@ -37,7 +37,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     );
     ui.add_space(4.0);
     let Some(mix) = &app.smart else {
-        theme::text(
+        theme::paragraph(
             ui,
             gettext(
                 locale,
@@ -131,7 +131,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         )
         .replace("{count}", &added.to_string())
     };
-    theme::text(ui, note, theme::regular(13.0), palette.secondary);
+    theme::paragraph(ui, note, theme::regular(13.0), palette.secondary);
     ui.add_space(10.0);
 
     widgets::virtual_rows(ui, entries.len(), ROW_HEIGHT, |ui, index| {

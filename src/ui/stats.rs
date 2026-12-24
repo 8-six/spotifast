@@ -32,7 +32,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         palette.text,
     );
     ui.add_space(4.0);
-    theme::text(
+    theme::paragraph(
         ui,
         gettext(
             locale,
