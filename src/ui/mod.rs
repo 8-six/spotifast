@@ -418,7 +418,9 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // colour, which shows as a pale band over a cover's tint; the
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
+            let under_gap = ui.cursor().top();
             ui.add_space(8.0);
+            let under_top = ui.cursor().top();
             // One banner at a time: a song that will not play matters more
             // than a slow app, which waits its turn.
             if app.dialog.is_none() && page != Page::Settings {
@@ -430,6 +432,17 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     slow_banner(app, ui);
                 }
             }
+            // A header's band paints from the panel's top edge, or from under
+            // a banner when one is showing.
+            let banner = ui.cursor().top() > under_top;
+            let top = if banner {
+                ui.cursor().top()
+            } else {
+                under_gap.min(rect.top())
+            };
+            let reach = Rect::from_min_max(egui::pos2(rect.left(), top), rect.max);
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(collection::band_clip_id(), reach));
             let page_key = page.encode();
             flight::turn(ui.ctx(), &page_key);
             let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);

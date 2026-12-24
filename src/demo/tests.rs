@@ -5157,7 +5157,7 @@ fn loading_home_shelves_show_card_skeletons() {
         .iter()
         .filter(|(_, node)| node.value() == Some("Loading…") || node.label() == Some("Loading…"))
         .count();
-    assert_eq!(skeletons, 3, "one per loading shelf");
+    assert_eq!(skeletons, 6, "one per loading shelf and Continue tile");
     app.backend.shutdown();
 }
 
@@ -12058,4 +12058,141 @@ fn check_discography_category_scroll(width: f32, light: bool) {
         "the selected category replaces the placeholders"
     );
     app.backend.shutdown();
+}
+
+/// The labelled node's bounds in an accessible frame `size` points large.
+fn bounds_in(
+    ctx: &egui::Context,
+    app: &mut App,
+    size: egui::Vec2,
+    label: &str,
+) -> Option<egui::accesskit::Rect> {
+    let mut draw = || {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        output
+    };
+    draw();
+    draw()
+        .platform_output
+        .accesskit_update
+        .unwrap()
+        .nodes
+        .iter()
+        .find(|(_, node)| node.label() == Some(label))
+        .and_then(|(_, node)| node.bounds())
+}
+
+/// The find field gives way to the order button: at 820 points wide they
+/// stand side by side.
+#[test]
+fn the_find_field_never_runs_under_the_order_button() {
+    let (ctx, mut app) = accessible_app("find-beside-order");
+    app.open(Page::Playlist("pl1".into()));
+    for width in [820.0, 900.0, 1280.0] {
+        let size = egui::vec2(width, 700.0);
+        let order = bounds_in(&ctx, &mut app, size, "Custom order").expect("the order button");
+        let field = ctx
+            .read_response(egui::Id::unique(("collection-filter", "Late night focus")))
+            .expect("the find field")
+            .rect;
+        assert!(
+            f64::from(field.right()) <= order.x0,
+            "at {width}: {field:?} runs under {order:?}"
+        );
+    }
+    app.backend.shutdown();
+}
+
+/// A header's band starts at the panel's top edge, and narrow windows keep
+/// Play inside it.
+#[test]
+fn a_header_band_reaches_the_panel_top_and_holds_play() {
+    let (ctx, mut app) = accessible_app("header-band");
+    app.open(Page::Playlist("pl1".into()));
+    for width in [800.0, 1280.0] {
+        let size = egui::vec2(width, 700.0);
+        let top = crate::theme::TOP_BAR_HEIGHT;
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        // The header's Play sits inside the band; the player's is at the
+        // window's foot.
+        let inside = output
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .unwrap()
+            .nodes
+            .iter()
+            .filter(|(_, node)| node.label() == Some("Pause"))
+            .filter_map(|(_, node)| node.bounds())
+            .any(|play| play.y1 <= f64::from(top) + 160.0);
+        assert!(inside, "at {width}: Play left the band");
+        let band = output.shapes.iter().any(|clipped| match &clipped.shape {
+            egui::Shape::Mesh(mesh) => {
+                let bounds = mesh.calc_bounds();
+                clipped.clip_rect.top() <= top + 0.5
+                    && bounds.top() <= top + 0.5
+                    && bounds.height() > 100.0
+                    && bounds.width() > 300.0
+            }
+            _ => false,
+        });
+        assert!(band, "at {width}: a strip of panel shows above the band");
+    }
+    app.backend.shutdown();
+}
+
+/// While the play history is on its way Home names no place to go on with,
+/// so tiles never trade places under the pointer.
+#[test]
+fn home_waits_for_the_history_before_offering_places() {
+    let (ctx, mut app) = accessible_app("continue-waiting");
+    app.home.recently_played = Loadable::Loading;
+    let painted = view_frame(&ctx, &mut app, vec![], crate::ui::home::show);
+    assert!(
+        painted
+            .iter()
+            .any(|(text, _)| text == "Continue where you left off")
+    );
+    assert!(
+        !painted.iter().any(|(text, _)| text == "Liked Songs"),
+        "{painted:?}"
+    );
+    app.backend.shutdown();
+}
+
+/// A loading leading shelf's placeholders take exactly its cards' room.
+#[test]
+fn large_card_placeholders_are_the_cards_size() {
+    let ctx = egui::Context::default();
+    crate::theme::install(&ctx);
+    let mut sizes = Vec::new();
+    let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let height = crate::ui::widgets::card_height(ui, crate::ui::widgets::LARGE_CARD_ART);
+        let start = ui.cursor().min;
+        crate::ui::widgets::skeleton_large_cards(
+            ui,
+            &crate::theme::Palette::dark(),
+            crate::i18n::Locale::English,
+            1,
+        );
+        sizes.push((ui.min_rect().max - start, height));
+    });
+    output.textures_delta.clear();
+    let (taken, height) = sizes[0];
+    assert_eq!(taken.y, height);
+    assert_eq!(taken.x, crate::ui::widgets::LARGE_CARD_ART + 24.0);
 }

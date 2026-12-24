@@ -121,14 +121,22 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             top + BAND_PADDING + cover_size + BAND_PADDING,
         ),
     );
-    paint_band(ui, &palette, band, tint);
-    // Room at the right for the buttons, where the title keeps enough.
-    let beside = ui.available_width() - cover_size - 24.0 - ACTIONS_WIDTH >= 220.0;
-    let reserved = if beside { ACTIONS_WIDTH + 16.0 } else { 0.0 };
-    if beside {
+    let place = band_place(ui);
+    // Room at the right for the buttons, where the title keeps enough; in
+    // less, Play and More alone, the rest inside More.
+    let room = ui.available_width() - cover_size - 24.0;
+    let side = if room - ACTIONS_WIDTH >= 220.0 {
+        Some(ACTIONS_WIDTH)
+    } else if room - NARROW_ACTIONS_WIDTH >= 120.0 {
+        Some(NARROW_ACTIONS_WIDTH)
+    } else {
+        None
+    };
+    let reserved = side.map_or(0.0, |side| side + 16.0);
+    if let Some(side) = side {
         let middle = top + BAND_PADDING + cover_size / 2.0;
         let rect = Rect::from_min_max(
-            pos2(ui.max_rect().right() - ACTIONS_WIDTH, middle - 28.0),
+            pos2(ui.max_rect().right() - side, middle - 28.0),
             pos2(ui.max_rect().right(), middle + 28.0),
         );
         ui.data_mut(|data| data.insert_temp(hero_actions_id(), rect));
@@ -273,7 +281,10 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             });
         });
     });
-    // The band's foot, whatever the words above took.
+    // The band's foot, under whatever the words above took.
+    let words = ui.cursor().top() + 8.0;
+    let band = band.with_max_y(band.bottom().max(words));
+    fill_band(&palette, &place, band, tint);
     let foot = band.bottom() + 14.0 - ui.cursor().top();
     ui.add_space(foot.max(0.0));
 }
@@ -306,9 +317,47 @@ pub(super) fn paint_band(
     band: Rect,
     tint: Option<egui::Color32>,
 ) {
+    fill_band(palette, &band_place(ui), band, tint);
+}
+
+/// A header's band's place under what is drawn after it, to be filled once
+/// its height is known.
+pub(super) fn band_place(ui: &egui::Ui) -> (egui::Painter, egui::layers::ShapeIdx) {
+    let reach = ui.ctx().data(|data| data.get_temp::<Rect>(band_clip_id()));
+    // The page's scroll area starts below the panel's edge: paint over that
+    // strip too. The panel's corners are rounded afterwards.
+    let painter = match reach {
+        Some(reach) => {
+            let clip = Rect::from_min_max(reach.min, pos2(reach.right(), ui.clip_rect().bottom()));
+            egui::Painter::new(ui.ctx().clone(), ui.layer_id(), clip)
+        }
+        None => ui.painter().clone(),
+    };
+    let index = painter.add(egui::Shape::Noop);
+    (painter, index)
+}
+
+pub(super) fn fill_band(
+    palette: &Palette,
+    (painter, index): &(egui::Painter, egui::layers::ShapeIdx),
+    band: Rect,
+    tint: Option<egui::Color32>,
+) {
     let top = band_color(palette, tint);
     let foot = top.lerp_to_gamma(palette.panel, 0.45);
-    widgets::paint_vertical_gradient(ui, band, top, foot);
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(band.left_top(), top);
+    mesh.colored_vertex(band.right_top(), top);
+    mesh.colored_vertex(band.right_bottom(), foot);
+    mesh.colored_vertex(band.left_bottom(), foot);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    painter.set(*index, egui::Shape::mesh(mesh));
+}
+
+/// Where a header's band may paint: the page panel, from its top edge.
+pub(super) fn band_clip_id() -> egui::Id {
+    egui::Id::unique("page-band-clip")
 }
 
 /// A description on one line, its links clickable as in Spotify: a Spotify
@@ -421,6 +470,7 @@ pub fn actions_row(
         data.remove::<Rect>(hero_actions_id());
         rect
     });
+    let narrow = beside.is_some_and(|rect| rect.width() <= NARROW_ACTIONS_WIDTH + 1.0);
     let mut filter = filter;
     let is_filtered = filter.as_ref().is_some_and(|f| !f.trim().is_empty());
     let buttons = |app: &mut App, ui: &mut egui::Ui| {
@@ -495,48 +545,53 @@ pub fn actions_row(
                     });
                 }
             }
-            let shuffle = app.playing_context_shuffle();
-            if theme::icon_button(
-                ui,
-                Icon::Shuffle,
-                26.0,
-                if shuffle {
-                    palette.accent
-                } else {
-                    palette.secondary
-                },
-                // Keep shuffle green under the pointer, or turning it on
-                // looks like nothing happened until the pointer leaves.
-                if shuffle {
-                    palette.accent_hover
-                } else {
-                    palette.text
-                },
-                &if shuffle {
-                    gettext(locale, "Shuffle off")
-                } else {
-                    gettext(locale, "Shuffle")
-                },
-            )
-            .clicked()
-            {
-                app.actions.push(Action::SetShuffle(!shuffle));
-            }
-            if let Some(source) = crate::ui::smart_shuffle::source_of(uri)
-                && theme::icon_button(
+            // With room for Play and More only, More holds the rest.
+            if !narrow {
+                let shuffle = app.playing_context_shuffle();
+                if theme::icon_button(
                     ui,
-                    Icon::Sparkles,
-                    24.0,
-                    palette.secondary,
-                    palette.text,
-                    &gettext(locale, "Smart shuffle"),
+                    Icon::Shuffle,
+                    26.0,
+                    if shuffle {
+                        palette.accent
+                    } else {
+                        palette.secondary
+                    },
+                    // Keep shuffle green under the pointer, or turning it on
+                    // looks like nothing happened until the pointer leaves.
+                    if shuffle {
+                        palette.accent_hover
+                    } else {
+                        palette.text
+                    },
+                    &if shuffle {
+                        gettext(locale, "Shuffle off")
+                    } else {
+                        gettext(locale, "Shuffle")
+                    },
                 )
                 .clicked()
-            {
-                app.actions.push(Action::SmartShuffle(source));
+                {
+                    app.actions.push(Action::SetShuffle(!shuffle));
+                }
+                if let Some(source) = crate::ui::smart_shuffle::source_of(uri)
+                    && theme::icon_button(
+                        ui,
+                        Icon::Sparkles,
+                        24.0,
+                        palette.secondary,
+                        palette.text,
+                        &gettext(locale, "Smart shuffle"),
+                    )
+                    .clicked()
+                {
+                    app.actions.push(Action::SmartShuffle(source));
+                }
             }
         }
-        if let Some((uri, saved)) = &actions.saved {
+        if let Some((uri, saved)) = &actions.saved
+            && !narrow
+        {
             // A saved button stays green under the pointer, like shuffle.
             let (icon, tooltip, color, hover) = if *saved {
                 (
@@ -557,10 +612,13 @@ pub fn actions_row(
                 app.actions.push(Action::ToggleSaved(uri.clone()));
             }
         }
-        if let Some(uri) = crate::downloads::collection_uri(app.page()) {
+        if let Some(uri) = crate::downloads::collection_uri(app.page())
+            && !narrow
+        {
             crate::ui::downloads::header_button(app, ui, &uri, actions.name);
         }
         if let Some(seed) = &actions.save_radio
+            && !narrow
             && theme::icon_button(
                 ui,
                 Icon::CirclePlus,
@@ -632,6 +690,14 @@ pub fn actions_row(
     if let Some(filter) = filter.take() {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 8.0;
+            // The two density buttons, then the order's button: named while
+            // the field keeps 160 points, else its glyph alone.
+            let density = 2.0 * 32.0 + 8.0;
+            let order = sort_button_width(app, ui);
+            let available = ui.available_width();
+            let named = available - density - order - 16.0 >= FIND_MIN;
+            let order = if named { order } else { 32.0 };
+            let find = (available - density - order - 16.0).clamp(FIND_MIN.min(available), 320.0);
             widgets::search_field(
                 ui,
                 &palette,
@@ -639,11 +705,11 @@ pub fn actions_row(
                 egui::Id::unique(("collection-filter", actions.name)),
                 filter,
                 &gettext(locale, "Filter"),
-                ui.available_width().min(320.0),
+                find,
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 density_buttons(app, ui);
-                sort_button(app, ui);
+                sort_button(app, ui, named);
             });
         });
     }
@@ -655,6 +721,9 @@ const PLAY_SIDE: f32 = 48.0;
 
 /// The room the header's buttons take at its right.
 const ACTIONS_WIDTH: f32 = PLAY_SIDE + 5.0 * 38.0 + 5.0 * 8.0;
+
+/// The room Play and More take alone.
+const NARROW_ACTIONS_WIDTH: f32 = PLAY_SIDE + 38.0 + 8.0;
 
 /// Where this frame's header left room for the buttons.
 pub(super) fn hero_actions_id() -> egui::Id {
@@ -707,9 +776,30 @@ fn order_label(locale: Locale, column: Option<SortColumn>) -> Cow<'static, str> 
     }
 }
 
+/// The narrowest the find field goes.
+const FIND_MIN: f32 = 160.0;
+
+/// The width the order's button takes with its word.
+fn sort_button_width(app: &App, ui: &egui::Ui) -> f32 {
+    let page = app.page();
+    if sortable(page).is_empty() {
+        return 0.0;
+    }
+    let name = order_label(
+        app.locale,
+        app.table_sorts.get(page).map(|sort| sort.column),
+    );
+    let galley = ui.painter().layout_no_wrap(
+        name.into_owned(),
+        theme::medium(12.5),
+        app.palette.secondary,
+    );
+    galley.size().x + 14.0 + 6.0 + 24.0
+}
+
 /// Names the order of the page's songs and offers the others. Choosing the
 /// order in use again reverses it, and once more returns to the list's own.
-fn sort_button(app: &mut App, ui: &mut egui::Ui) {
+fn sort_button(app: &mut App, ui: &mut egui::Ui, named: bool) {
     let page = app.page().clone();
     let columns = sortable(&page);
     if columns.is_empty() {
@@ -723,12 +813,23 @@ fn sort_button(app: &mut App, ui: &mut egui::Ui) {
         Some(_) => Icon::ChevronDown,
         None => Icon::ArrowUpDown,
     };
-    let button = ui.add(
-        fastframe_ui::Button::new(name.as_ref())
-            .size(fastframe_ui::Size::Small)
-            .icon(arrow.image(app.palette.secondary, 14.0))
-            .style(&crate::look::QUIET),
-    );
+    let button = if named {
+        ui.add(
+            fastframe_ui::Button::new(name.as_ref())
+                .size(fastframe_ui::Size::Small)
+                .icon(arrow.image(app.palette.secondary, 14.0))
+                .style(&crate::look::QUIET),
+        )
+    } else {
+        theme::icon_button(
+            ui,
+            arrow,
+            16.0,
+            app.palette.secondary,
+            app.palette.text,
+            &name,
+        )
+    };
     let mut chosen = None;
     fastframe_ui::Menu::new().show(&button, |menu| {
         let own = order_label(locale, None);

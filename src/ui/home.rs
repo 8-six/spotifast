@@ -253,6 +253,9 @@ const TILE_PADDING: f32 = 14.0;
 const TILE_COVER: f32 = 92.0;
 const CONTINUE_HEIGHT: f32 = TILE_COVER + 2.0 * TILE_PADDING;
 const TILE_GAP: f32 = 12.0;
+/// A stacked tile's height and cover.
+const SLIM_HEIGHT: f32 = 64.0;
+const SLIM_COVER: f32 = 48.0;
 /// How many places Home offers to go on with.
 const CONTINUE_TILES: usize = 3;
 
@@ -316,12 +319,18 @@ fn stopped_at(app: &App, tile: &Tile, here: bool) -> Stopped {
 /// The top of Home: the places last played from, each ready to go on with.
 fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     let palette = app.palette;
+    // Until the history arrives nothing is known of where one left off, and
+    // tiles must not trade places under the pointer.
+    let waiting = matches!(
+        app.home.recently_played,
+        Loadable::Loading | Loadable::NotLoaded
+    );
     let tiles: Vec<Tile> = quick_access_tiles(app)
         .into_iter()
         .filter(|tile| filter.admits(&tile.page) && tile.uri.is_some() && tile.song.is_none())
         .take(CONTINUE_TILES)
         .collect();
-    if tiles.is_empty() {
+    if tiles.is_empty() && !waiting {
         return;
     }
     theme::text(
@@ -340,11 +349,29 @@ fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
         1
     };
     let width = (available - TILE_GAP * (columns as f32 - 1.0)) / columns as f32;
+    // Stacked, they are short rows rather than a page of tiles.
+    let slim = columns == 1;
+    let height = if slim { SLIM_HEIGHT } else { CONTINUE_HEIGHT };
+    if waiting {
+        let mut left = CONTINUE_TILES;
+        while left > 0 {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = TILE_GAP;
+                for _ in 0..columns.min(left) {
+                    widgets::skeleton_tile(ui, &palette, app.locale, vec2(width, height));
+                }
+            });
+            left -= columns.min(left);
+            ui.add_space(TILE_GAP - ui.spacing().item_spacing.y);
+        }
+        ui.add_space(12.0);
+        return;
+    }
     for row in tiles.chunks(columns) {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = TILE_GAP;
             for tile in row {
-                continue_tile(app, ui, tile, width);
+                continue_tile(app, ui, tile, vec2(width, height));
             }
         });
         ui.add_space(TILE_GAP - ui.spacing().item_spacing.y);
@@ -352,20 +379,20 @@ fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     ui.add_space(12.0);
 }
 
-fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, width: f32) {
+fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, size: Vec2) {
     let palette = app.palette;
     let Some(uri) = tile.uri.clone() else {
         return;
     };
-    let (rect, response) = ui.allocate_exact_size(vec2(width, CONTINUE_HEIGHT), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let slim = size.y < CONTINUE_HEIGHT;
+    let padding = if slim { 8.0 } else { TILE_PADDING };
+    let art = if slim { SLIM_COVER } else { TILE_COVER };
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &tile.name));
     let here = app.playing_context_uri().as_deref() == Some(uri.as_str());
     let playing = here && app.believed_playing();
-    let cover = Rect::from_min_size(
-        rect.min + Vec2::splat(TILE_PADDING),
-        Vec2::splat(TILE_COVER),
-    );
+    let cover = Rect::from_min_size(rect.min + Vec2::splat(padding), Vec2::splat(art));
     if ui.is_rect_visible(rect) {
         let tint = if tile.liked {
             Some(egui::Color32::from_rgb(0x50, 0x38, 0xa0))
@@ -398,13 +425,13 @@ fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, width: f32) {
             );
         }
         let stopped = stopped_at(app, tile, here);
-        let left = cover.right() + TILE_PADDING;
-        let right = rect.right() - TILE_PADDING;
+        let left = cover.right() + padding;
+        let right = rect.right() - if slim { 56.0 } else { padding };
         crate::bidi::paint_line(
             ui.painter(),
             left,
             right,
-            cover.top() + 14.0,
+            cover.top() + if slim { 15.0 } else { 14.0 },
             &tile.name,
             theme::bold(16.0),
             palette.text,
@@ -413,7 +440,7 @@ fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, width: f32) {
             ui.painter(),
             left,
             right,
-            cover.top() + 36.0,
+            cover.top() + if slim { 34.0 } else { 36.0 },
             &stopped.line,
             theme::regular(12.5),
             palette.secondary,
@@ -430,10 +457,18 @@ fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, width: f32) {
             ui.painter().rect_filled(done, 1.5, palette.accent);
         }
     }
-    let button = Rect::from_min_size(
-        pos2(cover.right() + TILE_PADDING, cover.bottom() - 36.0),
-        Vec2::splat(36.0),
-    );
+    // Under the words, or in a slim row at its right end.
+    let button = if slim {
+        Rect::from_center_size(
+            pos2(rect.right() - 28.0, rect.center().y),
+            Vec2::splat(36.0),
+        )
+    } else {
+        Rect::from_min_size(
+            pos2(cover.right() + padding, cover.bottom() - 36.0),
+            Vec2::splat(36.0),
+        )
+    };
     let (fill, hover, glyph) = if here {
         (palette.accent, palette.accent_hover, palette.on_accent)
     } else {
@@ -509,7 +544,7 @@ fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     };
     widgets::shelf(ui, &palette, "made-for-you", &title, |ui| {
         if playlists.is_empty() && loading {
-            widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
+            widgets::skeleton_large_cards(ui, &palette, app.locale, 7);
         } else if playlists.is_empty()
             && let Some(message) = &failure
         {

@@ -3226,11 +3226,15 @@ impl CardCover {
 
 /// Fixed height of a [`card`] row for virtualised grids.
 pub fn card_row_height(ui: &mut Ui) -> f32 {
+    card_height(ui, CARD_ART)
+}
+
+/// The height of a card whose cover is `image_size` a side.
+pub fn card_height(ui: &mut Ui, image_size: f32) -> f32 {
     const PAD: f32 = 12.0;
     const TITLE_GAP: f32 = 10.0;
     const SUBTITLE_GAP: f32 = 2.0;
     const BOTTOM_PAD: f32 = 8.0;
-    let image_size = CARD_ART;
     let title_font = theme::semibold(14.0);
     let subtitle_font = theme::regular(12.5);
     let (title_row, subtitle_row) = ui.fonts_mut(|fonts| {
@@ -3671,7 +3675,8 @@ pub fn grid(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
 }
 
 pub use super::skeleton::{
-    cards as skeleton_cards, cards_filling as skeleton_cards_filling, rows as skeleton_rows,
+    cards as skeleton_cards, cards_filling as skeleton_cards_filling,
+    large_cards as skeleton_large_cards, rows as skeleton_rows, tile as skeleton_tile,
 };
 
 pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {

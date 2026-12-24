@@ -904,6 +904,8 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
         data.remove::<egui::Rect>(id);
         rect
     });
+    // With room for Play and More only, More holds Follow.
+    let narrow = beside.is_some_and(|rect| rect.width() < 120.0);
     let buttons = |app: &mut App, ui: &mut egui::Ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         if app.play_pending(&artist.uri) {
@@ -965,7 +967,8 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
                 app.actions.push(Action::SetShuffle(!shuffle));
             }
         };
-        if ui.layout().prefer_right_to_left() {
+        if narrow {
+        } else if ui.layout().prefer_right_to_left() {
             follow(app, ui);
             shuffle_button(app, ui);
         } else {

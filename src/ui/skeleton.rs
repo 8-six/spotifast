@@ -334,9 +334,24 @@ pub fn lyric_lines(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize,
 /// Placeholder cards for a shelf or grid that is loading, the size of the
 /// cards it will show.
 pub fn cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize, round: bool) {
-    const PAD: f32 = 12.0;
-    let height = PAD + CARD_ART + 10.0 + 14.0 + 6.0 + 10.0 + PAD;
-    cards_sized(ui, palette, locale, count, round, height);
+    let height = super::widgets::card_height(ui, CARD_ART);
+    cards_sized(ui, palette, locale, count, round, CARD_ART, height);
+}
+
+/// [`cards`] for a leading shelf, whose cards are larger.
+pub fn large_cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
+    let art = super::widgets::LARGE_CARD_ART;
+    let height = super::widgets::card_height(ui, art);
+    cards_sized(ui, palette, locale, count, false, art, height);
+}
+
+/// One placeholder block the size of a tile that is loading.
+pub fn tile(ui: &mut Ui, palette: &Palette, locale: Locale, size: Vec2) {
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    announce(&response, locale);
+    if ui.is_rect_visible(rect) {
+        Wave::new(ui, palette, rect.intersect(ui.clip_rect())).block(rect, 10);
+    }
 }
 
 /// Fills a previous card grid's height with placeholders. Each row uses at
@@ -357,7 +372,7 @@ pub fn cards_filling(
     let rows = count.max(1).div_ceil(columns);
     let height = ((min_height - CARD_GAP * rows.saturating_sub(1) as f32) / rows as f32)
         .max(super::widgets::card_row_height(ui));
-    cards_sized(ui, palette, locale, count, round, height);
+    cards_sized(ui, palette, locale, count, round, CARD_ART, height);
 }
 
 /// Draws placeholder covers and text at an explicitly chosen row height.
@@ -367,12 +382,14 @@ fn cards_sized(
     locale: Locale,
     count: usize,
     round: bool,
+    size: f32,
     height: f32,
 ) {
     const PAD: f32 = 12.0;
     let mut wave = None;
     for index in 0..count {
-        let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::hover());
+        let (rect, response) =
+            ui.allocate_exact_size(vec2(size + 2.0 * PAD, height), Sense::hover());
         if index == 0 {
             announce(&response, locale);
         }
@@ -380,17 +397,17 @@ fn cards_sized(
             continue;
         }
         let wave = wave.get_or_insert_with(|| Wave::new(ui, palette, ui.clip_rect()));
-        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(CARD_ART));
-        let radius = if round { CARD_ART / 2.0 } else { 6.0 };
-        wave.block(art, radius as u8);
+        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(size));
+        let radius = if round { size / 2.0 } else { 6.0 };
+        wave.block(art, radius.min(127.0) as u8);
         wave.line(
             pos2(art.left(), art.bottom() + 12.0),
-            CARD_ART * share(index, 0),
+            size * share(index, 0),
             12.0,
         );
         wave.line(
             pos2(art.left(), art.bottom() + 32.0),
-            CARD_ART * share(index, 1),
+            size * share(index, 1),
             9.0,
         );
     }
