@@ -574,7 +574,7 @@ fn rows_ahead(
 
 /// The side of a song row's cover.
 fn row_cover_size(compact: bool) -> f32 {
-    if compact { 36.0 } else { 42.0 }
+    if compact { 38.0 } else { 42.0 }
 }
 
 /// A wrapping grid of cards, laid out row by row so only visible cards are

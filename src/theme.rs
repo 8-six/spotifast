@@ -307,7 +307,7 @@ pub fn dot_stroke(painter: &egui::Painter, center: egui::Pos2, radius: f32, stro
     );
 }
 pub const ROW_HEIGHT: f32 = 58.0;
-pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
+pub const COMPACT_ROW_HEIGHT: f32 = 50.0;
 /// The compact track list: one line, no cover.
 pub const THIN_ROW_HEIGHT: f32 = 36.0;
 pub const PLAYER_BAR_HEIGHT: f32 = 76.0;
