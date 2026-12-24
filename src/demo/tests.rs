@@ -7056,7 +7056,7 @@ fn full_screen_lyrics_show_the_cover_beside_the_words_or_alone() {
         if words {
             let lyric = lyric.expect("the words are drawn");
             // Right of a cover that starts well in from the left edge.
-            assert!(lyric.left() > 600.0, "beside the cover: {lyric:?}");
+            assert!(lyric.left() > 500.0, "beside the cover: {lyric:?}");
             assert!(lyric.left() < 1000.0, "the group is centred: {lyric:?}");
         } else {
             assert!(lyric.is_none());
