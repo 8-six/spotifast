@@ -3,7 +3,7 @@
 //! beside it. The player bar stays, so the transport and the seek bar are in
 //! one place only.
 
-use egui::{CornerRadius, Frame, Margin, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
+use egui::{Color32, CornerRadius, Frame, Margin, Rect, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 
 use crate::api::models::{ArtistRef, pick_image};
 use crate::app::{App, NowPlaying};
@@ -21,11 +21,24 @@ const HEADER: f32 = 56.0;
 const WORDS: f32 = 76.0;
 const GAP: f32 = 32.0;
 const CARD_GAP: f32 = 12.0;
+/// The widest the stacked cards grow.
+const STACK_WIDTH: f32 = 560.0;
+/// How far the soft edge above the player bar reaches.
+const EDGE: f32 = 24.0;
 
 /// Where the player bar drew its cover last, so the large one can leave from
 /// there and return to it.
 pub(crate) fn bar_cover_id() -> egui::Id {
     egui::Id::unique("now-playing-bar-cover")
+}
+
+fn progress_id() -> egui::Id {
+    egui::Id::unique("now-playing-progress")
+}
+
+/// How far the view was open this frame, for the player bar to hand over.
+pub(crate) fn shown_progress(ctx: &egui::Context) -> f32 {
+    ctx.data(|data| data.get_temp(progress_id())).unwrap_or(0.0)
 }
 
 /// What was open when the view was asked for, and what it has asked Spotify
@@ -93,13 +106,15 @@ pub(crate) fn progress(app: &mut App, ctx: &egui::Context) -> f32 {
             app.now_playing_open = false;
         }
     }
-    crate::motion::transition(
+    let progress = crate::motion::transition(
         ctx,
         egui::Id::unique("now-playing-open"),
         app.now_playing_open,
         crate::motion::EMPHASIS,
         crate::motion::STANDARD,
-    )
+    );
+    ctx.data_mut(|data| data.insert_temp(progress_id(), progress));
+    progress
 }
 
 /// Draws the view over `region`, `progress` of the way open.
@@ -175,7 +190,8 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, region: Rect, progress: f32) {
             ui.multiply_opacity(content);
             title_block(app, ui, &now);
         });
-        let cards = Rect::from_min_max(pos2(body.left() + column + GAP, body.top()), body.max);
+        // Level with the cover's top.
+        let cards = Rect::from_min_max(pos2(body.left() + column + GAP, cover.top()), body.max);
         view.scope_builder(UiBuilder::new().max_rect(cards), |ui| {
             ui.multiply_opacity(content);
             ui.add_space(crate::motion::RISE * (1.0 - content));
@@ -201,13 +217,24 @@ pub(crate) fn show(app: &mut App, ui: &mut Ui, region: Rect, progress: f32) {
                 }
                 ui.multiply_opacity(content);
                 ui.add_space(16.0);
-                title_block(app, ui, &now);
+                // The words keep the cover's width, the cards one of their
+                // own, both on the cover's centre line.
+                centred(ui, side, |ui| title_block(app, ui, &now));
                 ui.add_space(16.0);
-                cards_column(app, ui, &now);
+                centred(ui, STACK_WIDTH, |ui| cards_column(app, ui, &now));
             });
         });
         destination
     };
+
+    // What scrolls under the player bar fades out rather than being cut.
+    let edge = Rect::from_min_max(pos2(region.left(), region.bottom() - EDGE), region.max);
+    widgets::paint_vertical_gradient(
+        &view,
+        edge,
+        Color32::TRANSPARENT,
+        palette.window.gamma_multiply(progress),
+    );
 
     if progress >= 1.0 {
         if wide {
@@ -293,6 +320,18 @@ fn large_cover(app: &mut App, ui: &Ui, now: &NowPlaying, rect: Rect) {
         rect,
         radius,
     );
+}
+
+/// Lays `add` out `width` wide at most, in the middle of the column.
+fn centred(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui)) {
+    let width = width.min(ui.available_width());
+    let side = (ui.available_width() - width) / 2.0;
+    let at = ui.cursor().min + vec2(side, 0.0);
+    let column = Rect::from_min_size(at, vec2(width, ui.available_height()));
+    ui.scope_builder(UiBuilder::new().max_rect(column), |ui| {
+        ui.set_width(width);
+        add(ui);
+    });
 }
 
 fn scroll(ui: &mut Ui, id: &str, add: impl FnOnce(&mut Ui)) {
@@ -421,6 +460,10 @@ fn card_heading(ui: &mut Ui, palette: &Palette, title: &str, action: Option<&str
     clicked
 }
 
+/// The height of one line in the lyrics card, and how many it shows.
+const LYRIC_LINE: f32 = 30.0;
+const LYRIC_LINES: usize = 4;
+
 /// The line being sung and the few around it.
 fn lyrics_card(app: &mut App, ui: &mut Ui, now: &NowPlaying) {
     let palette = app.palette;
@@ -464,28 +507,51 @@ fn lyrics_card(app: &mut App, ui: &mut Ui, now: &NowPlaying) {
         return;
     };
     let active = lyrics.active_line(now.position_ms);
-    let first = active.unwrap_or(0).saturating_sub(1);
-    for (index, line) in lyrics.lines.iter().enumerate().skip(first).take(4) {
-        let color = if active == Some(index) {
-            palette.text
+    // Where the sung line is, gliding one line when it moves on.
+    let at = crate::motion::tween(
+        ui.ctx(),
+        egui::Id::unique("now-playing-line").with(&now.uri),
+        active.unwrap_or(0) as f32,
+        crate::motion::EMPHASIS,
+        crate::motion::MOVE,
+    );
+    let (rect, _) = ui.allocate_exact_size(
+        vec2(ui.available_width(), LYRIC_LINE * LYRIC_LINES as f32),
+        Sense::hover(),
+    );
+    let painter = ui.painter().with_clip_rect(rect.intersect(ui.clip_rect()));
+    // The line before the sung one leads, once there is one.
+    let top = (at - 1.0).max(0.0);
+    for (index, line) in lyrics
+        .lines
+        .iter()
+        .enumerate()
+        .skip(top.floor() as usize)
+        .take(LYRIC_LINES + 1)
+    {
+        let lit = if active.is_some() {
+            (1.0 - (index as f32 - at).abs()).clamp(0.0, 1.0)
         } else {
-            palette.secondary.gamma_multiply(0.75)
+            0.0
         };
+        let color = palette
+            .secondary
+            .gamma_multiply(0.75)
+            .lerp_to_gamma(palette.text, lit);
         let text = if line.text.is_empty() {
             "\u{266a}"
         } else {
             line.text.as_str()
         };
-        let galley = crate::bidi::layout(
-            ui.painter(),
+        crate::bidi::paint_line(
+            &painter,
+            rect.left(),
+            rect.right(),
+            rect.top() + LYRIC_LINE * (index as f32 - top + 0.5),
             text,
             theme::bold(18.0),
             color,
-            ui.available_width(),
-            2,
-            Some(crate::bidi::ELLIPSIS),
         );
-        ui.add(egui::Label::new(galley).selectable(false));
     }
     // The line moves on while nothing else asks for a frame.
     if now.playing

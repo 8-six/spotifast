@@ -95,7 +95,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // egui's cross-axis centring is unreliable across nested layouts of
             // mixed heights, so each region is placed in an explicit band that
             // is sized to its content and centred on the bar's midline.
-            now_playing_block(app, ui, left, now.as_ref());
+            // While Now Playing has the song, its words here hand over to it.
+            let handed = super::now_playing::shown_progress(ui.ctx());
+            ui.scope(|ui| {
+                ui.multiply_opacity(1.0 - handed);
+                if handed >= 1.0 {
+                    ui.disable();
+                }
+                now_playing_block(app, ui, left, now.as_ref());
+            });
 
             transport(app, ui, now.as_ref(), center);
 
