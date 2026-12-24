@@ -176,6 +176,10 @@ impl MixControl {
     }
 
     /// Drops whatever the sink holds.
+    pub(crate) fn ending(&self) -> bool {
+        self.ending.load(Ordering::SeqCst)
+    }
+
     pub fn reset(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.held.store(0, Ordering::SeqCst);
@@ -732,6 +736,11 @@ impl Crossfader {
 
 impl Sink for Crossfader {
     fn start(&mut self) -> SinkResult<()> {
+        // librespot reports a new song before it starts the output, so what a
+        // pause kept of the song before is not played ahead of it.
+        if self.started.load(Ordering::SeqCst) != UNREAD {
+            self.control.discard_paused_output();
+        }
         self.inner.start()
     }
 

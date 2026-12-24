@@ -316,7 +316,9 @@ The seek slider previews on press and seeks on release.
 
 The default local output smooths volume and mute changes over 30 ms. Explicit
 track changes and play/pause/stop use nominal 50 ms fades. Stopping can shorten
-the fade to the queued audio. Natural track transitions remain gapless.
+the fade to the queued audio. A pause keeps what was queued, so playing
+again carries on from where it stopped, and a seek fades the old position out
+over 10 ms. Natural track transitions remain gapless.
 
 ## Podcast speed
 

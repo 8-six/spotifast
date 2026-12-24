@@ -72,6 +72,14 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(2);
 /// Length of each side of an interrupted-track fade.
 const INTERRUPT_FADE: Duration = Duration::from_millis(50);
 
+/// How long the sound from before a seek takes to go: long enough not to
+/// click, short enough to be gone as the new position is heard.
+const SEEK_FADE: Duration = Duration::from_millis(10);
+
+/// What the device still holds once the mixer has gone silent, played before
+/// the device is paused.
+const DEVICE_TAIL: Duration = Duration::from_millis(50);
+
 /// How long Play takes to come up, and Pause and Stop to go down.
 const TRANSPORT_FADE: Duration = Duration::from_millis(50);
 
@@ -157,6 +165,17 @@ impl AudioControl {
             .is_none_or(|queued| !queue_is_full(queued.frames(), target.sample_rate))
     }
 
+    /// Drops the sound a pause kept, when what plays next is another song.
+    pub(crate) fn discard_paused_output(&self) {
+        let target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(sink) = target.sink.upgrade()
+            && sink.is_paused()
+        {
+            sink.stop();
+            self.reset_output.store(true, Ordering::SeqCst);
+        }
+    }
+
     fn follow_queue(&self, queued: &Arc<Queued>, sample_rate: u32) {
         let mut target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
         target.queued = Some(Arc::clone(queued));
@@ -171,7 +190,17 @@ impl AudioControl {
             PlayerEvent::Seeked { .. } => {
                 let target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
                 if let Some(sink) = target.sink.upgrade() {
-                    sink.stop();
+                    match &target.envelope {
+                        // Fades out in its own queue while the new position
+                        // fades in through the next one.
+                        Some(envelope) if !sink.is_paused() => {
+                            envelope.fade_out_over(u64::from(fade_frames(
+                                target.sample_rate,
+                                SEEK_FADE,
+                            )));
+                        }
+                        _ => sink.stop(),
+                    }
                 }
                 self.reset_output.store(true, Ordering::SeqCst);
                 self.reset_processing.store(true, Ordering::SeqCst);
@@ -855,22 +884,38 @@ impl Sink for RodioSink {
     }
 
     /// Never fails: librespot exits the process when a sink cannot stop.
+    ///
+    /// A pause keeps what is queued, to carry on from the same sample. At the
+    /// end of a song the queue is played out instead.
     fn stop(&mut self) -> SinkResult<()> {
         // The next play is a new attempt, not a failure left over from before.
         self.reopen_failed = None;
+        let ending = self.control.mix().ending();
         if let Some(output) = &mut self.output {
-            // The drain below plays the queue out, so the ramp is cut to
-            // what is in it. During steady playback that is the whole
-            // 50 ms; just after a seek or a track change it is whatever has
-            // been decoded since.
-            output.transport.fade_out_over(output.queued.frames());
             let deadline = Instant::now() + DRAIN_TIMEOUT;
-            while !output.sink.empty() && !output.failed() && Instant::now() < deadline {
-                thread::sleep(Duration::from_millis(10));
+            if ending {
+                while !output.sink.empty() && !output.failed() && Instant::now() < deadline {
+                    thread::sleep(Duration::from_millis(10));
+                }
+                output.sink.pause();
+            } else {
+                // Cut to what is queued: just after a seek or a track change
+                // that can be less than the whole 50 ms.
+                output.transport.fade_out_over(output.queued.frames());
+                while !output.transport.silent()
+                    && !output.sink.empty()
+                    && !output.failed()
+                    && Instant::now() < deadline
+                {
+                    thread::sleep(Duration::from_millis(1));
+                }
+                output.sink.pause();
+                if !output.failed() {
+                    thread::sleep(DEVICE_TAIL);
+                }
             }
-            output.sink.pause();
-            // With the queue played out, the device can stop asking for
-            // sound until Play: a paused app costs no audio work (#636).
+            // The device can stop asking for sound until Play: a paused app
+            // costs no audio work (#636).
             output.device.pause();
             output.transport.close();
             output.fed = false;
@@ -901,7 +946,14 @@ impl Sink for RodioSink {
             let sink = Arc::new(rodio::Sink::connect_new(&output.mixer));
             let envelope = Envelope::rising(output.sample_rate, INTERRUPT_FADE);
             self.control.register(&sink, Arc::clone(&envelope));
-            output.sink = sink;
+            let old = std::mem::replace(&mut output.sink, sink);
+            // Dropping a sink stops it at once; one still fading out after a
+            // seek is let finish. A paused one would never finish.
+            if !old.is_paused()
+                && let Ok(old) = Arc::try_unwrap(old)
+            {
+                old.detach();
+            }
             output.envelope = envelope;
             output.queued = Queued::new();
             self.control
@@ -1533,6 +1585,22 @@ mod tests {
         Err(OpenError::NoDevice)
     }
 
+    /// A pause keeps the queued sound for the next Play, unless another song
+    /// comes first.
+    #[test]
+    fn only_a_paused_queue_is_discarded_for_a_new_song() {
+        let control = AudioControl::new(DEFAULT_BUFFER_MS);
+        let (sink, _output) = rodio::Sink::new();
+        let sink = Arc::new(sink);
+        let (interrupt, _) = wide_open();
+        control.register(&sink, interrupt);
+        control.discard_paused_output();
+        assert!(!control.take_reset(), "a playing queue is left alone");
+        sink.pause();
+        control.discard_paused_output();
+        assert!(control.take_reset());
+    }
+
     /// #623: a PC with no output at all. librespot exits the process when
     /// `start` fails from its playing loop, but pauses cleanly when `write`
     /// fails, so the failure has to surface from `write`, reported to the
@@ -1653,13 +1721,14 @@ mod tests {
     }
 
     #[test]
-    fn confirmed_seek_discards_the_old_position_without_gating_new_packets() {
+    fn confirmed_seek_fades_the_old_position_out_without_gating_new_packets() {
         let control = AudioControl::new(DEFAULT_BUFFER_MS);
         let (sink, mut output) = rodio::Sink::new();
         let sink = Arc::new(sink);
         let (interrupt, transport) = wide_open();
         let queued = Queued::new();
         control.register(&sink, Arc::clone(&interrupt));
+        control.follow_queue(&queued, RATE);
         sink.append(chunk(500, &interrupt, &transport, &queued));
         assert_eq!(output.next(), Some(1.0));
 
@@ -1670,14 +1739,17 @@ mod tests {
             position_ms: 90_000,
         });
 
-        // Rodio checks stop every 5 ms of output. After that, none of the
-        // half-second of sound from before the seek may still play.
-        output
-            .by_ref()
-            .take(20 * NUM_CHANNELS as usize)
-            .for_each(drop);
-        assert!(output.take(50).all(|sample| sample == 0.0));
-        assert_eq!(queued.frames(), 0);
+        // The old sound ramps away over 10 ms, without a step, and none of
+        // the rest of the half second is heard.
+        let fade = fade_frames(RATE, SEEK_FADE) as usize * NUM_CHANNELS as usize;
+        let going: Vec<f32> = output.by_ref().take(fade + 2).collect();
+        assert!(going.windows(2).all(|pair| pair[0] >= pair[1]));
+        assert!(
+            going
+                .windows(3)
+                .all(|w| w[0] - w[2] <= 1.5 / fade_frames(RATE, SEEK_FADE) as f32)
+        );
+        assert!(output.take(1_000).all(|sample| sample == 0.0));
         assert!(!control.waiting_for_track());
         assert!(control.take_reset(), "the next packet gets a fresh queue");
     }
