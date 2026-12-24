@@ -5,7 +5,7 @@
 //! which turn slightly translucent so it shows through them. Each shape is
 //! a small mesh of a few hundred triangles whose colour fades to nothing
 //! at its edge, so no blur pass or shader is needed. It moves slowly and
-//! redraws at a low rate, less out of focus, and holds still with reduced
+//! redraws at a low rate, and holds still out of focus and with reduced
 //! motion.
 
 use std::time::Duration;
@@ -17,9 +17,6 @@ use crate::app::App;
 use crate::settings::AmbientLight;
 use crate::theme::Palette;
 
-/// How long the light takes to rise when music starts and to fade when it
-/// stops.
-const FADE_SECONDS: f32 = 1.2;
 /// How opaque the panels stay at full light, so pages stay readable.
 const PANEL_OPACITY: f32 = 0.9;
 /// How much of the player bar's fill gives way to the light.
@@ -29,9 +26,20 @@ const SEGMENTS: usize = 40;
 const RINGS: usize = 5;
 /// Columns along each aurora ribbon.
 const COLUMNS: usize = 48;
+/// The longest step the drift takes in one frame, so it resumes where it
+/// held still instead of jumping across the time it waited.
+const LONGEST_STEP: f64 = 0.2;
 
 fn strength_id() -> Id {
     Id::unique("ambient-light-strength")
+}
+
+fn cover_id() -> Id {
+    Id::unique("ambient-cover-colors")
+}
+
+fn phase_id() -> Id {
+    Id::unique("ambient-phase")
 }
 
 /// How strong the light is this frame, from 0 (none) to 1, as [`begin`]
@@ -57,77 +65,115 @@ pub fn player_bar_fill(ctx: &Context, fill: Color32) -> Color32 {
 pub fn begin(app: &mut App, ctx: &Context) -> Palette {
     let now = app.now_playing();
     let playing = now.as_ref().is_some_and(|now| now.playing);
+    let url = now.and_then(|now| now.art_small.or(now.art_url));
     // Ask for the cover's colours, which arrive in a later frame.
     if app.settings.ambient_light != AmbientLight::Off || app.settings.dynamic_theme {
-        let url = now.and_then(|now| now.art_small.or(now.art_url));
         let _ = app.tint_for(url.as_deref());
     }
+    let cover = remember_cover(ctx, url.as_deref().map(|url| app.art_colors(url)));
     let on = app.settings.ambient_light != AmbientLight::Off && playing;
-    let strength = crate::motion::toggle(ctx, strength_id().with("eased"), on, FADE_SECONDS);
+    let strength =
+        crate::motion::toggle(ctx, strength_id().with("eased"), on, crate::motion::AMBIENT);
     ctx.data_mut(|data| data.insert_temp(strength_id(), strength));
-    let mut palette = app.palette;
-    if app.settings.dynamic_theme
-        && let Some(cover) = cover_colors(app).first()
-    {
-        palette = themed(palette, eased(ctx, "theme", *cover));
-    }
+    let base = app.palette;
+    let target = match cover.first() {
+        Some(color) if app.settings.dynamic_theme => themed(base, *color),
+        _ => base,
+    };
+    let mut palette = cross_fade(ctx, base, target);
     // egui's own widgets and the shared components take the same accent.
-    let applied = (
-        palette.accent,
-        palette.panel,
-        app.palette.window,
-        app.palette.dark,
-    );
+    let applied = (palette.accent, palette.panel, base.window, base.dark);
     let applied_id = Id::unique("ambient-applied-palette");
     if ctx.data(|data| data.get_temp(applied_id)) != Some(applied) {
         ctx.data_mut(|data| data.insert_temp(applied_id, applied));
         crate::theme::apply(ctx, &palette);
     }
+    let running = on
+        && !app.motion.reduced()
+        && app.budget != crate::power::Budget::Background
+        && ctx.input(|input| input.focused);
+    advance_phase(ctx, running);
     if strength > 0.0 {
         let opacity = 1.0 - (1.0 - PANEL_OPACITY) * strength;
         palette.panel = palette.panel.gamma_multiply(opacity);
-        if on && !app.motion.reduced() {
+        // Out of focus the light holds its frame and asks for nothing.
+        if running {
             let every = match app.budget {
-                crate::power::Budget::Normal => Some(50),
-                crate::power::Budget::Saver => Some(100),
-                crate::power::Budget::Background => None,
+                crate::power::Budget::Saver => Duration::from_millis(100),
+                _ => Duration::from_millis(50),
             };
-            if let Some(ms) = every {
-                ctx.request_repaint_after(Duration::from_millis(ms));
-            }
+            ctx.request_repaint_after(every);
         }
     }
     palette
 }
 
-/// The playing cover's colours, the most striking first, or none while
-/// nothing with art plays or its colours are still being read.
-fn cover_colors(app: &App) -> Vec<Color32> {
-    let Some(now) = app.now_playing() else {
-        return Vec::new();
-    };
-    let Some(url) = now.art_small.or(now.art_url) else {
-        return Vec::new();
-    };
-    app.art_colors(&url)
-        .iter()
-        .map(|[r, g, b]| Color32::from_rgb(*r, *g, *b))
-        .collect()
+/// The playing cover's colours that have a hue, the most striking first.
+/// `colors` is `None` while nothing with art plays, and empty while a new
+/// cover's colours are still being read, when the last cover's are kept so
+/// the interface never passes through its own accent between two songs. A
+/// cover in black and white has no hue and leaves the interface its own.
+fn remember_cover(ctx: &Context, colors: Option<&[[u8; 3]]>) -> Vec<Color32> {
+    match colors {
+        Some([]) => ctx
+            .data(|data| data.get_temp(cover_id()))
+            .unwrap_or_default(),
+        colors => {
+            let hues: Vec<Color32> = colors
+                .unwrap_or_default()
+                .iter()
+                .filter(|rgb| crate::images::has_hue(**rgb))
+                .map(|[r, g, b]| Color32::from_rgb(*r, *g, *b))
+                .collect();
+            ctx.data_mut(|data| data.insert_temp(cover_id(), hues.clone()));
+            hues
+        }
+    }
 }
 
-/// Moves a colour towards `target` over a second, so a new song's colours
-/// arrive gently.
-fn eased(ctx: &Context, name: &'static str, target: Color32) -> Color32 {
-    let [r, g, b, _] = target.to_array();
-    let channel = |axis: &'static str, value: u8| {
-        ctx.animate_value_with_time(
-            Id::unique(("ambient-eased", name, axis)),
-            f32::from(value),
-            crate::motion::seconds(ctx, 1.0),
-        )
-        .round() as u8
+/// Every colour the cover tints moves towards `target` together over
+/// [`crate::motion::COLOR`]. A change of the palette underneath, such as
+/// light to dark, has its own reveal, so it lands at once.
+fn cross_fade(ctx: &Context, base: Palette, target: Palette) -> Palette {
+    let id = Id::unique(("ambient-tint", base.dark, base.accent, base.panel));
+    let fade = |name: &'static str, color: Color32| {
+        crate::motion::tween_color(ctx, id.with(name), color, crate::motion::COLOR)
     };
-    Color32::from_rgb(channel("r", r), channel("g", g), channel("b", b))
+    let accent = fade("accent", target.accent);
+    Palette {
+        accent,
+        accent_hover: fade("accent-hover", target.accent_hover),
+        on_accent: if accent == base.accent {
+            base.on_accent
+        } else {
+            on_accent(accent)
+        },
+        window: fade("window", target.window),
+        panel: fade("panel", target.panel),
+        surface: fade("surface", target.surface),
+        surface_hover: fade("surface-hover", target.surface_hover),
+        surface_active: fade("surface-active", target.surface_active),
+        outline: fade("outline", target.outline),
+        overlay: fade("overlay", target.overlay),
+        ..target
+    }
+}
+
+/// Moves the drift on while it runs, so it resumes where it stopped.
+fn advance_phase(ctx: &Context, running: bool) {
+    let now = ctx.input(|input| input.time);
+    ctx.data_mut(|data| {
+        let (last, phase) = data.get_temp_mut_or_insert_with(phase_id(), || (now, 0.0_f64));
+        if running {
+            *phase += (now - *last).clamp(0.0, LONGEST_STEP);
+        }
+        *last = now;
+    });
+}
+
+fn phase(ctx: &Context) -> f32 {
+    ctx.data(|data| data.get_temp::<(f64, f64)>(phase_id()))
+        .map_or(0.0, |(_, phase)| phase as f32)
 }
 
 /// Relative luminance, from 0 for black to 1 for white.
@@ -163,6 +209,11 @@ fn readable(color: Color32, dark: bool) -> Color32 {
 /// cover's muddy brown becomes a clear orange, and on a light palette a pale
 /// colour deepens.
 fn vivid(color: Color32, dark: bool) -> Color32 {
+    let [r, g, b, _] = color.to_array();
+    // A grey has no hue to strengthen: saturating it would invent a red one.
+    if !crate::images::has_hue([r, g, b]) {
+        return readable(color, dark);
+    }
     let mut hsva = egui::ecolor::Hsva::from(color);
     hsva.s = hsva.s.clamp(0.45, 0.9);
     hsva.v = if dark {
@@ -173,34 +224,52 @@ fn vivid(color: Color32, dark: bool) -> Color32 {
     readable(Color32::from(hsva), dark)
 }
 
+/// How much of the cover's colour every surface takes on.
+const SURFACE_TINT: f32 = 0.05;
+
 /// `palette` with the cover's colour as its accent and a trace of it in
-/// the window and panels.
+/// its surfaces.
 pub fn themed(palette: Palette, cover: Color32) -> Palette {
     let accent = vivid(cover, palette.dark);
-    let on_accent = if luminance(accent) > 0.4 {
-        Color32::BLACK
-    } else {
-        Color32::WHITE
-    };
     let towards_text = if palette.dark {
         Color32::WHITE
     } else {
         Color32::BLACK
     };
+    // A trace of the cover in every surface, the same in each, so panels,
+    // tiles and chips keep their steps apart.
+    let trace = |color: Color32| super::blend(color, cover, SURFACE_TINT);
     Palette {
         accent,
         accent_hover: super::blend(accent, towards_text, 0.12),
-        on_accent,
-        window: super::blend(palette.window, cover, 0.05),
-        panel: super::blend(palette.panel, cover, 0.06),
+        on_accent: on_accent(accent),
+        window: trace(palette.window),
+        panel: trace(palette.panel),
+        surface: trace(palette.surface),
+        surface_hover: trace(palette.surface_hover),
+        surface_active: trace(palette.surface_active),
+        outline: trace(palette.outline),
+        overlay: trace(palette.overlay),
         ..palette
     }
 }
 
+/// Black or white, whichever reads on `accent`.
+fn on_accent(accent: Color32) -> Color32 {
+    if luminance(accent) > 0.4 {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    }
+}
+
 /// Colours for the light: the cover's, made bright enough to glow, or
-/// the accent and its neighbours when the cover has none.
-fn light_colors(app: &App, palette: &Palette) -> [Color32; 3] {
-    let cover = cover_colors(app);
+/// the accent and its neighbours when the cover has none. They cross-fade
+/// with the rest of the cover's colours.
+fn light_colors(ctx: &Context, palette: &Palette) -> [Color32; 3] {
+    let cover: Vec<Color32> = ctx
+        .data(|data| data.get_temp(cover_id()))
+        .unwrap_or_default();
     let pick = |index: usize, fallback: Color32| {
         cover
             .get(index)
@@ -209,17 +278,27 @@ fn light_colors(app: &App, palette: &Palette) -> [Color32; 3] {
             .unwrap_or(fallback)
     };
     let accent = palette.accent;
-    let glow = |color: Color32| vivid(color, true);
+    let glow = |name: &'static str, color: Color32| {
+        crate::motion::tween_color(
+            ctx,
+            Id::unique(("ambient-glow", name)),
+            vivid(color, true),
+            crate::motion::COLOR,
+        )
+    };
     [
-        glow(pick(0, accent)),
-        glow(pick(
-            1,
-            super::blend(accent, Color32::from_rgb(40, 90, 220), 0.6),
-        )),
-        glow(pick(
-            2,
-            super::blend(accent, Color32::from_rgb(200, 60, 160), 0.6),
-        )),
+        glow("first", pick(0, accent)),
+        glow(
+            "second",
+            pick(1, super::blend(accent, Color32::from_rgb(40, 90, 220), 0.6)),
+        ),
+        glow(
+            "third",
+            pick(
+                2,
+                super::blend(accent, Color32::from_rgb(200, 60, 160), 0.6),
+            ),
+        ),
     ]
 }
 
@@ -230,11 +309,11 @@ pub fn paint(app: &App, ui: &egui::Ui, rect: Rect) {
         return;
     }
     let palette = app.palette;
-    let colors = light_colors(app, &palette);
+    let colors = light_colors(ui.ctx(), &palette);
     let time = if app.motion.reduced() {
         0.0
     } else {
-        ui.input(|input| input.time) as f32
+        phase(ui.ctx())
     };
     // A light theme washes out under strong colour.
     let alpha = strength * if palette.dark { 0.45 } else { 0.3 };
@@ -449,6 +528,59 @@ mod tests {
                 assert_eq!(themed.text, base.text);
             }
         }
+    }
+
+    #[test]
+    fn a_dark_theme_stays_dark_under_a_pale_cover() {
+        let base = Palette::dark();
+        let tinted = themed(base, Color32::from_rgb(230, 200, 120));
+        assert!(tinted.panel.r() < 40, "{:?}", tinted.panel);
+        for (lower, upper) in [
+            (tinted.panel, tinted.surface),
+            (tinted.surface, tinted.surface_hover),
+            (tinted.surface_hover, tinted.surface_active),
+        ] {
+            assert!(luminance(upper) > luminance(lower));
+        }
+    }
+
+    #[test]
+    fn a_black_and_white_cover_leaves_the_interface_its_own_colours() {
+        let ctx = Context::default();
+        let greys = [[240, 240, 240], [20, 20, 20]];
+        assert!(remember_cover(&ctx, Some(&greys)).is_empty());
+        let grey = Color32::from_gray(140);
+        assert_eq!(vivid(grey, true), readable(grey, true), "no invented hue");
+    }
+
+    #[test]
+    fn the_last_covers_colours_stay_until_the_next_ones_arrive() {
+        let ctx = Context::default();
+        let red = [[200, 30, 30]];
+        let kept = vec![Color32::from_rgb(200, 30, 30)];
+        assert_eq!(remember_cover(&ctx, Some(&red)), kept);
+        assert_eq!(remember_cover(&ctx, Some(&[])), kept, "still being read");
+        assert!(remember_cover(&ctx, None).is_empty(), "nothing plays");
+        assert!(remember_cover(&ctx, Some(&[])).is_empty());
+    }
+
+    #[test]
+    fn the_drift_holds_while_it_does_not_run_and_never_leaps() {
+        let ctx = Context::default();
+        let at = |time: f64, running| {
+            let input = egui::RawInput {
+                time: Some(time),
+                ..Default::default()
+            };
+            let mut output = ctx.run_ui(input, |ui| advance_phase(ui.ctx(), running));
+            output.textures_delta.clear();
+            phase(&ctx)
+        };
+        assert_eq!(at(0.0, true), 0.0);
+        assert!((at(0.05, true) - 0.05).abs() < 0.001);
+        assert!((at(30.0, false) - 0.05).abs() < 0.001, "held");
+        let resumed = at(90.0, true);
+        assert!((resumed - 0.25).abs() < 0.001, "no leap: {resumed}");
     }
 
     #[test]

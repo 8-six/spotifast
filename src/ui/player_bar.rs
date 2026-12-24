@@ -14,8 +14,9 @@ use super::widgets::{PlaylistChecks, SliderEvent, thin_slider, thin_slider_at};
 
 /// How much of the playing art's tint the bar's fill carries.
 const TINT_STRENGTH: f32 = 0.12;
-/// How long the bar takes to cross over to a new song's tint.
-const TINT_FADE_SECONDS: f32 = 0.45;
+/// How long the bar takes to cross over to a new song's tint, with the rest
+/// of the cover's colours.
+const TINT_FADE_SECONDS: f32 = crate::motion::COLOR;
 const TINT_SESSION_ID: &str = "player-bar-tint-session";
 /// The playlist checklist a liked song's heart opens.
 const LIKED_POPUP_ID: &str = "player-bar-liked-playlists";
@@ -1315,9 +1316,9 @@ mod player_bar_tint_tests {
             assert_eq!(frame(&ctx, 0.0, panel, None), panel);
             let art = Color32::from_rgb(200, 40, 90);
             frame(&ctx, 0.1, panel, Some(art));
-            frame(&ctx, 0.6, panel, Some(art));
-            assert_eq!(frame(&ctx, 0.7, panel, None).a(), panel.a());
-            assert_eq!(frame(&ctx, 1.2, panel, None), panel);
+            frame(&ctx, 0.8, panel, Some(art));
+            assert_eq!(frame(&ctx, 0.9, panel, None).a(), panel.a());
+            assert_eq!(frame(&ctx, 1.6, panel, None), panel);
         }
     }
 

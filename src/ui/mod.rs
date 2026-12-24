@@ -610,7 +610,13 @@ fn header_wash(
     art: Option<Color32>,
 ) -> Option<(Color32, Color32)> {
     if let Some(art) = art {
-        let strength = if overview { 0.45 } else { 0.85 };
+        // A light page takes a soft wash, or a bright cover floods it.
+        let strength = match (palette.dark, overview) {
+            (true, false) => 0.85,
+            (true, true) => 0.45,
+            (false, false) => 0.45,
+            (false, true) => 0.2,
+        };
         return Some((blend(palette.panel, art, strength), palette.panel));
     }
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
@@ -718,10 +724,9 @@ fn caption_buttons(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i
 }
 
 pub fn blend(base: Color32, tint: Color32, amount: f32) -> Color32 {
-    let a = egui::Rgba::from(base);
-    let b = egui::Rgba::from(tint);
-    let mixed = a * (1.0 - amount) + b * amount;
-    let mut color = Color32::from(mixed);
+    // Mixed as the screen shows colours, not in linear light, where a few
+    // percent of a bright tint turns a near-black panel mid grey.
+    let mut color = base.lerp_to_gamma(tint, amount);
     color[3] = 255;
     color
 }
@@ -914,6 +919,9 @@ mod tests {
         let (overview, _) = header_wash(&palette, true, Some(art)).unwrap();
         assert_eq!(page, blend(palette.panel, art, 0.85));
         assert_eq!(overview, blend(palette.panel, art, 0.45));
+        let light = theme::Palette::light();
+        let (soft, _) = header_wash(&light, false, Some(art)).unwrap();
+        assert_eq!(soft, blend(light.panel, art, 0.45), "gentler on light");
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(
