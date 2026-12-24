@@ -82,9 +82,107 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
                     false
                 })
                 .when(available),
+                mono_row(app).when(available),
+                balance_row(app).when(available),
             ],
         ),
     ]
+}
+
+fn mono_row(app: &App) -> Row {
+    let mono = gettext(app.locale, "Mono audio");
+    Row::new(
+        mono.clone(),
+        gettext(
+            app.locale,
+            "Play the same sound in both channels, for playback on this computer.",
+        ),
+        move |app, ui| {
+            let palette = app.palette;
+            let mut on = app.settings.mono;
+            if widgets::switch(ui, &palette, &mono, &mut on).changed() {
+                app.actions.push(Action::ToggleMono);
+            }
+            false
+        },
+    )
+}
+
+/// Nearer the middle than this, the balance is centred.
+const BALANCE_SNAP: f32 = 0.05;
+
+/// The balance a slider position of 0 to 1 means, from -1 (left) to 1.
+fn balance_at(position: f32) -> f32 {
+    let balance = (position * 2.0 - 1.0).clamp(-1.0, 1.0);
+    if balance.abs() < BALANCE_SNAP {
+        0.0
+    } else {
+        balance
+    }
+}
+
+fn balance_text(locale: crate::i18n::Locale, balance: f32) -> String {
+    let percent = (balance.abs() * 100.0).round() as u32;
+    let text = if percent == 0 {
+        gettext(locale, "Centre")
+    } else if balance < 0.0 {
+        gettext(locale, "Left {percent}%")
+    } else {
+        gettext(locale, "Right {percent}%")
+    };
+    text.replace("{percent}", &percent.to_string())
+}
+
+fn balance_row(app: &App) -> Row {
+    let balance = gettext(app.locale, "Balance");
+    Row::sized(
+        balance.clone(),
+        gettext(
+            app.locale,
+            "Favour the left or right channel on this computer. Double-click to centre it.",
+        ),
+        |_| 260.0,
+        move |app, ui| {
+            let palette = app.palette;
+            let locale = app.locale;
+            let value = app.settings.balance;
+            let id = ui.make_persistent_id("balance");
+            // Laid right to left: the value goes first.
+            theme::text(
+                ui,
+                balance_text(locale, value),
+                theme::regular(12.5),
+                palette.secondary,
+            );
+            let (_, rect) = ui.allocate_space(Vec2::new(160.0, 16.0));
+            let event = widgets::thin_slider_at(
+                ui,
+                &palette,
+                id,
+                &balance,
+                (value + 1.0) / 2.0,
+                rect,
+                Some(0.05),
+            );
+            let centred = ui.rect_contains_pointer(rect)
+                && ui.input(|input| {
+                    input
+                        .pointer
+                        .button_double_clicked(egui::PointerButton::Primary)
+                });
+            let picked = match event {
+                _ if centred => Some(0.0),
+                widgets::SliderEvent::Dragging(at) | widgets::SliderEvent::Committed(at) => {
+                    Some(balance_at(at))
+                }
+                widgets::SliderEvent::None => None,
+            };
+            if let Some(picked) = picked.filter(|picked| *picked != value) {
+                app.actions.push(Action::SetBalance(picked));
+            }
+            false
+        },
+    )
 }
 
 /// Presets, the curve they draw and a slider for each band.
@@ -329,5 +427,24 @@ fn eq_curve(ui: &mut egui::Ui, palette: &Palette, settings: &crate::eq::EqSettin
             3.0,
             color,
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_balance_snaps_to_the_centre() {
+        assert_eq!(balance_at(0.0), -1.0);
+        assert_eq!(balance_at(1.0), 1.0);
+        for near in [0.48, 0.5, 0.52] {
+            assert_eq!(balance_at(near), 0.0, "{near}");
+        }
+        assert!(balance_at(0.6) > 0.0);
+        let locale = crate::i18n::Locale::default();
+        assert_eq!(balance_text(locale, 0.0), "Centre");
+        assert_eq!(balance_text(locale, -0.25), "Left 25%");
+        assert_eq!(balance_text(locale, 1.0), "Right 100%");
     }
 }

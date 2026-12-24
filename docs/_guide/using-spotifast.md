@@ -628,6 +628,11 @@ In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
 bullet; each artist name remains a separate link.
 
+**Mono audio** and **Balance**, with the equalizer in Settings → Sound, play
+both channels the same or favour one side. The balance snaps to the centre, and
+a double click returns it there. Both work on this computer's playback whether
+the equalizer is on or off, and are hidden where the equalizer is.
+
 ## Starting with your computer
 
 **Settings > System > Start with your computer** opens

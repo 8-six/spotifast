@@ -4439,3 +4439,31 @@ msgstr "Det gick inte att läsa mapparna."
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "Spotify kan inte lägga till lokala filer i en spellista härifrån."
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "Monoljud"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "Spelar samma ljud i båda kanalerna vid uppspelning på den här datorn."
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "Balans"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "Gynnar vänster eller höger kanal på den här datorn. Dubbelklicka för att centrera."
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "Mitten"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "Vänster {percent} %"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "Höger {percent} %"

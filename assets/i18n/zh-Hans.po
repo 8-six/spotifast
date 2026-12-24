@@ -4300,3 +4300,31 @@ msgstr "无法读取文件夹。"
 #: src/app/playlist_edit.rs
 msgid "Spotify can't add local files to a playlist from here."
 msgstr "无法从这里把本地文件添加到 Spotify 歌单。"
+
+#: src/ui/settings/sound.rs
+msgid "Mono audio"
+msgstr "单声道音频"
+
+#: src/ui/settings/sound.rs
+msgid "Play the same sound in both channels, for playback on this computer."
+msgstr "在这台电脑上播放时，两个声道输出相同的声音。"
+
+#: src/ui/settings/sound.rs
+msgid "Balance"
+msgstr "声道平衡"
+
+#: src/ui/settings/sound.rs
+msgid "Favour the left or right channel on this computer. Double-click to centre it."
+msgstr "在这台电脑上偏重左声道或右声道。双击可居中。"
+
+#: src/ui/settings/sound.rs
+msgid "Centre"
+msgstr "居中"
+
+#: src/ui/settings/sound.rs
+msgid "Left {percent}%"
+msgstr "左 {percent}%"
+
+#: src/ui/settings/sound.rs
+msgid "Right {percent}%"
+msgstr "右 {percent}%"
