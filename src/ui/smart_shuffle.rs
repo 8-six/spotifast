@@ -22,17 +22,17 @@ pub fn source_of(context_uri: &str) -> Option<Page> {
         .map(|id| Page::Playlist(id.to_string()))
 }
 
-const ROW_HEIGHT: f32 = 52.0;
-const ART: f32 = 40.0;
+const ROW_HEIGHT: f32 = theme::ROW_HEIGHT;
+const ART: f32 = 44.0;
 
 pub fn page(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    ui.add_space(12.0);
+    ui.add_space(8.0);
     theme::text(
         ui,
         gettext(locale, "Smart shuffle"),
-        theme::bold(30.0),
+        theme::bold(28.0),
         palette.text,
     );
     ui.add_space(4.0);
@@ -93,7 +93,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         if theme::filled_button(
             ui,
             Icon::PlayFilled,
-            56.0,
+            48.0,
             palette.accent,
             palette.accent_hover,
             palette.on_accent,
@@ -158,9 +158,13 @@ fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry) {
         .is_some_and(|now| now.uri == entry.track.uri);
     let name = format!("{}. {}, {artists}", index + 1, track.name);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+    // The playing row is filled, as in the song lists.
     if response.hovered() || response.has_focus() {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
+            .rect_filled(rect, theme::BUTTON_RADIUS, palette.surface_hover);
+    } else if playing {
+        ui.painter()
+            .rect_filled(rect, theme::BUTTON_RADIUS, palette.surface);
     }
     let title_color = if playing {
         palette.accent
@@ -182,9 +186,24 @@ fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry) {
         .album
         .as_ref()
         .and_then(|album| crate::api::models::pick_image(&album.images, 64));
-    widgets::paint_cover(ui, &palette, image, art, 4.0, Icon::Music, None);
+    widgets::paint_cover(ui, &palette, image, art, 6.0, Icon::Music, None);
 
-    let mut right = rect.right() - 8.0;
+    let length = ui.painter().layout_no_wrap(
+        crate::util::format_duration_ms(track.duration_ms),
+        theme::regular(12.5),
+        palette.secondary,
+    );
+    let mut right = rect.right() - 10.0 - length.size().x;
+    ui.painter().galley(
+        pos2(right, rect.center().y - length.size().y / 2.0),
+        length,
+        palette.secondary,
+    );
+    right -= 16.0;
+    // Room for the remove button on every row, so the lengths line up.
+    if !entry.added {
+        right -= 36.0;
+    }
     if entry.added {
         let remove =
             egui::Rect::from_center_size(pos2(right - 14.0, rect.center().y), Vec2::splat(28.0));
