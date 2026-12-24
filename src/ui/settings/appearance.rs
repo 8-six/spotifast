@@ -32,6 +32,9 @@ fn colours(app: &App) -> Section {
             locale,
             "Cover colour takes the whole app's colour from the playing cover.",
         )
+    } else if app.settings.theme != ThemeChoice::System || app.settings.custom_theme.is_some() {
+        // A theme chosen by name says it all.
+        std::borrow::Cow::Borrowed("")
     } else if app.custom_themes.follows_omarchy() {
         gettext(locale, "Follow system uses your Omarchy colours.")
     } else {

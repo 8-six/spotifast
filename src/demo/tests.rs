@@ -12661,3 +12661,38 @@ fn a_right_click_on_a_rows_link_opens_the_rows_menu() {
     assert!(egui::Popup::is_any_open(&ctx));
     app.backend.shutdown();
 }
+
+/// The Theme row speaks of Follow system only while that is chosen.
+#[cfg(feature = "demo")]
+#[test]
+fn a_fixed_theme_is_not_described_as_following_the_system() {
+    let (ctx, mut app) = accessible_app("theme-detail");
+    app.open(Page::Settings);
+    app.demo_settings_filter = Some("Theme".into());
+    let says = |app: &mut App| {
+        let mut found = false;
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 900.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            found = output.shapes.iter().any(|shape| {
+                matches!(&shape.shape, egui::Shape::Text(text)
+                    if text.galley.job.text.starts_with("Follow system uses"))
+            });
+        }
+        found
+    };
+    app.settings.theme = crate::settings::ThemeChoice::System;
+    assert!(says(&mut app));
+    app.settings.theme = crate::settings::ThemeChoice::Light;
+    assert!(!says(&mut app));
+    app.backend.shutdown();
+}
