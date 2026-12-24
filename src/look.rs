@@ -45,7 +45,7 @@ pub fn colors(palette: &Palette) -> Colors {
     // headings are its style's (`ui::collection::SongTableStyle`).
     colors.table.background = Color32::TRANSPARENT;
     colors.table.head = Color32::TRANSPARENT;
-    colors.table.row_border = Color32::TRANSPARENT;
+    colors.table.row_border = palette.outline;
     colors
 }
 

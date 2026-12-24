@@ -109,7 +109,11 @@ fn middle_click_a_playlist_row(chosen: bool) {
             &ctx,
             &mut app,
             frame,
-            vec![egui::Event::PointerMoved(egui::pos2(1100.0, 680.0))],
+            // Far enough to scroll, near enough that the row stays drawn.
+            vec![egui::Event::PointerMoved(egui::pos2(
+                1100.0,
+                anchor.y + 120.0,
+            ))],
         );
     }
     let tree = draw(&ctx, &mut app, 8, vec![]);

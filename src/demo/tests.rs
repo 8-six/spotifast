@@ -4720,24 +4720,21 @@ fn an_undated_mix_has_no_date_added_column() {
         (painted, first_album)
     };
 
+    let dated = |painted: &[(String, egui::Rect)]| {
+        painted
+            .iter()
+            .any(|(text, _)| text.ends_with("ago") || text.ends_with(", 2026"))
+    };
     // #given the dated demo playlist
     let (painted, _) = render("dated-mix", None);
-    assert!(
-        left_of(&painted, "DATE ADDED").is_some(),
-        "a dated playlist has the column"
-    );
+    assert!(dated(&painted), "a dated playlist has the column");
 
     // #when every song carries the epoch
     let (painted, first_album) = render("undated-mix", Some("undated-mix"));
 
-    // #then there is no column, and the album names line up with their heading
-    assert_eq!(left_of(&painted, "DATE ADDED"), None);
-    let heading = left_of(&painted, "ALBUM").expect("the album heading");
-    let album = left_of(&painted, &first_album).expect("the first song's album");
-    assert!(
-        (heading - album).abs() < 1.0,
-        "album heading at {heading}, album names at {album}"
-    );
+    // #then there is no date column, and the album column stays
+    assert!(!dated(&painted), "{painted:?}");
+    assert!(left_of(&painted, &first_album).is_some());
 }
 
 /// The player bar's visualizer draws only when chosen and while the

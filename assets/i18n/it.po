@@ -4449,3 +4449,19 @@ msgstr "Album sconosciuto"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Impossibile leggere le cartelle."
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "Aggiunto da"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "Data di aggiunta"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "Durata"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "Ordine personalizzato"

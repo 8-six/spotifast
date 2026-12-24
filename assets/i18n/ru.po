@@ -4461,3 +4461,19 @@ msgstr "Неизвестный альбом"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Не удалось прочитать папки."
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "Кто добавил"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "Дата добавления"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "Длительность"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "Свой порядок"

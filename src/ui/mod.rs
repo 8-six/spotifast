@@ -38,7 +38,6 @@ pub mod widgets;
 
 use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, vec2};
 
-use crate::api::models::pick_image;
 use crate::app::App;
 use crate::backend::AuthStatus;
 use crate::i18n::gettext;
@@ -390,68 +389,14 @@ where
     }
 }
 
-fn page_tint(app: &mut App) -> Option<Color32> {
-    let page = app.page().clone();
-    let image = match &page {
-        Page::Playlist(id) => app
-            .playlist_pages
-            .get(id)
-            .and_then(|page| page.playlist.get())
-            .or_else(|| app.known_playlist(id))
-            .and_then(|playlist| pick_image(&playlist.images, 64))
-            .map(str::to_string),
-        Page::Album(id) => app
-            .album_pages
-            .get(id)
-            .and_then(|page| page.album.get())
-            .or_else(|| app.known_album(id))
-            .and_then(|album| pick_image(&album.images, 64))
-            .map(str::to_string),
-        Page::Artist(id) | Page::ArtistLikedSongs(id) => app
-            .artist_pages
-            .get(id)
-            .and_then(|page| page.artist.get())
-            .or_else(|| app.known_artist(id))
-            .and_then(|artist| pick_image(&artist.images, 64))
-            .map(str::to_string),
-        Page::Show(id) => app
-            .show_pages
-            .get(id)
-            .and_then(|page| page.show.get())
-            .or_else(|| app.known_show(id))
-            .and_then(|show| pick_image(&show.images, 64))
-            .map(str::to_string),
-        Page::Radio(seed) => pick_image(&app.radio_images(seed), 64).map(str::to_string),
-        Page::LikedSongs => {
-            return app
-                .settings
-                .accent_from_art
-                .then_some(Color32::from_rgb(0x50, 0x38, 0xc8));
-        }
-        _ => None,
-    };
-    if !app.settings.accent_from_art && image.is_some() {
-        return None;
-    }
-    match image {
-        Some(url) => app.tint_for(Some(&url)).or_else(|| app.now_playing_tint()),
-        None => app.now_playing_tint(),
-    }
-}
-
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let tint = page_tint(app);
     let gaps = theme::panel_gaps(true, true);
     let response = egui::CentralPanel::default()
         .frame(theme::panel_frame(&palette, gaps))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
-            let overview = matches!(
-                page,
-                Page::Home | Page::Search | Page::Settings | Page::Queue
-            );
             // The wash belongs to the page's hero, so it scrolls away with
             // it. The page's offset is known once it has been laid out, so
             // the previous frame's serves.
@@ -464,7 +409,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
+            if !countdown && let Some((top, bottom)) = header_wash(&palette) {
                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
             }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
@@ -712,27 +657,9 @@ fn banner(
         });
 }
 
-/// The gradient behind a page's header, top to bottom: the art's colour
-/// blended into the page's panel, stronger on a cover's own page than on an
-/// overview, or else the palette's `tint` fading out, whose alpha is its
-/// strength. `None` leaves the plain window.
-fn header_wash(
-    palette: &theme::Palette,
-    overview: bool,
-    art: Option<Color32>,
-) -> Option<(Color32, Color32)> {
-    // A cover without a hue would only lay a grey band over the page.
-    let art = art.filter(|art| crate::images::has_hue([art.r(), art.g(), art.b()]));
-    if let Some(art) = art {
-        // A light page takes a soft wash, or a bright cover floods it.
-        let strength = match (palette.dark, overview) {
-            (true, false) => 0.85,
-            (true, true) => 0.45,
-            (false, false) => 0.28,
-            (false, true) => 0.2,
-        };
-        return Some((blend(palette.panel, art, strength), palette.panel));
-    }
+/// The wash behind a page's header: only a theme's own `tint`, whose alpha
+/// is its strength. The design is flat, so a cover lays none.
+fn header_wash(palette: &theme::Palette) -> Option<(Color32, Color32)> {
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
 }
 
@@ -1034,32 +961,16 @@ mod tests {
         assert!(!holds_right_panel(1002.0, 600.0, true, true), "wider page");
     }
 
-    /// A page fades from its cover's colour while art tints the interface,
-    /// otherwise from the palette's own wash, and from nothing when the
-    /// palette has none.
+    /// A page's wash is the theme's own tint, and nothing without one.
     #[test]
     fn the_header_fades_from_the_art_or_the_palettes_wash() {
         let mut palette = theme::Palette::dark();
-        assert_eq!(header_wash(&palette, false, None), None);
-
-        let art = Color32::from_rgb(0x50, 0x38, 0xc8);
-        let (page, _) = header_wash(&palette, false, Some(art)).unwrap();
-        let (overview, _) = header_wash(&palette, true, Some(art)).unwrap();
-        assert_eq!(page, blend(palette.panel, art, 0.85));
-        assert_eq!(overview, blend(palette.panel, art, 0.45));
-        let light = theme::Palette::light();
-        let (soft, _) = header_wash(&light, false, Some(art)).unwrap();
-        assert_eq!(soft, blend(light.panel, art, 0.28), "gentler on light");
+        assert_eq!(header_wash(&palette), None);
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(
-            header_wash(&palette, false, None),
+            header_wash(&palette),
             Some((palette.tint, Color32::TRANSPARENT))
-        );
-        assert_eq!(
-            header_wash(&palette, false, Some(art)).unwrap().0,
-            page,
-            "art wins over the wash"
         );
     }
 

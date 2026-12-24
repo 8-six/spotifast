@@ -126,7 +126,7 @@ pub fn rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
 /// them, so nothing moves when the songs arrive.
 pub mod columns {
     pub const NUMBER: f32 = 52.0;
-    pub const COVER: f32 = 52.0;
+    pub const COVER: f32 = 54.0;
     pub const ADDED_BY: f32 = 130.0;
     pub const ADDED: f32 = 120.0;
     pub const PLAYS: f32 = 120.0;
@@ -134,10 +134,10 @@ pub mod columns {
     pub const DURATION: f32 = 56.0;
     pub const MORE: f32 = 44.0;
     /// The table widths past which these columns show.
-    pub const ALBUM_FROM: f32 = 560.0;
-    pub const ADDED_FROM: f32 = 760.0;
-    pub const ADDED_BY_FROM: f32 = 920.0;
-    pub const PLAYS_FROM: f32 = 560.0;
+    pub const ALBUM_FROM: f32 = 584.0;
+    pub const ADDED_FROM: f32 = 784.0;
+    pub const ADDED_BY_FROM: f32 = 944.0;
+    pub const PLAYS_FROM: f32 = 584.0;
 
     /// The album column's width in a table `width` wide.
     pub fn album(width: f32) -> f32 {
@@ -232,29 +232,17 @@ pub fn songs(ui: &mut Ui, palette: &Palette, locale: Locale, shape: TableShape) 
     if !ui.is_rect_visible(rect) {
         return;
     }
-    let mut wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
+    // The rows reach past the page's text, as the table's do.
+    let rect = rect.expand2(vec2(super::collection::ROW_REACH, 0.0));
+    let mut wave = Wave::new(
+        ui,
+        palette,
+        rect.intersect(
+            ui.clip_rect()
+                .expand2(vec2(super::collection::ROW_REACH, 0.0)),
+        ),
+    );
     let at = lefts(rect, shape);
-    if !shape.popular {
-        let head = rect.top() + HEADER_HEIGHT / 2.0 - 4.0;
-        wave.line(pos2(rect.left() + 26.0, head), 8.0, 8.0);
-        wave.line(pos2(at.title, head), 34.0, 8.0);
-        for (left, width) in [
-            (at.album.map(|(left, _)| left), 44.0),
-            (at.added_by, 56.0),
-            (at.added, 68.0),
-            (at.plays, 34.0),
-        ] {
-            if let Some(left) = left {
-                wave.line(pos2(left, head), width, 8.0);
-            }
-        }
-        wave.line(pos2(at.duration_end - 14.0, head), 14.0, 8.0);
-        wave.painter.hline(
-            (rect.left() + 8.0)..=(rect.right() - 8.0),
-            rect.top() + HEADER_HEIGHT,
-            egui::Stroke::new(1.0, palette.outline),
-        );
-    }
     for index in 0..count {
         if !shape.popular {
             let along = index as f32 / count as f32;
@@ -263,7 +251,7 @@ pub fn songs(ui: &mut Ui, palette: &Palette, locale: Locale, shape: TableShape) 
         let middle = rect.top() + header + height * (index as f32 + 0.5);
         wave.line(pos2(rect.left() + 24.0, middle - 5.0), 10.0, 10.0);
         if let Some(left) = at.cover {
-            let cover = Rect::from_min_size(pos2(left + 2.0, middle - 20.0), Vec2::splat(40.0));
+            let cover = Rect::from_min_size(pos2(left + 2.0, middle - 21.0), Vec2::splat(42.0));
             wave.block(cover, theme::RADIUS_SMALL);
         }
         let room = (at.title_end - at.title - 24.0).clamp(0.0, 360.0);
@@ -412,24 +400,25 @@ fn cards_sized(
 /// not known yet: cover, label, title, details and the play button, at the
 /// loaded header's sizes.
 pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
-    let cover = if ui.available_width() > 720.0 {
-        212.0
-    } else {
-        160.0
-    };
-    // The loaded header's spaces: 12 above the cover, 20 under it, the
-    // row of actions and 20 before what follows.
-    let spacing = ui.spacing().item_spacing.y;
+    // The loaded header's spaces: the band around a 104-point cover, then the
+    // find and order row.
+    let cover = 104.0;
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), 12.0 + cover + 20.0 + 56.0 + 20.0),
+        vec2(ui.available_width(), 22.0 + cover + 36.0 + 36.0 + 10.0),
         Sense::hover(),
     );
     announce(&response, locale);
     if !ui.is_rect_visible(rect) {
         return;
     }
-    let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
-    let art = Rect::from_min_size(rect.min + vec2(0.0, 12.0), Vec2::splat(cover));
+    let pad = super::widgets::PAGE_PADDING;
+    let band = Rect::from_min_max(
+        pos2(rect.left() - pad, rect.top() - 40.0),
+        pos2(rect.right() + pad, rect.top() + 22.0 + cover + 22.0),
+    );
+    super::collection::paint_band(ui, palette, band, None);
+    let wave = Wave::new(ui, palette, band.intersect(ui.clip_rect().expand(pad)));
+    let art = Rect::from_min_size(rect.min + vec2(0.0, 22.0), Vec2::splat(cover));
     let radius = if round {
         (cover / 2.0) as u8
     } else {
@@ -438,34 +427,17 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
     wave.block(art, radius);
     let left = art.right() + 24.0;
     let room = (rect.right() - left).max(0.0);
-    let top = art.top() + cover * 0.08;
-    let (title, title_height, details) = if cover > 200.0 {
-        (top + 24.0, 56.0, top + 102.0)
-    } else {
-        (top + 24.0, 40.0, top + 82.0)
-    };
-    wave.line(pos2(left, top + 3.0), 44.0_f32.min(room), 11.0);
-    wave.line(
-        pos2(left, title + title_height * 0.15),
-        (room * 0.6).min(420.0),
-        title_height * 0.7,
+    let middle = art.center().y;
+    wave.line(pos2(left, middle - 24.0), (room * 0.4).min(320.0), 24.0);
+    wave.line(pos2(left, middle + 14.0), (room * 0.3).min(260.0), 11.0);
+    let play = Rect::from_center_size(pos2(rect.right() - 24.0, middle), Vec2::splat(48.0));
+    wave.block(play, theme::button_radius(48.0) as u8);
+    let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
+    let find = Rect::from_min_size(
+        pos2(rect.left(), band.bottom() + 14.0),
+        vec2(320.0_f32.min(rect.width()), 36.0),
     );
-    wave.line(pos2(left, details), (room * 0.45).min(320.0), 11.0);
-    let play = Rect::from_min_size(
-        pos2(rect.left(), art.bottom() + 20.0 + spacing),
-        Vec2::splat(56.0),
-    );
-    wave.block(play, theme::button_radius(play.width()) as u8);
-    for index in 0..3 {
-        let at = pos2(
-            play.right() + 18.0 + index as f32 * 56.0,
-            play.center().y - 19.0,
-        );
-        wave.block(
-            Rect::from_min_size(at, Vec2::splat(38.0)),
-            theme::button_radius(38.0) as u8,
-        );
-    }
+    wave.block(find, theme::BUTTON_RADIUS);
 }
 
 /// The window's shape while a saved sign-in is being restored and nothing is

@@ -4469,3 +4469,19 @@ msgstr "Unbekanntes Album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Die Ordner konnten nicht gelesen werden."
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "Hinzugefügt von"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "Hinzugefügt am"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "Dauer"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "Eigene Reihenfolge"

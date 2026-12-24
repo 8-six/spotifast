@@ -4267,3 +4267,19 @@ msgstr "未知專輯"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "無法讀取資料夾。"
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "新增者"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "新增日期"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "時長"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "自訂順序"

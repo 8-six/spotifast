@@ -4410,3 +4410,19 @@ msgstr "不明なアルバム"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "フォルダーを読み込めませんでした。"
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "追加した人"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "追加日"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "再生時間"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "カスタム順"

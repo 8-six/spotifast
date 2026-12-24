@@ -704,7 +704,7 @@ fn shuffle_selected_without_a_device_applies_when_collection_play_starts() {
         &ctx,
         &mut app,
         "spotify:playlist:pl0",
-        egui::pos2(87.0, 28.0),
+        egui::pos2(75.0, 24.0),
     );
     assert!(app.playing_context_shuffle());
     assert!(app.remote.is_none(), "Shuffle must not start playback");
@@ -766,7 +766,7 @@ fn shuffle_targets_active_remote_playback_without_a_device_id() {
         &ctx,
         &mut app,
         "spotify:playlist:pl0",
-        egui::pos2(87.0, 28.0),
+        egui::pos2(75.0, 24.0),
     );
     assert!(matches!(
         app.backend.take_remote_shuffle_requests().as_slice(),

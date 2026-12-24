@@ -4354,3 +4354,19 @@ msgstr "알 수 없는 앨범"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "폴더를 읽을 수 없습니다."
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "추가한 사람"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "추가한 날짜"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "길이"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "사용자 지정 순서"

@@ -574,7 +574,7 @@ fn rows_ahead(
 
 /// The side of a song row's cover.
 fn row_cover_size(compact: bool) -> f32 {
-    if compact { 36.0 } else { 40.0 }
+    if compact { 36.0 } else { 42.0 }
 }
 
 /// A wrapping grid of cards, laid out row by row so only visible cards are
@@ -2422,7 +2422,7 @@ pub(crate) fn number_cell(
 /// (`play`) the cover carries the play control: hover shows it, a click
 /// uses it, and what plays shows there.
 /// A song row's cover, in points.
-pub(crate) const COVER_SIZE: f32 = 40.0;
+pub(crate) const COVER_SIZE: f32 = 42.0;
 
 pub(crate) fn cover_cell(
     ui: &mut Ui,
@@ -2531,7 +2531,7 @@ pub(crate) fn title_cell(
     ui.set_clip_rect(title_rect.intersect(clip));
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
-        line.text(row.item.name(), theme::medium(14.0), title_color);
+        line.text(row.item.name(), theme::semibold(14.0), title_color);
         match row.item {
             PlayableItem::Track(track) => {
                 super::downloads::row_mark(&mut line, app, row.item.uri());

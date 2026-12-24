@@ -4190,6 +4190,21 @@ msgstr ""
 
 #: src/ui/stats.rs:353
 msgid "Top songs"
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr ""
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr ""
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr ""
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
 msgstr ""
 
 #: src/ui/local_files.rs:39

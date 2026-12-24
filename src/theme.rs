@@ -306,7 +306,7 @@ pub fn dot_stroke(painter: &egui::Painter, center: egui::Pos2, radius: f32, stro
         egui::StrokeKind::Middle,
     );
 }
-pub const ROW_HEIGHT: f32 = 56.0;
+pub const ROW_HEIGHT: f32 = 58.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
 pub const THIN_ROW_HEIGHT: f32 = 36.0;
@@ -1078,6 +1078,56 @@ pub fn button_spinner(
     } else {
         response.on_hover_text(tooltip)
     }
+}
+
+/// The height of a page's Play button and of the buttons beside it.
+pub const PLAY_HEIGHT: f32 = 38.0;
+
+/// A page's Play: a wide accent button, its icon and word.
+pub fn play_button(ui: &mut egui::Ui, palette: &Palette, icon: Icon, label: &str) -> Response {
+    let galley = crate::bidi::layout_line(ui.painter(), label, semibold(14.0), palette.on_accent);
+    let width = (galley.size().x + 14.0 + 8.0 + 40.0).max(108.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, PLAY_HEIGHT), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    if ui.is_rect_visible(rect) {
+        let mut fill = if response.hovered() {
+            palette.accent_hover
+        } else {
+            palette.accent
+        };
+        if !ui.is_enabled() {
+            fill = fill.gamma_multiply(0.45);
+        }
+        ui.painter().rect_filled(rect, RADIUS, fill);
+        let left = rect.center().x - (14.0 + 8.0 + galley.size().x) / 2.0;
+        paint_icon(
+            ui,
+            icon,
+            Rect::from_min_size(egui::pos2(left, rect.center().y - 7.0), Vec2::splat(14.0)),
+            14.0,
+            palette.on_accent,
+        );
+        let at = egui::pos2(left + 22.0, rect.center().y - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, palette.on_accent);
+    }
+    focus_ring(ui, &response);
+    response
+}
+
+/// [`play_button`] while the press is being carried out: a spinner in it.
+pub fn play_button_waiting(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(108.0, PLAY_HEIGHT), Sense::hover());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), label)
+    });
+    if ui.is_rect_visible(rect) {
+        ui.painter().rect_filled(rect, RADIUS, palette.accent);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
+            egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+        ));
+        spinner(&mut child, 20.0, palette.on_accent);
+    }
+    response.on_hover_text(label)
 }
 
 /// A text button: filled for the primary action, outlined

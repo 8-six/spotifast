@@ -4449,3 +4449,19 @@ msgstr "Onbekend album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "De mappen konden niet worden gelezen."
+
+#: src/ui/collection.rs:554
+msgid "Added by"
+msgstr "Toegevoegd door"
+
+#: src/ui/collection.rs:555
+msgid "Date added"
+msgstr "Datum toegevoegd"
+
+#: src/ui/collection.rs:557
+msgid "Duration"
+msgstr "Duur"
+
+#: src/ui/collection.rs:551
+msgid "Custom order"
+msgstr "Aangepaste volgorde"
