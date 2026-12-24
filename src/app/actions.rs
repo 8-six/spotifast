@@ -783,9 +783,11 @@ impl App {
                 name,
                 description,
                 public,
+                collaborative,
             } => {
                 self.dialog = None;
-                let changes = self.changed_playlist_details(&id, name, description, public);
+                let changes =
+                    self.changed_playlist_details(&id, name, description, public, collaborative);
                 if changes.kept_description {
                     self.toast_error(gettext(
                         self.locale,
@@ -795,6 +797,7 @@ impl App {
                 if changes.name.is_some()
                     || changes.description.is_some()
                     || changes.public.is_some()
+                    || changes.collaborative.is_some()
                 {
                     self.playlist_busy = true;
                     self.backend.api(ApiRequest::UpdatePlaylist {
@@ -802,6 +805,7 @@ impl App {
                         name: changes.name,
                         description: changes.description,
                         public: changes.public,
+                        collaborative: changes.collaborative,
                     });
                 }
             }

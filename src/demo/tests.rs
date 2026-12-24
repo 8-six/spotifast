@@ -163,6 +163,7 @@ fn change_cover_button_dispatches_the_native_picker_action() {
         name: "Test".into(),
         description: String::new(),
         public: Some(false),
+        collaborative: None,
         cover: Default::default(),
     });
     let _ = accessible_frame(&ctx, &mut app, vec![]);
@@ -195,6 +196,7 @@ fn cover_editing_fits_large_and_narrow_windows_in_both_themes() {
                 name: "Test".into(),
                 description: String::new(),
                 public: Some(false),
+                collaborative: None,
                 cover: Default::default(),
             });
             if light {
@@ -6649,6 +6651,7 @@ fn playlist_dialogs_stay_compact_on_tall_windows() {
                             name: "Long Way Home".into(),
                             description: "Songs for the road".into(),
                             public: Some(false),
+                            collaborative: None,
                             cover: Default::default(),
                         }
                     } else {
@@ -8045,6 +8048,7 @@ fn every_surface_renders_headless() {
             name: "x".into(),
             description: String::new(),
             public: Some(false),
+            collaborative: None,
         },
         Dialog::ConfirmDeletePlaylist {
             id: "pl1".into(),

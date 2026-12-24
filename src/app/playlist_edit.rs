@@ -7,6 +7,7 @@ pub(super) struct PlaylistDetailChanges {
     pub(super) name: Option<String>,
     pub(super) description: Option<String>,
     pub(super) public: Option<bool>,
+    pub(super) collaborative: Option<bool>,
     /// The description was cleared, which Spotify doesn't allow.
     pub(super) kept_description: bool,
 }
@@ -567,6 +568,7 @@ impl App {
         name: String,
         description: String,
         public: Option<bool>,
+        collaborative: Option<bool>,
     ) -> PlaylistDetailChanges {
         let original = self
             .playlist_pages
@@ -583,14 +585,27 @@ impl App {
             .map(util::strip_html)
             .unwrap_or_default();
         let cleared = description.is_empty();
+        let shared = original.is_some_and(|playlist| playlist.collaborative);
+        let collaborative = collaborative
+            .filter(|on| original.is_none_or(|playlist| playlist.collaborative != *on));
+        let public = if collaborative.is_some() {
+            // Spotify refuses (403) a collaborative playlist that is public,
+            // and calls it public once it is shared, so both are said.
+            Some(public == Some(true) && collaborative != Some(true))
+        } else {
+            public.filter(|public| {
+                original.is_none_or(|playlist| playlist.public != Some(*public))
+                    && (*public || !shared)
+            })
+        };
         PlaylistDetailChanges {
             name: original
                 .is_none_or(|playlist| playlist.name != name)
                 .then_some(name),
             kept_description: cleared && !original_description.is_empty(),
             description: (!cleared && description != original_description).then_some(description),
-            public: public
-                .filter(|public| original.is_none_or(|playlist| playlist.public != Some(*public))),
+            public,
+            collaborative,
         }
     }
 

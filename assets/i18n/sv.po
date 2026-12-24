@@ -3196,6 +3196,14 @@ msgstr "Min spellista"
 msgid "Public playlist"
 msgstr "Offentlig spellista"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "Gemensam spellista"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "Alla med länken kan lägga till låtar"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

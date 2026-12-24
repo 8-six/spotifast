@@ -591,6 +591,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
         name,
         description,
         public,
+        collaborative,
     }) = &mut app.dialog
     else {
         return;
@@ -718,6 +719,9 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                 .changed()
                 {
                     *public = Some(shown);
+                    if shown {
+                        *collaborative = Some(false);
+                    }
                 }
                 theme::text(
                     ui,
@@ -726,6 +730,20 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                     palette.text,
                 );
             });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let mut shown = collaborative.unwrap_or(false);
+                let label = gettext(locale, "Collaborative playlist");
+                if super::widgets::switch(ui, &palette, &label, &mut shown).changed() {
+                    *collaborative = Some(shown);
+                    // Spotify lets only a private playlist be shared this way.
+                    if shown {
+                        *public = Some(false);
+                    }
+                }
+                theme::text(ui, label, theme::regular(14.0), palette.text)
+                    .on_hover_text(gettext(locale, "People with the link can add songs"));
+            });
         });
     ui.add_space(20.0);
     let id = id.clone();
@@ -733,6 +751,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
     let name_value = name.trim().to_string();
     let description_value = description.trim().to_string();
     let public_value = *public;
+    let collaborative_value = *collaborative;
     buttons(ui, |ui| {
         if busy {
             theme::spinner(ui, 18.0, palette.accent);
@@ -745,6 +764,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                     name: name_value.clone(),
                     description: description_value.clone(),
                     public: public_value,
+                    collaborative: collaborative_value,
                 });
             }
             if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {

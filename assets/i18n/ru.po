@@ -3242,6 +3242,14 @@ msgstr "Мой плейлист"
 msgid "Public playlist"
 msgstr "Открытый плейлист"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "Совместный плейлист"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "Все, у кого есть ссылка, могут добавлять треки"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

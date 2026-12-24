@@ -3088,6 +3088,14 @@ msgstr "我的歌单"
 msgid "Public playlist"
 msgstr "公开歌单"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "协作歌单"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "拥有链接的人可以添加歌曲"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

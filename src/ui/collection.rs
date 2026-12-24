@@ -4264,7 +4264,11 @@ fn playlist_dialog(app: &mut App, playlist: &Playlist) {
         id: playlist.id.clone(),
         name: playlist.name.clone(),
         description: playlist.description.clone().unwrap_or_default(),
-        public: playlist.public,
+        // Spotify calls a collaborative playlist public.
+        public: playlist
+            .public
+            .map(|public| public && !playlist.collaborative),
+        collaborative: Some(playlist.collaborative),
     }));
 }
 

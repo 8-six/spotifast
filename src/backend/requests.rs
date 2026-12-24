@@ -645,12 +645,14 @@ pub(super) async fn handle(
             name,
             description,
             public,
+            collaborative,
         } => ApiResponse::PlaylistUpdated {
             result: routed!(update_playlist(
                 &id,
                 name.as_deref(),
                 description.as_deref(),
-                public
+                public,
+                collaborative
             )),
             id,
         },

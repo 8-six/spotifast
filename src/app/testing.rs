@@ -320,6 +320,7 @@ pub(super) fn cover_dialog(request: Option<u64>) -> Dialog {
         name: "Test".into(),
         description: String::new(),
         public: Some(false),
+        collaborative: Some(false),
         cover: crate::playlist_cover::Draft {
             request,
             ..Default::default()

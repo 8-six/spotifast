@@ -979,6 +979,10 @@ which saves the playlist name, description, and visibility. Spotify doesn't
 let apps remove a description, so clearing the field keeps the current one.
 You can replace it with other text instead.
 
+**Collaborative playlist**, in the same dialog, lets people who have the link
+add songs. Spotify only allows it on a private playlist, so turning it on turns
+**Public playlist** off.
+
 If Spotify refuses permission, sign in again and approve image uploads. If you
 use your own Client ID, authorize it again in Settings as well.
 

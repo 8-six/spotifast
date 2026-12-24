@@ -72,7 +72,13 @@ clients. Spotifast uses its session for:
   rootlist. librespot cannot create, rename, or move folders.
 - **Playlist permissions.** The rootlist shows when a playlist shared by
   invitation can be edited. The Web API's `collaborative` flag does not cover
-  these playlists. Spotifast cannot manage collaborators.
+  these playlists. Spotifast cannot invite or remove
+  single people. **Edit details** sets the `collaborative` flag, which lets
+  anyone with the link add songs. Tried on a real account in December 2026:
+  Spotify answers 403 while the playlist is public, so the two are never on
+  together, and the Web API's `public` field cannot be relied on afterwards.
+  It reads `true` once a playlist was collaborative and `false` for one just
+  made public, though the change itself is taken.
 - **Playlists a personal app cannot read.** Title, cover, and songs of
   other people's playlists, Spotify's own among them, and of the account's
   own when there is no personal app, so they open without a Web API quota. Whether a

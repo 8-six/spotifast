@@ -1047,6 +1047,7 @@ impl ApiClient {
         name: Option<&str>,
         description: Option<&str>,
         public: Option<bool>,
+        collaborative: Option<bool>,
     ) -> Result<()> {
         let mut body = serde_json::Map::new();
         if let Some(name) = name {
@@ -1057,6 +1058,9 @@ impl ApiClient {
         }
         if let Some(public) = public {
             body.insert("public".into(), json!(public));
+        }
+        if let Some(collaborative) = collaborative {
+            body.insert("collaborative".into(), json!(collaborative));
         }
         self.write(
             Method::PUT,

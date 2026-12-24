@@ -162,6 +162,7 @@ pub enum ApiRequest {
         name: Option<String>,
         description: Option<String>,
         public: Option<bool>,
+        collaborative: Option<bool>,
     },
     CheckPlaylistDuplicates {
         playlist_id: String,

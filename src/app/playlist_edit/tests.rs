@@ -14,6 +14,7 @@ fn saving_playlist_details_leaves_an_unknown_public_flag_alone() {
                 name: "Renamed".into(),
                 description: String::new(),
                 public,
+                collaborative: None,
             },
             &ctx,
         );
@@ -44,6 +45,7 @@ fn saving_playlist_details_sends_only_what_changed() {
                 name: name.into(),
                 description: description.into(),
                 public,
+                collaborative: None,
             },
             &ctx,
         );
@@ -1311,4 +1313,49 @@ fn duplicate_network_reachability_events_do_not_refetch() {
     app.handle_backend_events(vec![Event::NetworkStatus(true)]);
 
     assert!(app.backend.take_playlist_item_requests().is_empty());
+}
+
+/// Spotify refuses a public collaborative playlist and calls a shared one
+/// public, so sharing says private too and a rename says neither.
+#[test]
+fn sharing_a_playlist_also_keeps_it_private() {
+    let ctx = egui::Context::default();
+    let mut app = test_app("collaborative-details");
+    let mut save = |shared: bool, name: &str, public, collaborative| {
+        app.library.playlists = Loadable::Loaded(vec![Playlist {
+            id: "pl1".into(),
+            name: "Mine".into(),
+            public: Some(shared),
+            collaborative: shared,
+            ..Default::default()
+        }]);
+        app.apply(
+            Action::UpdatePlaylist {
+                id: "pl1".into(),
+                name: name.into(),
+                description: String::new(),
+                public,
+                collaborative,
+            },
+            &ctx,
+        );
+        match app.backend.take_playlist_add_requests().as_slice() {
+            [] => None,
+            [
+                ApiRequest::UpdatePlaylist {
+                    public,
+                    collaborative,
+                    ..
+                },
+            ] => Some((*public, *collaborative)),
+            sent => panic!("{sent:?}"),
+        }
+    };
+    let on = Some(true);
+    let off = Some(false);
+    assert_eq!(save(false, "Mine", off, on), Some((off, on)));
+    assert_eq!(save(true, "Mine", off, off), Some((off, off)));
+    assert_eq!(save(true, "Mine", on, off), Some((on, off)));
+    assert_eq!(save(true, "Mine", off, on), None);
+    assert_eq!(save(true, "Renamed", off, on), Some((None, None)));
 }

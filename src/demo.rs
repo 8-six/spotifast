@@ -1845,6 +1845,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     name: "Long Way Home".into(),
                     description: "Songs for the road".into(),
                     public: Some(false),
+                    collaborative: Some(false),
                     cover: Default::default(),
                 });
             }

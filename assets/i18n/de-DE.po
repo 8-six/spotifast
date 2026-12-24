@@ -3248,6 +3248,14 @@ msgstr "Meine Playlist"
 msgid "Public playlist"
 msgstr "Öffentliche Playlist"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "Gemeinsame Playlist"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "Wer den Link hat, kann Songs hinzufügen"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

@@ -3094,6 +3094,14 @@ msgstr "我的播放清單"
 msgid "Public playlist"
 msgstr "公開播放清單"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "協作播放清單"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "擁有連結的人可以新增歌曲"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

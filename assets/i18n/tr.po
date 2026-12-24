@@ -3215,6 +3215,14 @@ msgstr "Çalma listem"
 msgid "Public playlist"
 msgstr "Herkese açık çalma listesi"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "Ortak çalma listesi"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "Bağlantıya sahip kişiler şarkı ekleyebilir"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format

@@ -1806,7 +1806,11 @@ pub fn context_menu_items(
                     .clone()
                     .map(|d| util::strip_html(&d))
                     .unwrap_or_default(),
-                public: playlist.public,
+                // Spotify calls a collaborative playlist public.
+                public: playlist
+                    .public
+                    .map(|public| public && !playlist.collaborative),
+                collaborative: Some(playlist.collaborative),
             }));
         }
         if menu_item(ui, &palette, Some(Icon::Trash), &gettext(locale, "Delete")) {

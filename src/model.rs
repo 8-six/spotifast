@@ -1213,6 +1213,8 @@ pub enum Dialog {
         /// `None` while nothing has said whether the playlist is public;
         /// left untouched on save unless the switch is used.
         public: Option<bool>,
+        /// Whether others may add songs; `None` as for `public`.
+        collaborative: Option<bool>,
     },
     ConfirmDeletePlaylist {
         id: String,
@@ -1452,6 +1454,7 @@ pub enum Action {
         name: String,
         description: String,
         public: Option<bool>,
+        collaborative: Option<bool>,
     },
     DeletePlaylist(String),
     Transfer(String),

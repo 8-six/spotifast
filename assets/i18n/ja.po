@@ -3205,6 +3205,14 @@ msgstr "マイプレイリスト"
 msgid "Public playlist"
 msgstr "公開プレイリスト"
 
+#: src/ui/dialogs.rs:736
+msgid "Collaborative playlist"
+msgstr "コラボプレイリスト"
+
+#: src/ui/dialogs.rs:745
+msgid "People with the link can add songs"
+msgstr "リンクを知っている人が曲を追加できます"
+
 #. Translators: {count} is the number of songs.
 #: src/ui/dialogs.rs:448
 #, rust-format
