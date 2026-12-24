@@ -2185,6 +2185,32 @@ mod tests {
         }
     }
 
+    /// Tabbing through the window passes the search field without leaving
+    /// the page for Search.
+    #[test]
+    fn tabbing_past_the_search_field_stays_on_the_page() {
+        let (ctx, mut app) = accessible_app("tab-past-search");
+        app.open(Page::Home);
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tab = egui::Event::Key {
+            key: egui::Key::Tab,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let search = egui::Id::unique("global-search");
+        let mut reached = false;
+        for _ in 0..60 {
+            accessible_frame(&ctx, &mut app, vec![tab.clone()]);
+            accessible_frame(&ctx, &mut app, vec![]);
+            reached |= ctx.memory(|memory| memory.has_focus(search));
+            assert_eq!(*app.page(), Page::Home);
+        }
+        assert!(reached, "the search field was tabbed through");
+        app.backend.shutdown();
+    }
+
     fn accessible_frame(
         ctx: &egui::Context,
         app: &mut App,

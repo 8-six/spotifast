@@ -394,7 +394,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // Clear empties the field and hands it focus in the same frame.
             // Neither should leave the page: only typing a query does.
             let cleared = app.search.query.is_empty() && !before.is_empty();
-            if response.gained_focus() && !cleared && !matches!(app.page(), Page::Search) {
+            // Tabbing past the field must not leave the page: a click, the
+            // search shortcut and typing do.
+            let tabbed = ui.input(|input| input.key_pressed(egui::Key::Tab));
+            if response.gained_focus() && !tabbed && !cleared && !matches!(app.page(), Page::Search)
+            {
                 app.actions.push(Action::Open(Page::Search));
             }
             if app.search.query != before {
