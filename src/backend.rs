@@ -7243,9 +7243,12 @@ fn read_incremental_playlist_cache_file(path: &std::path::Path) -> std::io::Resu
             "truncated playlist cache data",
         ));
     }
-    let reader = std::io::BufReader::new(file.take(manifest.bytes));
+    // Parsed from memory: serde_json reads a `Reader` byte by byte, several
+    // times slower, and a long playlist's rows run to megabytes.
+    let mut bytes = Vec::new();
+    file.take(manifest.bytes).read_to_end(&mut bytes)?;
     let mut items = Vec::new();
-    for block in serde_json::Deserializer::from_reader(reader).into_iter::<Vec<PlaylistItem>>() {
+    for block in serde_json::Deserializer::from_slice(&bytes).into_iter::<Vec<PlaylistItem>>() {
         let block = block.map_err(std::io::Error::other)?;
         if items.is_empty() {
             items = block;
