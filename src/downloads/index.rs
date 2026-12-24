@@ -421,6 +421,12 @@ impl Library {
         }
     }
 
+    /// Where one song or episode's file stands, cheaply enough for every
+    /// row on screen.
+    pub fn mark(&self, uri: &str) -> Option<&State> {
+        self.items.get(uri).map(|item| &item.state)
+    }
+
     /// Bytes of the finished files, each counted once.
     pub fn bytes(&self) -> u64 {
         let mut seen = BTreeSet::new();

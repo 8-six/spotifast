@@ -10,6 +10,8 @@ pub mod spotify;
 
 use std::sync::Arc;
 
+pub use app::DownloadAction;
+pub(crate) use app::collection_uri;
 pub use engine::{Downloads, Pace};
 
 /// The queue the interface talks to, and the source the backend hands its

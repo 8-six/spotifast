@@ -363,6 +363,10 @@ pub fn populate(app: &mut App) {
         uri: Some("spotify:user:demo".into()),
     });
 
+    app.backend
+        .downloads()
+        .preset("demo", crate::downloads::index::Library::default());
+
     let playlists: Vec<Playlist> = (0..PLAYLISTS.len()).map(playlist).collect();
     for playlist in &playlists {
         app.saved.insert(playlist.uri.clone(), true);
@@ -974,6 +978,49 @@ fn demo_friends() -> Vec<crate::session_reads::FriendActivity> {
             Some(("spotify:track:4uLU6hMCjMI75M1A2tKUQC", "Paper Moon Static")),
         ),
     ]
+}
+
+#[cfg(feature = "demo")]
+fn downloads() -> crate::downloads::index::Library {
+    use crate::downloads::index::{Library, Problem, State};
+    let mut library = Library::default();
+    let songs = |range: std::ops::Range<usize>| -> Vec<String> {
+        range.map(|index| track(index).uri).collect()
+    };
+    for (uri, name, members) in [
+        ("spotify:playlist:pl1", PLAYLISTS[1], songs(0..24)),
+        ("spotify:album:alb2", ALBUMS[2].0, songs(24..32)),
+    ] {
+        library.add(uri, name, None);
+        library.set_members(uri, members);
+    }
+    for index in [33, 34, 35] {
+        let song = track(index);
+        library.add(&song.uri, &song.name, None);
+    }
+    for (index, song) in (0..40).map(track).enumerate() {
+        let Some(item) = library.items.get_mut(&song.uri) else {
+            continue;
+        };
+        item.title = song.name.clone();
+        item.subtitle = song.artists[0].name.clone();
+        item.image = song
+            .album
+            .and_then(|album| album.images.first().map(|i| i.url.clone()));
+        item.file = Some(format!("{index:040x}"));
+        item.size = 4_000_000 + 370_000 * index as u64;
+        item.quality = 320;
+        item.state = match index {
+            0..=8 | 24..=31 | 33 => State::Done,
+            35 => State::Problem(Problem::NoSpace),
+            _ => State::Waiting,
+        };
+        if index == 9 {
+            item.received = item.size * 2 / 3;
+        }
+    }
+    library.pause(&track(34).uri);
+    library
 }
 
 /// Applies `--demo-page` and `--demo-show`.
@@ -1699,6 +1746,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 }));
             }
             "shortcuts" => app.dialog = Some(Dialog::Shortcuts),
+            // Songs, a playlist and an album at every stage of downloading.
+            "downloads" => app.backend.downloads().preset("demo", downloads()),
+            "downloads-remove" => {
+                app.backend.downloads().preset("demo", downloads());
+                app.dialog = Some(Dialog::ConfirmRemoveDownloads);
+            }
             "premium" => app.dialog = Some(Dialog::PremiumNeeded),
             "edit" => {
                 app.dialog = Some(Dialog::EditPlaylist {
@@ -4703,6 +4756,37 @@ mod tests {
                 "{label} is hidden when nothing matches"
             );
         }
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn a_download_shows_at_once_and_is_hidden_where_it_cannot_work() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("downloads");
+        app.open(Page::Downloads);
+        accessible_frame(&ctx, &mut app, vec![]);
+        let page = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(format!("{page:?}").contains("Nothing downloaded yet"));
+        app.open(Page::Playlist("pl1".into()));
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        let button = accessible_node(&tree, "Download", Role::Button);
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![accessible_action(button, AccessibleAction::Click, None)],
+        );
+        assert_eq!(
+            app.backend
+                .downloads()
+                .read(|library| library.status("spotify:playlist:pl1")),
+            Some(crate::downloads::index::Status::Preparing),
+            "asked for before anything has answered"
+        );
+        app.settings.soloist_enabled = true;
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(!format!("{tree:?}").contains("Preparing download"));
         app.backend.shutdown();
     }
 

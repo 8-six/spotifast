@@ -454,6 +454,9 @@ pub fn actions_row(
                 app.actions.push(Action::ToggleSaved(uri.clone()));
             }
         }
+        if let Some(uri) = crate::downloads::collection_uri(app.page()) {
+            crate::ui::downloads::header_button(app, ui, &uri, actions.name);
+        }
         if let Some(seed) = &actions.save_radio
             && theme::icon_button(
                 ui,

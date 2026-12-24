@@ -1397,6 +1397,7 @@ fn item_menu_at(
             rows: vec![(index, uri.clone())],
         });
     }
+    super::downloads::menu_items(ui, app, &uri, &label);
     if item.is_track() {
         let saved = app.is_saved(&uri).unwrap_or(false);
         let (icon, text) = if saved {
@@ -1675,6 +1676,7 @@ pub fn context_menu_items(
     if owned_playlist.is_none() && menu_item(ui, &palette, Some(icon), &text) {
         app.actions.push(Action::ToggleSaved(uri.to_string()));
     }
+    super::downloads::menu_items(ui, app, uri, name);
     if let Some(playlist) = owned_playlist {
         if menu_item(
             ui,
@@ -2522,6 +2524,7 @@ pub(crate) fn title_cell(
         line.text(row.item.name(), theme::medium(14.0), title_color);
         match row.item {
             PlayableItem::Track(track) => {
+                super::downloads::row_mark(&mut line, app, row.item.uri());
                 if track.explicit {
                     explicit_badge(&mut line, &palette);
                 }
@@ -2542,6 +2545,7 @@ pub(crate) fn title_cell(
                 }
             }
             PlayableItem::Episode(episode) => {
+                super::downloads::row_mark(&mut line, app, row.item.uri());
                 let subtitle = episode
                     .show
                     .as_ref()
@@ -2593,6 +2597,7 @@ pub(crate) fn title_cell(
         line.set_max_width(width);
         match row.item {
             PlayableItem::Track(track) => {
+                super::downloads::row_mark(&mut line, app, row.item.uri());
                 if track.explicit {
                     explicit_badge(&mut line, &palette);
                 }
@@ -2608,6 +2613,7 @@ pub(crate) fn title_cell(
                 }
             }
             PlayableItem::Episode(episode) => {
+                super::downloads::row_mark(&mut line, app, row.item.uri());
                 let subtitle = episode
                     .show
                     .as_ref()

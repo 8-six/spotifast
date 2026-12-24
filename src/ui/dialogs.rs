@@ -59,6 +59,42 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         }
                     });
                 }
+                Dialog::ConfirmRemoveDownloads => {
+                    theme::text(
+                        ui,
+                        gettext(locale, "Remove all downloads?"),
+                        theme::bold(20.0),
+                        palette.text,
+                    );
+                    ui.add_space(8.0);
+                    ui.add(
+                        egui::Label::new(
+                            egui::RichText::new(gettext(
+                                locale,
+                                "The downloaded files are deleted from this computer. Your library and playlists stay as they are.",
+                            ))
+                            .font(theme::regular(14.0))
+                            .color(palette.secondary),
+                        )
+                        .wrap(),
+                    );
+                    ui.add_space(20.0);
+                    buttons(ui, |ui| {
+                        if theme::pill_button(ui, &palette, &gettext(locale, "Remove all"), true)
+                            .clicked()
+                        {
+                            app.actions.push(Action::Downloads(
+                                crate::downloads::DownloadAction::RemoveAll,
+                            ));
+                            app.actions.push(Action::CloseDialog);
+                        }
+                        if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false)
+                            .clicked()
+                        {
+                            app.actions.push(Action::CloseDialog);
+                        }
+                    });
+                }
                 Dialog::CreatePlaylist { .. } => create_playlist(app, ui),
                 Dialog::EditPlaylist { .. } => edit_playlist(app, ui),
                 Dialog::ConfirmDeletePlaylist { id, name, owned } => {
