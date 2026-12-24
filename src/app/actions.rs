@@ -961,6 +961,7 @@ impl App {
             }
             Action::Reload(page) => self.reload(page),
             Action::SignIn => {
+                self.enable_playback_after_sign_in = true;
                 // The Client ID typed on the sign-in screen is kept for the
                 // next sign-in, as Settings keeps it.
                 self.save_settings();
@@ -969,6 +970,7 @@ impl App {
             Action::ApplyProxy => self.request_proxy(false),
             Action::ProxyEdited => self.proxy_form_edited = true,
             Action::CancelSignIn => {
+                self.enable_playback_after_sign_in = false;
                 self.backend.send(Command::CancelSignIn);
                 self.sign_in_url = None;
                 self.auth = AuthStatus::SignedOut;

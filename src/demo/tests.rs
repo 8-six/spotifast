@@ -7553,29 +7553,14 @@ fn soloist_verification_shows_the_startup_skeleton() {
 
 #[cfg(feature = "demo")]
 #[test]
-fn soloist_setup_is_the_first_screen_and_the_builtin_exit_works_during_pairing() {
+fn the_builtin_exit_works_during_soloist_pairing() {
     if !crate::soloist::install::supported() {
         return;
     }
     use crate::settings::SoloistOnboarding;
     use egui::accesskit::{Action as AccessibleAction, Role};
-    let (ctx, mut app) = accessible_app("soloist-welcome");
-    apply_flags(&mut app, None, Some("soloist-welcome"));
-    accessible_frame(&ctx, &mut app, vec![]);
-    let tree = accessible_frame(&ctx, &mut app, vec![]);
-    let setup = accessible_node(&tree, "Set up Soloist", Role::Button);
-    accessible_node(&tree, "Use the built-in player", Role::Link);
-    accessible_frame(
-        &ctx,
-        &mut app,
-        vec![accessible_action(setup, AccessibleAction::Click, None)],
-    );
-    assert_eq!(app.soloist_onboarding, SoloistOnboarding::Setup);
-    assert!(
-        !app.settings.soloist_enabled,
-        "choosing setup does not download without a key"
-    );
-    apply_flags(&mut app, None, Some("soloist-pairing"));
+    let (ctx, mut app) = accessible_app("soloist-pairing-exit");
+    apply_flags(&mut app, None, Some("soloist-onboarding,soloist-pairing"));
     accessible_frame(&ctx, &mut app, vec![]);
     let tree = accessible_frame(&ctx, &mut app, vec![]);
     let builtin = accessible_node(&tree, "Use the built-in player", Role::Link);
@@ -7879,12 +7864,7 @@ fn soloist_setup_fits_narrow_windows_in_every_language() {
         return;
     }
     for &locale in crate::i18n::Locale::value_variants() {
-        for flag in [
-            "soloist-welcome",
-            "soloist-pairing",
-            "soloist-error",
-            "soloist-bad-build",
-        ] {
+        for flag in ["soloist-pairing", "soloist-error", "soloist-bad-build"] {
             let (ctx, mut app) = accessible_app("soloist-narrow");
             app.backend.set_offline(true);
             apply_flags(&mut app, None, Some(&format!("soloist-onboarding,{flag}")));

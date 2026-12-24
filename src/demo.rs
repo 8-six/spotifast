@@ -1302,9 +1302,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.player_bar_vis = crate::settings::PlayerBarVis::Spectrum;
                 app.tap.push(&demo_sound(), 1.0);
             }
-            "soloist-welcome" => {
-                app.soloist_onboarding = crate::settings::SoloistOnboarding::Welcome;
-            }
             "soloist-onboarding" => {
                 app.soloist_onboarding = crate::settings::SoloistOnboarding::Setup;
             }

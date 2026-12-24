@@ -8,7 +8,6 @@ use crate::{
     app::App,
     i18n::gettext,
     model::Action,
-    settings::SoloistOnboarding,
     soloist::{Failure, Status},
     theme,
 };
@@ -33,7 +32,6 @@ const HELP_OPEN: &str = "soloist-help-open";
 
 /// The one thing setup is doing now.
 enum Stage {
-    Welcome,
     Key(Option<Failure>),
     Starting,
     Downloading { received: u64, total: u64 },
@@ -45,9 +43,6 @@ enum Stage {
 
 impl Stage {
     fn of(app: &App, key_again: bool) -> Self {
-        if app.soloist_onboarding == SoloistOnboarding::Welcome {
-            return Self::Welcome;
-        }
         match &app.soloist_status {
             Status::Off if !app.settings.soloist_enabled => Self::Key(None),
             Status::Off | Status::Starting => Self::Starting,
@@ -69,7 +64,6 @@ impl Stage {
     /// Which of the three steps this is; past the last one, all are done.
     fn step(&self) -> Option<usize> {
         match self {
-            Self::Welcome => None,
             Self::Key(_) => Some(1),
             Self::Starting | Self::Downloading { .. } | Self::Failed(_) => Some(2),
             Self::Pairing(_) | Self::Verifying(_) => Some(3),
@@ -168,7 +162,6 @@ fn card(app: &mut App, ui: &mut egui::Ui) {
         ui.add_space(22.0);
     }
     match stage {
-        Stage::Welcome => welcome(app, ui),
         Stage::Key(failure) => key(app, ui, failure),
         Stage::Starting => starting(app, ui),
         Stage::Downloading { received, total } => downloading(app, ui, received, total),
@@ -305,48 +298,6 @@ fn device_name(ui: &mut egui::Ui, palette: &theme::Palette, name: &str) {
                 wrapped(ui, name, theme::semibold(14.5), palette.text);
             });
         });
-}
-
-fn welcome(app: &mut App, ui: &mut egui::Ui) {
-    let palette = app.palette;
-    let locale = app.locale;
-    badge(ui, &palette, theme::Icon::Headphones, palette.accent);
-    ui.add_space(16.0);
-    heading(
-        ui,
-        &palette,
-        &gettext(locale, "Listen with Spotify Soloist"),
-        &gettext(
-            locale,
-            "Spotify's own player, running on this computer. Spotifast sets it up and keeps it updated.",
-        ),
-    );
-    ui.add_space(20.0);
-    left_aligned(ui, |ui| {
-        for (number, text) in [
-            gettext(locale, "Get your personal key from Spotify."),
-            gettext(locale, "Spotifast downloads the player."),
-            gettext(locale, "Choose it once in the Spotify app."),
-        ]
-        .iter()
-        .enumerate()
-        {
-            super::login::step(ui, &palette, number + 1, text, |_| {});
-        }
-    });
-    ui.add_space(16.0);
-    if super::login::big_button(ui, app, &gettext(locale, "Set up Soloist")) {
-        app.actions.push(Action::StartSoloistSetup);
-    }
-    ui.add_space(12.0);
-    theme::text(
-        ui,
-        gettext(locale, "Requires Spotify Premium."),
-        theme::regular(12.5),
-        palette.secondary,
-    );
-    ui.add_space(6.0);
-    guide_link(app, ui);
 }
 
 fn guide_link(app: &mut App, ui: &mut egui::Ui) {

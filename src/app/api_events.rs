@@ -48,6 +48,14 @@ impl App {
                         self.premium_notice_shown = true;
                         self.dialog = Some(Dialog::PremiumNeeded);
                     }
+                    // A new sign-in goes on to this computer's player,
+                    // which takes its own approval in the same browser.
+                    if std::mem::take(&mut self.enable_playback_after_sign_in)
+                        && !free
+                        && !self.settings.playback_authorized
+                    {
+                        self.actions.push(Action::EnablePlayback);
+                    }
                     if self.preview_account.as_deref() != Some(user.id.as_str())
                         && self.end_preview()
                         && self.is_connected()

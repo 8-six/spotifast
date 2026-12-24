@@ -768,7 +768,7 @@ mod tests {
             "F leaves lyrics full screen"
         );
         if crate::soloist::install::supported() {
-            app.soloist_onboarding = crate::settings::SoloistOnboarding::Welcome;
+            app.soloist_onboarding = crate::settings::SoloistOnboarding::Setup;
             assert_eq!(
                 press(&mut app, Key::Q, command),
                 format!("{:?}", [Action::Quit])

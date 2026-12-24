@@ -242,6 +242,7 @@ impl App {
             soloist_streams: Vec::new(),
             soloist_prefs_changed: None,
             soloist_onboarding,
+            enable_playback_after_sign_in: false,
             soloist_key: String::new(),
             soloist_device_id: None,
             soloist_update: None,
