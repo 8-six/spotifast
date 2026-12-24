@@ -209,7 +209,18 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                 }
                 for (index, (text, page)) in hero.byline.iter().enumerate() {
                     if index > 0 {
-                        theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                        // A dot never begins or ends a line: an entry that
+                        // does not fit starts the next one without it.
+                        let width = ui
+                            .painter()
+                            .layout_no_wrap(text.clone(), theme::semibold(13.5), palette.text)
+                            .size()
+                            .x;
+                        if ui.available_size_before_wrap().x < width + 24.0 {
+                            ui.end_row();
+                        } else {
+                            theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                        }
                     }
                     let response = match page {
                         Some(page) => {
