@@ -10,6 +10,7 @@ use crate::i18n::gettext;
 use crate::model::{Action, Loadable, Page, RowContext, SearchFilter};
 use crate::theme::{self, Icon};
 
+use super::skeleton;
 use super::widgets::{self, TrackRow};
 
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
@@ -32,7 +33,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     }
     ui.add_space(12.0);
     let pending = app.search.catalogue_pending || app.search.playlists_pending;
-    if pending {
+    // Results already shown are still being added to; with none yet, their
+    // placeholder says as much.
+    if pending && matches!(app.search.results, Loadable::Loaded(_)) {
         widgets::loading_row(ui, &palette, app.locale);
     }
     if let Some(error) = app.search.error.clone() {
@@ -41,9 +44,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let results = match &app.search.results {
         Loadable::Loaded(results) => results.clone(),
         Loadable::Loading | Loadable::NotLoaded => {
-            if !pending {
-                widgets::skeleton_rows(ui, &palette, app.locale, 6);
-            }
+            placeholder(app, ui);
             return;
         }
         Loadable::Failed(error) => {
@@ -87,6 +88,55 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         let can_load = app.can_load_more_search().is_some();
         widgets::load_more_when_near_end(ui, app, Page::Search, can_load);
     }
+}
+
+/// The results' shape while they are on the way, so they arrive where their
+/// placeholders stood: under All, the top result beside four songs and a row
+/// of artists.
+fn placeholder(app: &App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    if app.search.filter != SearchFilter::All {
+        widgets::skeleton_rows(ui, &palette, locale, 6);
+        return;
+    }
+    let wide = ui.available_width() > 720.0;
+    let songs = |ui: &mut egui::Ui| {
+        skeleton::heading(ui, &palette, locale);
+        ui.add_space(4.0);
+        skeleton::compact_rows(ui, &palette, locale, 4);
+    };
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 24.0;
+        let top_width = if wide {
+            (ui.available_width() * 0.36).clamp(240.0, 380.0)
+        } else {
+            ui.available_width()
+        };
+        ui.vertical(|ui| {
+            ui.set_width(top_width);
+            skeleton::heading(ui, &palette, locale);
+            ui.add_space(4.0);
+            // The top result's own height, short where its words stand
+            // beside the picture.
+            let height = if top_width >= 420.0 { 128.0 } else { 240.0 };
+            skeleton::tile(ui, &palette, locale, vec2(top_width, height));
+        });
+        if wide {
+            ui.vertical(|ui| {
+                ui.set_width(ui.available_width());
+                songs(ui);
+            });
+        }
+    });
+    if !wide {
+        ui.add_space(12.0);
+        songs(ui);
+    }
+    ui.add_space(8.0);
+    skeleton::heading(ui, &palette, locale);
+    ui.add_space(4.0);
+    ui.horizontal(|ui| skeleton::cards(ui, &palette, locale, 6, true));
 }
 
 /// What went wrong, and the button that asks for the same words again.
