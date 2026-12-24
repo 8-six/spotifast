@@ -12558,3 +12558,47 @@ fn a_click_in_the_search_field_replaces_and_clear_keeps_the_caret() {
     );
     app.backend.shutdown();
 }
+
+/// Spotify's sections stand in for Made for you and the top mixes, under
+/// their own titles; without them today's shelves remain.
+#[test]
+fn spotifys_home_sections_take_the_place_of_todays_shelves() {
+    let (ctx, mut app) = accessible_app("home-sections");
+    app.open(Page::Home);
+    let shows = |app: &mut App, wanted: &str| {
+        let mut found = false;
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(1280.0, 1600.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            found = output.shapes.iter().any(|shape| {
+                matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text == wanted)
+            });
+        }
+        found
+    };
+    assert!(shows(&mut app, "Your top mixes"));
+    app.home.shelves = Loadable::Loaded(vec![crate::home_sections::HomeShelf {
+        uri: "spotify:section:one".into(),
+        title: "Jump back in".into(),
+        items: vec![crate::home_sections::HomeItem::Album(
+            crate::api::models::Album {
+                id: "alb0".into(),
+                name: "Fragments".into(),
+                uri: "spotify:album:alb0".into(),
+                ..Default::default()
+            },
+        )],
+    }]);
+    assert!(shows(&mut app, "Jump back in"));
+    assert!(!shows(&mut app, "Your top mixes"));
+    app.backend.shutdown();
+}

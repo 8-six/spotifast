@@ -4,8 +4,11 @@ use std::sync::Arc;
 
 use egui::{CornerRadius, Rect, Sense, Vec2, pos2, vec2};
 
-use crate::api::models::{Album, Episode, PlayableItem, Playlist, Show, pick_image};
+use crate::api::models::{
+    Album, Episode, Image, PlayableItem, Playlist, Show, join_names, pick_image,
+};
 use crate::app::App;
+use crate::home_sections::{HomeItem, HomeShelf};
 use crate::i18n::{gettext, pgettext};
 use crate::model::{Action, Loadable, Page, RowContext, TopPeriod};
 use crate::theme::{self, Icon};
@@ -55,7 +58,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         return;
     }
-    if app.settings.home.made_for_you.visible {
+    if app.settings.home.made_for_you.visible && !spotify_shelves(app, ui) {
         made_for_you(app, ui);
         top_mixes(app, ui);
     }
@@ -578,6 +581,103 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
         &gettext(app.locale, "Your top mixes"),
         |ui| playlist_cards(app, ui, "home-top_mixes-menu", &playlists),
     );
+}
+
+/// Spotify's own Home sections, in its order and with its titles, in place of
+/// Made for you and the top mixes. False while there are none to draw. The
+/// untitled section is Spotify's quick tiles, whose place Continue takes.
+fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let shelves: Vec<HomeShelf> = app
+        .home
+        .shelves
+        .get()
+        .into_iter()
+        .flatten()
+        .filter(|shelf| !shelf.title.is_empty() && !shelf.items.is_empty())
+        .cloned()
+        .collect();
+    let palette = app.palette;
+    for shelf in &shelves {
+        widgets::shelf(ui, &palette, &shelf.uri, &shelf.title, |ui| {
+            for item in &shelf.items {
+                match item {
+                    HomeItem::Playlist(playlist) => playlist_shelf(
+                        app,
+                        ui,
+                        "home-section-playlist-menu",
+                        std::slice::from_ref(playlist),
+                        false,
+                    ),
+                    HomeItem::Album(album) => section_card(
+                        app,
+                        ui,
+                        &album.images,
+                        &album.name,
+                        &join_names(album.artists.iter().map(|artist| artist.name.as_str())),
+                        &album.uri,
+                        Page::Album(album.id.clone()),
+                        false,
+                    ),
+                    HomeItem::Artist(artist) => {
+                        let kind = gettext(app.locale, "Artist");
+                        section_card(
+                            app,
+                            ui,
+                            &artist.images,
+                            &artist.name,
+                            &kind,
+                            &artist.uri,
+                            Page::Artist(artist.id.clone()),
+                            true,
+                        );
+                    }
+                }
+            }
+        });
+    }
+    !shelves.is_empty()
+}
+
+/// An album's or an artist's card on one of Spotify's sections.
+#[allow(clippy::too_many_arguments)]
+fn section_card(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    images: &[Image],
+    name: &str,
+    subtitle: &str,
+    uri: &str,
+    page: Page,
+    round: bool,
+) {
+    let card_art = app.art_px(widgets::CARD_ART);
+    let context_here = app.playing_context_uri().as_deref() == Some(uri);
+    let playing_here = context_here && app.believed_playing();
+    let cover = if round {
+        widgets::CardCover::portrait(playing_here)
+    } else {
+        widgets::CardCover::square(playing_here)
+    };
+    let card = widgets::card(ui, app, pick_image(images, card_art), name, subtitle, cover);
+    if card.play {
+        app.actions.push(if context_here {
+            Action::TogglePlay
+        } else {
+            Action::PlayContext {
+                uri: uri.to_string(),
+                offset_uri: None,
+                offset_index: None,
+            }
+        });
+    }
+    if card.clicked {
+        app.actions.push(Action::Open(page));
+    }
+    fastframe_ui::Menu::new()
+        .id(ui.make_persistent_id(("home-section-menu", uri)))
+        .show_context(&card.response, |ui| {
+            widgets::context_menu_items(ui, app, uri, name, None)
+        });
 }
 
 /// The newest release from a followed artist, on its own: who it is, and
