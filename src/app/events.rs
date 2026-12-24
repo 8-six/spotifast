@@ -306,6 +306,7 @@ impl App {
                     generation,
                     result,
                 } => self.receive_radio(&seed, generation, result),
+                Event::Credits { uri, result } => self.receive_credits(uri, result),
                 Event::Prerelease {
                     uri,
                     generation,
@@ -753,6 +754,7 @@ impl App {
         self.playlist_headers.clear();
         self.playlist_headers_requested.clear();
         self.confirmed_ep_albums.clear();
+        self.track_credits.clear();
         self.saved.clear();
         self.saved_pending.clear();
         self.track_recordings.clear();

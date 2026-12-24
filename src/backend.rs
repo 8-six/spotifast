@@ -1012,6 +1012,8 @@ pub enum Command {
     /// Read the headers of library playlists the Web API listed blank
     /// through the streaming session.
     PlaylistHeaders(Vec<String>),
+    /// Who made the song at this URI, over the streaming session.
+    Credits(String),
     /// Resolve Spotify's radio seeded by `seed` through the streaming session.
     Radio {
         seed: String,
@@ -1238,6 +1240,11 @@ pub enum Event {
     /// The header the streaming session read for a library playlist the
     /// Web API listed blank.
     PlaylistHeader(Box<crate::api::models::Playlist>),
+    /// Who made the song at `uri`.
+    Credits {
+        uri: String,
+        result: Result<crate::credits::TrackCredits, String>,
+    },
     /// The songs of the radio seeded by `seed`, for the request `generation`.
     Radio {
         seed: String,
@@ -3198,6 +3205,7 @@ impl Worker {
                         });
                     }
                 }
+                Command::Credits(uri) => self.read_credits(uri),
                 Command::Radio { seed, generation } => {
                     self.radio_waiting.insert(seed, generation);
                     self.start_radio();
@@ -4922,6 +4930,29 @@ impl Worker {
 
     /// Resolves the waiting radios once the streaming session is ready; the
     /// Web API has no stations.
+    fn read_credits(&self, uri: String) {
+        let events = self.events.clone();
+        let waker = self.waker.clone();
+        let Some(engine) = self.engine.clone() else {
+            let result = Err("Playback on this computer is off.".to_string());
+            self.emit(Event::Credits { uri, result });
+            return;
+        };
+        tokio::spawn(async move {
+            let asked = crate::credits::read(engine.session(), &uri);
+            let result = match tokio::time::timeout(RADIO_TIMEOUT, asked).await {
+                Ok(Ok(credits)) => Ok(credits),
+                Ok(Err(error)) => {
+                    log::warn!("credits for a song failed: {error:#}");
+                    Err("Couldn't load the credits.".to_string())
+                }
+                Err(_) => Err("Spotify took too long to answer. Try again.".into()),
+            };
+            let _ = events.send(Event::Credits { uri, result });
+            waker.wake();
+        });
+    }
+
     fn start_radio(&mut self) {
         let Some(engine) = self.engine.clone() else {
             return;
