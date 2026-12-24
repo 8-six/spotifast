@@ -1824,6 +1824,11 @@ impl App {
                     }
                 }
             }
+            ApiResponse::Tracks(answers) => {
+                for (id, result) in answers {
+                    self.handle_api(ApiResponse::Track { id, result });
+                }
+            }
             ApiResponse::Track { id, result } => {
                 self.track_requests.remove(&id);
                 match result {

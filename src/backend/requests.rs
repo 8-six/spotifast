@@ -94,6 +94,7 @@ pub(super) fn operation_for(api: &ApiGateway, request: &ApiRequest) -> Operation
         | ApiRequest::ShowEpisodes { .. }
         | ApiRequest::HomeEpisodes { .. }
         | ApiRequest::Track { .. }
+        | ApiRequest::Tracks { .. }
         | ApiRequest::Episode { .. } => Operation::Catalog,
     }
 }
@@ -930,6 +931,18 @@ pub(super) async fn handle(
             result: routed!(track(&id)),
             id,
         },
+        ApiRequest::Tracks { ids } => {
+            let answers = match &selected {
+                Ok(client) => client.tracks(&ids).await,
+                Err(error) => ids.into_iter().map(|id| (id, Err(error.clone()))).collect(),
+            };
+            for (_, result) in &answers {
+                if let Err(ApiError::SignInExpired { api_source }) = result {
+                    expired.set(Some(*api_source));
+                }
+            }
+            ApiResponse::Tracks(answers)
+        }
         ApiRequest::Episode { id } => ApiResponse::Episode {
             result: routed!(episode(&id)),
             id,
