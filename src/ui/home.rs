@@ -390,6 +390,7 @@ fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, size: Vec2) {
     let art = if slim { SLIM_COVER } else { TILE_COVER };
     response
         .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &tile.name));
+    theme::focus_ring(ui, &response);
     let here = app.playing_context_uri().as_deref() == Some(uri.as_str());
     let playing = here && app.believed_playing();
     let cover = Rect::from_min_size(rect.min + Vec2::splat(padding), Vec2::splat(art));

@@ -326,8 +326,9 @@ fn top_result(
     let height = if compact { 128.0 } else { 240.0 };
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    theme::focus_ring(ui, &response);
     if ui.is_rect_visible(rect) {
-        let hovered = ui.rect_contains_pointer(rect);
+        let hovered = ui.rect_contains_pointer(rect) || response.has_focus();
         let fill = if hovered {
             palette.surface_hover
         } else {
