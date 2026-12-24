@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:49+0000\n"
+"POT-Creation-Date: 2026-12-24 01:51+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Japanese\n"
@@ -156,7 +156,7 @@ msgstr "一致する項目はありません。"
 msgid "Sort by recently played"
 msgstr "最近再生した順に並べ替え"
 
-#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:889 src/ui/widgets.rs:1636
+#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:891 src/ui/widgets.rs:1636
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
@@ -214,157 +214,198 @@ msgstr "{name}、フォルダ、展開"
 msgid "Home"
 msgstr "ホーム"
 
-#: src/ui/player_bar.rs:130
+#: src/ui/player_bar.rs:132
 msgid "Click to change the visualizer"
 msgstr "クリックでビジュアライザーを切り替え"
 
-#: src/ui/player_bar.rs:449 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
+#: src/ui/player_bar.rs:451 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
 msgid "Nothing playing"
 msgstr "再生していません"
 
-#: src/ui/player_bar.rs:455 src/app/playback.rs:312
+#: src/ui/player_bar.rs:457 src/app/playback.rs:312
 msgid "Pick a song, album, or playlist"
 msgstr "曲、アルバム、プレイリストを選んでください"
 
-#: src/ui/player_bar.rs:504
+#: src/ui/player_bar.rs:506
 msgid "Open Now Playing"
 msgstr "再生中の画面を開く"
 
-#: src/ui/player_bar.rs:643 src/ui/widgets.rs:916
+#: src/ui/player_bar.rs:645 src/ui/widgets.rs:916
 msgid "Add to playlist"
 msgstr "プレイリストに追加"
 
-#: src/ui/player_bar.rs:650 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
+#: src/ui/player_bar.rs:652 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
 #: src/ui/now_playing.rs:365
 msgid "Save to Liked Songs"
 msgstr "お気に入りの曲に保存"
 
-#: src/ui/player_bar.rs:720 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:722 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "完了"
 
-#: src/ui/player_bar.rs:828 src/ui/player_bar.rs:835 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:830 src/ui/player_bar.rs:837 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "シャッフル"
 
-#: src/ui/player_bar.rs:852
+#: src/ui/player_bar.rs:854
 msgid "Previous"
 msgstr "前へ"
 
-#: src/ui/player_bar.rs:867 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
+#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
 #: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "読み込み中…"
 
-#: src/ui/player_bar.rs:887 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:889 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "一時停止"
 
-#: src/ui/player_bar.rs:908
+#: src/ui/player_bar.rs:910
 msgid "Next"
 msgstr "次へ"
 
-#: src/ui/player_bar.rs:916
+#: src/ui/player_bar.rs:918
 msgid "Repeat"
 msgstr "リピート"
 
-#: src/ui/player_bar.rs:920
+#: src/ui/player_bar.rs:922
 msgid "Repeat one"
 msgstr "1曲リピート"
 
-#: src/ui/player_bar.rs:925
+#: src/ui/player_bar.rs:927
 msgid "Repeat off"
 msgstr "リピートをオフ"
 
-#: src/ui/player_bar.rs:987
+#: src/ui/player_bar.rs:989
 msgid "Playback position (%)"
 msgstr "再生位置 (%)"
 
-#: src/ui/player_bar.rs:1048 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "全画面表示を終了 (Esc)"
 
-#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1052 src/ui/lyrics.rs:234 src/ui/keys.rs:275
 #: src/ui/now_playing.rs:479
 msgid "Full screen lyrics"
 msgstr "歌詞を全画面表示"
 
-#: src/ui/player_bar.rs:1061
+#: src/ui/player_bar.rs:1063
 msgid "Volume (%)"
 msgstr "音量 (%)"
 
-#: src/ui/player_bar.rs:1091
+#: src/ui/player_bar.rs:1093
 msgid "Unmute"
 msgstr "ミュートを解除"
 
-#: src/ui/player_bar.rs:1093
+#: src/ui/player_bar.rs:1095
 msgid "Mute"
 msgstr "ミュート"
 
-#: src/ui/player_bar.rs:1109
+#: src/ui/player_bar.rs:1111
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "このデバイスの音量は Spotifast から変更できません"
 
-#: src/ui/player_bar.rs:1129 src/ui/devices.rs:416
+#: src/ui/player_bar.rs:1133 src/ui/devices.rs:416
 msgid "Connect to a device"
 msgstr "デバイスに接続"
 
-#: src/ui/player_bar.rs:1153 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1157 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "再生待ちリスト"
 
-#: src/ui/player_bar.rs:1180 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1184 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
 #: src/ui/now_playing.rs:483
 msgid "Lyrics"
 msgstr "歌詞"
 
-#: src/ui/player_bar.rs:1201 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1205 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "リスニングアクティビティ"
 
-#: src/ui/player_bar.rs:1254
+#: src/ui/player_bar.rs:1227
+msgid "Playback speed"
+msgstr "再生速度"
+
+#. Translators: {count} is a number of minutes.
+#: src/ui/player_bar.rs:1283
+#, rust-format
+msgid "The music stops in {count} minute"
+msgid_plural "The music stops in {count} minutes"
+msgstr[0] "{count}分後に音楽を停止します"
+
+#: src/ui/player_bar.rs:1290
+msgid "Stops at the end of this episode"
+msgstr "このエピソードの終わりで停止します"
+
+#: src/ui/player_bar.rs:1292
+msgid "Stops at the end of this song"
+msgstr "この曲の終わりで停止します"
+
+#: src/ui/player_bar.rs:1293
+msgid "Sleep timer"
+msgstr "スリープタイマー"
+
+#: src/ui/player_bar.rs:1304
+#, rust-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count}分"
+
+#: src/ui/player_bar.rs:1312
+msgid "End of this episode"
+msgstr "このエピソードの終わり"
+
+#: src/ui/player_bar.rs:1314
+msgid "End of this song"
+msgstr "この曲の終わり"
+
+#: src/ui/player_bar.rs:1326
+msgid "Turn off the timer"
+msgstr "タイマーをオフにする"
+
+#: src/ui/player_bar.rs:1391
 msgid "Format"
 msgstr "フォーマット"
 
-#: src/ui/player_bar.rs:1256
+#: src/ui/player_bar.rs:1393
 msgid "lossless"
 msgstr "ロスレス"
 
-#: src/ui/player_bar.rs:1262
+#: src/ui/player_bar.rs:1399
 msgid "Bit depth"
 msgstr "ビット深度"
 
-#: src/ui/player_bar.rs:1266
+#: src/ui/player_bar.rs:1403
 msgid "Sample rate"
 msgstr "サンプルレート"
 
-#: src/ui/player_bar.rs:1272
+#: src/ui/player_bar.rs:1409
 msgid "Bitrate"
 msgstr "ビットレート"
 
-#: src/ui/player_bar.rs:1279
+#: src/ui/player_bar.rs:1416
 msgid "Quality tier"
 msgstr "音質ランク"
 
-#: src/ui/player_bar.rs:1286
+#: src/ui/player_bar.rs:1423
 msgid "Decoded as"
 msgstr "デコード形式"
 
-#: src/ui/player_bar.rs:1291
+#: src/ui/player_bar.rs:1428
 msgid "Output"
 msgstr "出力"
 
-#: src/ui/player_bar.rs:1294 src/ui/settings/appearance.rs:127
+#: src/ui/player_bar.rs:1431 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "オフ"
 
-#: src/ui/player_bar.rs:1296
+#: src/ui/player_bar.rs:1433
 msgid "On"
 msgstr "オン"
 
-#: src/ui/player_bar.rs:1301
+#: src/ui/player_bar.rs:1438
 msgid "Normalization"
 msgstr "音量の均一化"
 
@@ -757,26 +798,26 @@ msgstr ""
 "Spotifyではアプリからプレイリストを並べ替えられないため、この順序はこのコン"
 "ピューターに保存されます"
 
-#: src/app/actions.rs:1359
+#: src/app/actions.rs:1360
 msgid "Restarting local playback"
 msgstr "ローカル再生を再起動しています"
 
-#: src/app/actions.rs:1395
+#: src/app/actions.rs:1396
 msgid "Local playback needs Spotify Premium"
 msgstr "ローカル再生にはSpotify Premiumが必要です"
 
-#: src/app/actions.rs:1447
+#: src/app/actions.rs:1448
 msgid "Play history cleared"
 msgstr "再生履歴を消去しました"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app/actions.rs:1466
+#: src/app/actions.rs:1467
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "アートワークを{size} MB削除しました"
 
 #. Translators: {error} is an error message.
-#: src/app/actions.rs:1472
+#: src/app/actions.rs:1473
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "アートワークを削除できませんでした：{error}"
@@ -1032,11 +1073,11 @@ msgstr "Spotifastは最新です"
 msgid "Couldn't check for updates: {error}"
 msgstr "アップデートを確認できませんでした：{error}"
 
-#: src/app/launch.rs:105
+#: src/app/launch.rs:112
 msgid "Restoring proxy settings"
 msgstr "プロキシ設定を復元中"
 
-#: src/app/launch.rs:696
+#: src/app/launch.rs:704
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "コンピュータの起動時のSpotifastの開き方を変更できませんでした。"
 
@@ -1707,11 +1748,11 @@ msgstr "ギャップレス再生"
 msgid "Play tracks without silence between them."
 msgstr "曲と曲の間に無音を入れずに再生します。"
 
-#: src/ui/settings/playback.rs:105
+#: src/ui/settings/playback.rs:106
 msgid "Output buffer"
 msgstr "出力バッファ"
 
-#: src/ui/settings/playback.rs:108
+#: src/ui/settings/playback.rs:109
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
@@ -1719,27 +1760,42 @@ msgstr ""
 "バッファを増やすと、負荷の高いコンピューターでのノイズを防げます。減らすと、"
 "操作への反応が速くなります。"
 
-#: src/ui/settings/playback.rs:130
+#: src/ui/settings/playback.rs:128
+msgctxt "crossfade"
+msgid "Off"
+msgstr "オフ"
+
+#: src/ui/settings/playback.rs:131
+msgid "Crossfade"
+msgstr "クロスフェード"
+
+#: src/ui/settings/playback.rs:134
+msgid ""
+"Fade each song into the next. Songs that follow each other on an album still "
+"play without a fade."
+msgstr "曲から次の曲へなめらかに切り替えます。アルバムで続く曲は、これまでどおりフェードなしで再生されます。"
+
+#: src/ui/settings/playback.rs:158
 msgid "Reconnect"
 msgstr "再接続"
 
-#: src/ui/settings/playback.rs:140
+#: src/ui/settings/playback.rs:168
 msgid "Choose folder"
 msgstr "フォルダーを選択"
 
-#: src/ui/settings/playback.rs:141 src/ui/dialogs.rs:100
+#: src/ui/settings/playback.rs:169 src/ui/dialogs.rs:100
 msgid "Remove"
 msgstr "削除"
 
-#: src/ui/settings/playback.rs:142
+#: src/ui/settings/playback.rs:170
 msgid "Open folder"
 msgstr "フォルダを開く"
 
-#: src/ui/settings/playback.rs:154
+#: src/ui/settings/playback.rs:182
 msgid "Folder on this computer"
 msgstr "このコンピューターのフォルダー"
 
-#: src/ui/settings/playback.rs:186
+#: src/ui/settings/playback.rs:214
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
@@ -1747,14 +1803,14 @@ msgstr ""
 "します。"
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings/playback.rs:195
+#: src/ui/settings/playback.rs:223
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
 msgstr[0] "{folder} に {count} 曲"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings/playback.rs:202
+#: src/ui/settings/playback.rs:230
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "{folder} で曲を探しています…"
