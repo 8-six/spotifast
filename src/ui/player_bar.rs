@@ -1124,7 +1124,9 @@ fn extras(
     if devices.clicked() {
         app.actions.push(Action::ToggleDevicesPopup);
     }
-    let queue_open = app.show_queue_panel || matches!(app.page(), Page::Queue);
+    let beside = super::right_panel_fits(ui.ctx());
+    let queue_open = (app.show_queue_panel && (beside || app.lyrics_fullscreen.is_some()))
+        || matches!(app.page(), Page::Queue);
     let queue_button = theme::icon_button(
         ui,
         Icon::ListVideo,
@@ -1138,7 +1140,8 @@ fn extras(
         &gettext(app.locale, "Queue"),
     );
     if queue_button.clicked() {
-        app.actions.push(Action::ToggleQueuePanel);
+        let action = super::queue_action(app, ui.ctx());
+        app.actions.push(action);
     }
     // A dragged song dropped on the queue button queues it, same as the
     // "Add to queue" menu item.
@@ -1155,7 +1158,7 @@ fn extras(
         ui,
         Icon::Mic,
         18.0,
-        if app.show_lyrics_panel {
+        if app.show_lyrics_panel && beside {
             palette.accent
         } else {
             palette.secondary
@@ -1165,7 +1168,8 @@ fn extras(
     )
     .clicked()
     {
-        app.actions.push(Action::ToggleLyricsPanel);
+        let action = super::lyrics_action(app, ui.ctx());
+        app.actions.push(action);
     }
     // The Listening activity button is the first to go in a narrow window,
     // so it never crowds the transport.

@@ -18251,42 +18251,39 @@ mod tests {
 
         let mut commands = Vec::new();
         for _ in 0..3 {
-            commands.extend(draw(&ctx, &mut app, 1000.0));
+            commands.extend(draw(&ctx, &mut app, 1100.0));
         }
         let least = crate::ui::topbar::least_width(&ctx);
         let sidebar = panel(&ctx, "sidebar");
         let queue = panel(&ctx, "queue-panel");
         assert!(
-            sidebar + queue + least <= 1000.5,
+            sidebar + queue + least <= 1100.5,
             "the page keeps {} of the {least} points its bar needs",
-            1000.0 - sidebar - queue
+            1100.0 - sidebar - queue
         );
         assert!(sidebar >= 210.0 && queue >= crate::theme::SIDE_PANEL_MIN_WIDTH);
         assert_eq!(app.settings.sidebar_width, 400.0);
         assert_eq!(app.settings.queue_width, 500.0);
-        let min = (210.0 + crate::theme::SIDE_PANEL_MIN_WIDTH + least).round();
+        let min = (210.0 + least).round().max(crate::window::MAIN_MIN_SIZE[0]);
         assert!(
-            commands.iter().any(|command| matches!(
+            commands.iter().all(|command| !matches!(
                 command,
-                egui::ViewportCommand::MinInnerSize(size) if size.x == min
+                egui::ViewportCommand::MinInnerSize(size) if size.x > min
             )),
-            "the window's minimum makes room for the Queue: {commands:?}"
+            "the Queue never raises the window's minimum: {commands:?}"
         );
+
+        // Too narrow for it, the Queue closes without forgetting it was open.
+        draw(&ctx, &mut app, 900.0);
+        assert!(!crate::ui::right_panel_fits(&ctx));
+        assert!(app.show_queue_panel);
 
         for _ in 0..2 {
             draw(&ctx, &mut app, 1800.0);
         }
+        assert!(crate::ui::right_panel_fits(&ctx));
         assert_eq!(panel(&ctx, "sidebar"), 400.0);
         assert_eq!(panel(&ctx, "queue-panel"), 500.0);
-
-        // Closing the Queue gives the window its usual minimum back.
-        app.show_queue_panel = false;
-        let commands = draw(&ctx, &mut app, 1800.0);
-        assert!(commands.iter().any(|command| matches!(
-            command,
-            egui::ViewportCommand::MinInnerSize(size)
-                if size.x == crate::window::MAIN_MIN_SIZE[0]
-        )));
     }
 
     /// Full-screen lyrics show no sidebar or side panel, so the window stops
@@ -18326,23 +18323,27 @@ mod tests {
         app.settings.sidebar_visible = true;
         app.show_lyrics_panel = true;
 
-        let panels = draw(&ctx, &mut app, false).expect("the panels raise the minimum");
-        assert!(panels > crate::window::MAIN_MIN_SIZE[0], "{panels}");
+        let base = crate::window::MAIN_MIN_SIZE[0];
+        let library = draw(&ctx, &mut app, false).expect("the minimum is set on the first frame");
 
         app.actions.push(Action::SetLyricsFullscreen(true));
         draw(&ctx, &mut app, false);
         assert!(app.lyrics_fullscreen.is_some());
-        assert_eq!(
-            draw(&ctx, &mut app, true),
-            Some(crate::window::MAIN_MIN_SIZE[0]),
-            "full screen asks for no room for panels it does not show"
+        let full = draw(&ctx, &mut app, true);
+        assert!(
+            full.is_none_or(|width| width == base),
+            "full screen asks for no room for a library it does not show: {full:?}"
         );
         assert_eq!(draw(&ctx, &mut app, true), None, "sent once");
 
         app.actions.push(Action::SetLyricsFullscreen(false));
         draw(&ctx, &mut app, true);
         assert!(app.lyrics_fullscreen.is_none());
-        assert_eq!(draw(&ctx, &mut app, false), Some(panels));
+        let restored = draw(&ctx, &mut app, false);
+        assert!(
+            restored.is_none_or(|width| width == library),
+            "{restored:?}"
+        );
         app.backend.shutdown();
     }
 

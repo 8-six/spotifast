@@ -36,6 +36,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
     let editing_text = ctx.text_edit_focused();
     let songs_picked = app.picked_rows(app.page()).is_some();
     let mut actions = Vec::new();
+    // In a narrow window these open the queue page and full-screen lyrics.
+    let queue = super::queue_action(app, ctx);
+    let lyrics = super::lyrics_action(app, ctx);
     ctx.input_mut(|input| {
         // With songs picked, Shift+Q is the song list's: it queues them.
         let queue_key_is_the_lists = songs_picked
@@ -63,13 +66,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
         );
         // Cmd+Shift+Q is Log Out, taken by the window server.
         if cfg!(target_os = "macos") {
-            key(Modifiers::COMMAND, Key::U, Action::ToggleQueuePanel);
+            key(Modifiers::COMMAND, Key::U, queue.clone());
         } else {
-            key(
-                Modifiers::COMMAND | Modifiers::SHIFT,
-                Key::Q,
-                Action::ToggleQueuePanel,
-            );
+            key(Modifiers::COMMAND | Modifiers::SHIFT, Key::Q, queue.clone());
         }
         key(Modifiers::COMMAND, Key::F, Action::FocusSearch);
         key(Modifiers::COMMAND, Key::B, Action::ToggleSidebar);
@@ -127,9 +126,9 @@ pub fn handle(app: &mut App, ctx: &egui::Context) {
             key(Modifiers::NONE, Key::S, Action::ToggleShuffle);
             key(Modifiers::NONE, Key::R, Action::CycleRepeat);
             if !queue_key_is_the_lists {
-                key(Modifiers::NONE, Key::Q, Action::ToggleQueuePanel);
+                key(Modifiers::NONE, Key::Q, queue.clone());
             }
-            key(Modifiers::NONE, Key::L, Action::ToggleLyricsPanel);
+            key(Modifiers::NONE, Key::L, lyrics.clone());
             key(Modifiers::NONE, Key::Slash, Action::FocusSearch);
             key(
                 Modifiers::NONE,

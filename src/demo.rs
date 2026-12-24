@@ -13335,7 +13335,7 @@ mod tests {
             for panel in ["queue", "lyrics"] {
                 app.show_queue_panel = panel == "queue";
                 app.show_lyrics_panel = panel == "lyrics";
-                for width in [760.0, 1080.0, 1600.0] {
+                for width in [1080.0, 1600.0] {
                     for _ in 0..3 {
                         let mut output = ctx.run_ui(
                             egui::RawInput {

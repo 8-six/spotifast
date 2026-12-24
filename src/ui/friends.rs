@@ -20,7 +20,6 @@ const CLOSE_GLYPH_INSET: i8 = 6;
 
 pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let locale = app.locale;
     let fit = super::yielding_panel(
         ui,
         "friends-panel",
@@ -35,40 +34,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
         .size_range(fit.range.clone())
         .show_separator_line(false)
         .frame(theme::panel_frame(&palette, gaps).inner_margin(Margin::symmetric(12, 12)));
-    let response = panel.show(ui, |ui| {
-        let mut close = false;
-        egui::Sides::new().shrink_left().show(
-            ui,
-            |ui| {
-                ui.add_space(4.0);
-                theme::text(
-                    ui,
-                    gettext(locale, "Listening activity"),
-                    theme::bold(16.0),
-                    palette.text,
-                );
-            },
-            |ui| {
-                close = theme::icon_button(
-                    ui,
-                    Icon::X,
-                    18.0,
-                    palette.secondary,
-                    palette.text,
-                    &gettext(locale, "Close"),
-                )
-                .clicked();
-            },
-        );
-        if close {
-            app.actions.push(Action::ToggleFriendsPanel);
-        }
-        ui.add_space(12.0);
-        egui::ScrollArea::vertical()
-            .id_salt("friends-panel-scroll")
-            .auto_shrink([false, false])
-            .show(ui, |ui| contents(app, ui));
-    });
+    let response = panel.show(ui, |ui| body(app, ui));
     // The Listening activity panel shares the Queue panel's width, so switching
     // between the two never moves the page.
     theme::round_panel(ui, response.response.rect, gaps, &palette);
@@ -78,6 +44,83 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     {
         app.settings.queue_width = width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+fn body(app: &mut App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let mut close = false;
+    egui::Sides::new().shrink_left().show(
+        ui,
+        |ui| {
+            ui.add_space(4.0);
+            theme::text(
+                ui,
+                gettext(locale, "Listening activity"),
+                theme::bold(16.0),
+                palette.text,
+            );
+        },
+        |ui| {
+            close = theme::icon_button(
+                ui,
+                Icon::X,
+                18.0,
+                palette.secondary,
+                palette.text,
+                &gettext(locale, "Close"),
+            )
+            .clicked();
+        },
+    );
+    if close {
+        app.actions.push(Action::ToggleFriendsPanel);
+    }
+    ui.add_space(12.0);
+    egui::ScrollArea::vertical()
+        .id_salt("friends-panel-scroll")
+        .auto_shrink([false, false])
+        .show(ui, |ui| contents(app, ui));
+}
+
+/// In a window too narrow for the panel, the same at its narrowest over the
+/// right edge of `page`, until Esc or a press outside it.
+pub fn overlay(app: &mut App, ctx: &egui::Context, page: egui::Rect) {
+    let palette = app.palette;
+    let rect = egui::Rect::from_min_max(
+        egui::pos2(page.right() - theme::SIDE_PANEL_MIN_WIDTH, page.top()),
+        page.max,
+    );
+    let area = egui::Area::new(egui::Id::unique("friends-overlay"))
+        .order(egui::Order::Foreground)
+        .fixed_pos(rect.min)
+        .show(ctx, |ui| {
+            let outer = ui
+                .allocate_exact_size(rect.size(), Sense::click())
+                .0
+                .shrink2(egui::vec2(4.0, 4.0));
+            ui.painter().rect(
+                outer,
+                egui::CornerRadius::same(theme::RADIUS),
+                palette.panel.to_opaque(),
+                egui::Stroke::new(1.0, palette.outline),
+                egui::StrokeKind::Inside,
+            );
+            let mut inner = ui.new_child(egui::UiBuilder::new().max_rect(outer.shrink(12.0)));
+            inner.set_clip_rect(outer);
+            body(app, &mut inner);
+        });
+    let outside = ctx.input(|input| {
+        input.pointer.any_pressed()
+            && input
+                .pointer
+                .interact_pos()
+                .is_some_and(|at| !area.response.rect.contains(at) && page.contains(at))
+    });
+    if outside || ctx.input_mut(|input| input.consume_key(egui::Modifiers::NONE, egui::Key::Escape))
+    {
+        app.actions.push(Action::ToggleFriendsPanel);
     }
 }
 

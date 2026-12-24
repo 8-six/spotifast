@@ -69,6 +69,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         fastframe_titlebar::resize(ui);
         return;
     }
+    measure_right_panel(app, ctx, ui.max_rect().width());
     // The frame draws with the playing cover's colours under the dynamic
     // theme; the app's own palette comes back once it is drawn.
     let own_palette = app.palette;
@@ -106,16 +107,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
-        if app.show_queue_panel {
+        let beside = right_panel_fits(ctx);
+        if beside && app.show_queue_panel {
             queue::side_panel(app, ui);
         }
-        if app.show_lyrics_panel {
+        if beside && app.show_lyrics_panel {
             lyrics::side_panel(app, ui);
         }
-        if app.show_friends_panel {
+        if beside && app.show_friends_panel {
             friends::side_panel(app, ui);
         }
+        let room = ui.available_rect_before_wrap();
         central(app, ui);
+        if !beside && app.show_friends_panel {
+            friends::overlay(app, ctx, room);
+        }
     }
     keep_room_for_panels(app, ctx);
     devices::popup(app, ctx);
@@ -128,36 +134,90 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     app.palette = own_palette;
 }
 
-/// Prefer room for the panels and page without demanding a window wider
-/// than its monitor. Keep the base minimum on very small screens.
-fn main_min_width(page: f32, sidebar: bool, right_panel: bool, monitor: Option<f32>) -> f32 {
+/// Prefer room for the library and page without demanding a window wider
+/// than its monitor. Keep the base minimum on very small screens. The right
+/// panel is never counted: it closes when the window has no room for it.
+fn main_min_width(page: f32, sidebar: bool, monitor: Option<f32>) -> f32 {
     let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
-    let right = if right_panel {
-        theme::SIDE_PANEL_MIN_WIDTH
-    } else {
-        0.0
-    };
-    let desired = sidebar + right + page;
+    let desired = sidebar + page;
     // Keep room for the native window frame on a portrait display, even
-    // when open panels would prefer more width than the screen can hold.
+    // when the library would prefer more width than the screen can hold.
     let available = monitor
         .filter(|width| width.is_finite() && *width > 0.0)
         .map_or(f32::INFINITY, |width| (width - 16.0).floor());
     desired.min(available).max(crate::window::MAIN_MIN_SIZE[0])
 }
 
+/// The page's least width beside an open right panel.
+const PAGE_MIN_BESIDE_PANEL: f32 = 480.0;
+/// The window's edges and the gaps between three columns.
+const PANEL_GAP_ROOM: f32 = 32.0;
+/// How much wider than it closed at the window must be before a panel closed
+/// for room opens again, so a resize at the edge does not flicker it.
+const REOPEN_MARGIN: f32 = 46.0;
+
+/// Whether a window `width` wide holds the right panel at its narrowest
+/// beside the library and a page of `page` points. `open` is whether it held
+/// it last time.
+fn holds_right_panel(width: f32, page: f32, sidebar: bool, open: bool) -> bool {
+    let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
+    let needed =
+        page.max(PAGE_MIN_BESIDE_PANEL) + theme::SIDE_PANEL_MIN_WIDTH + sidebar + PANEL_GAP_ROOM;
+    width >= needed + if open { 0.0 } else { REOPEN_MARGIN }
+}
+
+fn right_panel_id() -> Id {
+    Id::unique("right-panel-fits")
+}
+
+fn measure_right_panel(app: &App, ctx: &Context, width: f32) {
+    let open = right_panel_fits(ctx);
+    let fits = holds_right_panel(
+        width,
+        topbar::least_width(ctx),
+        app.settings.sidebar_visible,
+        open,
+    );
+    ctx.data_mut(|data| data.insert_temp(right_panel_id(), fits));
+}
+
+/// Whether the window has room for the right panel. While it has none the
+/// queue opens as a page, lyrics open full screen and friends open over the
+/// page, without changing which panel the person left open.
+pub(crate) fn right_panel_fits(ctx: &Context) -> bool {
+    ctx.data(|data| data.get_temp(right_panel_id()))
+        .unwrap_or(true)
+}
+
+/// What the queue button and its keys do at this width.
+pub(crate) fn queue_action(app: &App, ctx: &Context) -> Action {
+    if app.lyrics_fullscreen.is_some() || right_panel_fits(ctx) {
+        Action::ToggleQueuePanel
+    } else if matches!(app.page(), Page::Queue) {
+        Action::Back
+    } else {
+        Action::Open(Page::Queue)
+    }
+}
+
+/// What the lyrics button and its key do at this width.
+pub(crate) fn lyrics_action(app: &App, ctx: &Context) -> Action {
+    if right_panel_fits(ctx) {
+        Action::ToggleLyricsPanel
+    } else {
+        Action::SetLyricsFullscreen(app.lyrics_fullscreen.is_none())
+    }
+}
+
 /// The sidebar's narrowest width.
 pub(crate) const SIDEBAR_MIN_WIDTH: f32 = 210.0;
 
-/// Raise the window's minimum width while the Queue or Lyrics panel is open,
-/// so even at its narrowest the page beside the panels keeps the room its
-/// top bar needs (#624), and lower it again once they close. Window managers
-/// that tile ignore the minimum; the panels still give way there.
-/// The monitor's width caps this request so portrait displays can hold it.
+/// Raise the window's minimum width to keep the library and a page wide
+/// enough for its top bar (#624). The monitor's width caps this request so
+/// portrait displays can hold it. Window managers that tile ignore it.
 ///
-/// Full-screen lyrics draw no sidebar or side panel (an open queue becomes a
-/// column inside them), so they ask for no room for them. A screen narrower
-/// than the panels' minimum, such as a portrait monitor, then holds the
+/// Full-screen lyrics draw no sidebar, so they ask for no room for it, and a
+/// screen narrower than the minimum, such as a portrait monitor, holds the
 /// full-screen window without a minimum wider than itself (#783).
 fn keep_room_for_panels(app: &App, ctx: &Context) {
     if crate::window::fixed_size() {
@@ -169,7 +229,6 @@ fn keep_room_for_panels(app: &App, ctx: &Context) {
     let width = main_min_width(
         topbar::least_width(ctx),
         panels && app.settings.sidebar_visible,
-        panels && (app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel),
         ctx.input(|input| input.viewport().monitor_size.map(|size| size.x)),
     )
     .round();
@@ -891,19 +950,31 @@ mod tests {
 
     #[test]
     fn panel_minimum_fits_a_portrait_monitor() {
-        let desired = main_min_width(600.0, true, true, None);
+        let desired = main_min_width(900.0, true, None);
         assert!(desired > 1080.0);
         for monitor in [1080.0, 864.0] {
-            let width = main_min_width(600.0, true, true, Some(monitor));
+            let width = main_min_width(900.0, true, Some(monitor));
             assert_eq!(width, desired.min(monitor - 16.0));
             assert!(width < monitor);
         }
-        assert_eq!(main_min_width(600.0, true, true, Some(2560.0)), desired);
+        assert_eq!(main_min_width(900.0, true, Some(2560.0)), desired);
         for monitor in [0.0, f32::NAN, f32::INFINITY] {
-            assert_eq!(main_min_width(600.0, true, true, Some(monitor)), desired);
+            assert_eq!(main_min_width(900.0, true, Some(monitor)), desired);
         }
-        assert_eq!(main_min_width(0.0, false, false, None), 760.0);
-        assert_eq!(main_min_width(600.0, true, true, Some(720.0)), 760.0);
+        assert_eq!(main_min_width(0.0, false, None), 760.0);
+        assert_eq!(main_min_width(600.0, true, Some(720.0)), 760.0);
+    }
+
+    /// The right panel closes before the page or the library get too narrow,
+    /// and reopens only with some room to spare.
+    #[test]
+    fn the_right_panel_gives_way_to_the_page() {
+        assert!(holds_right_panel(1002.0, 420.0, true, true));
+        assert!(!holds_right_panel(1001.0, 420.0, true, true));
+        assert!(!holds_right_panel(1047.0, 420.0, true, false));
+        assert!(holds_right_panel(1048.0, 420.0, true, false));
+        assert!(holds_right_panel(800.0, 420.0, false, true), "no library");
+        assert!(!holds_right_panel(1002.0, 600.0, true, true), "wider page");
     }
 
     /// A page fades from its cover's colour while art tints the interface,

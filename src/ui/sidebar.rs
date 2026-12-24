@@ -534,7 +534,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let expanded_art = has_expanded_art(app);
     let floating_art = app.settings.sidebar_grid && expanded_art;
     let top = 12;
-    let beside = if app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel {
+    let open = app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel;
+    let beside = if open && super::right_panel_fits(ui.ctx()) {
         theme::SIDE_PANEL_MIN_WIDTH
     } else {
         0.0
