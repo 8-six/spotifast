@@ -274,7 +274,8 @@ pub struct ActionStyle;
 impl ButtonStyle for ActionStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let theme = button.tokens();
-        let radius = f32::from(CONTROL_RADIUS);
+        // Pills, like the filters.
+        let radius = button.rect.height() / 2.0;
         if button.paint_colors(ui, theme, radius) {
             return;
         }
