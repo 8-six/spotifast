@@ -343,7 +343,7 @@ pub fn episode_row(
         palette.secondary,
         text_rect.width(),
         2,
-        None,
+        Some(crate::bidi::ELLIPSIS),
     );
     let description_rect = Rect::from_min_size(
         pos2(text_left, text_rect.top() + 26.0),
