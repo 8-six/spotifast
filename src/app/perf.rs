@@ -13,6 +13,8 @@ use crate::app::testing::*;
 
 const ROWS: usize = 10_000;
 const PLAYLISTS: usize = 2_000;
+const ALBUMS: usize = 1_000;
+const ARTISTS: usize = 500;
 
 fn report(label: &str, mut times: Vec<Duration>) {
     times.sort();
@@ -60,6 +62,22 @@ fn large_app() -> App {
         playlist.uri = format!("spotify:playlist:perf{n}");
         playlist.name = format!("{} {n}", playlist.name);
         playlists.push(playlist);
+    }
+    let template = app.library.albums.items.clone();
+    for n in template.len()..ALBUMS {
+        let mut saved = template[n % template.len()].clone();
+        saved.album.id = format!("perf{n}");
+        saved.album.uri = format!("spotify:album:perf{n}");
+        saved.album.name = format!("{} {n}", saved.album.name);
+        app.library.albums.items.push(saved);
+    }
+    let template = app.library.artists.items.clone();
+    for n in template.len()..ARTISTS {
+        let mut artist = template[n % template.len()].clone();
+        artist.id = format!("perf{n}");
+        artist.uri = format!("spotify:artist:perf{n}");
+        artist.name = format!("{} {n}", artist.name);
+        app.library.artists.items.push(artist);
     }
     let page = app
         .playlist_pages
@@ -128,6 +146,9 @@ fn frames(app: &mut App, label: &str, page: Page, scroll: f32) {
 fn frame_cost_with_a_large_library() {
     let mut app = large_app();
     frames(&mut app, "home", Page::Home, 0.0);
+    app.settings.sidebar_visible = false;
+    frames(&mut app, "home without the sidebar", Page::Home, 0.0);
+    app.settings.sidebar_visible = true;
     frames(
         &mut app,
         "playlist still",
