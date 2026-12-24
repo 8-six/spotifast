@@ -1,0 +1,182 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Spotifast <patches@invalid>
+Date: Thu, 24 Dec 2026 01:18:34 +0000
+Subject: playback: prefer a file the application already keeps
+
+The player picks the file by the configured bitrate alone, so audio an
+application keeps at another quality is never read and the song streams
+again. PlayerConfig::preferred_files names a folder in the audio cache's
+layout; a track plays the first acceptable format already there.
+---
+ playback/src/config.rs |  7 +++
+ playback/src/player.rs | 98 +++++++++++++++++++++++++++++++++++-------
+ src/main.rs            |  1 +
+ 3 files changed, 90 insertions(+), 16 deletions(-)
+
+diff --git a/playback/src/config.rs b/playback/src/config.rs
+index d4785308bbf1c1b3dc29af70db62dffc1e114238..664803c90c68355161730a4d34e415b1484d18d3 100644
+--- a/playback/src/config.rs
++++ b/playback/src/config.rs
+@@ -129,6 +129,12 @@ pub struct PlayerConfig {
+ 
+     pub local_file_directories: Vec<PathBuf>,
+ 
++    /// A folder of audio files an application keeps, in the audio cache's
++    /// layout: a folder named by the first two hex characters of the file id,
++    /// holding a file named by the rest. A track plays the first acceptable
++    /// format already there, ahead of the format the bitrate would pick.
++    pub preferred_files: Option<PathBuf>,
++
+     // pass function pointers so they can be lazily instantiated *after* spawning a thread
+     // (thereby circumventing Send bounds that they might not satisfy)
+     pub ditherer: Option<DithererBuilder>,
+@@ -155,6 +161,7 @@ impl Default for PlayerConfig {
+             ditherer: Some(mk_ditherer::<TriangularDitherer>),
+             position_update_interval: None,
+             local_file_directories: Vec::new(),
++            preferred_files: None,
+         }
+     }
+ }
+diff --git a/playback/src/player.rs b/playback/src/player.rs
+index d9eb582a5a552ac150e4c4d0c4e504c323380850..4f1e6e430cffa1d6eac94599adff357c843b0b77 100644
+--- a/playback/src/player.rs
++++ b/playback/src/player.rs
+@@ -5,6 +5,7 @@ use std::{
+     future::Future,
+     io::{self, Read, Seek, SeekFrom},
+     mem,
++    path::Path,
+     pin::{Pin, pin},
+     process::exit,
+     sync::Mutex,
+@@ -1107,6 +1108,28 @@ async fn unless_abandoned<T, F: Future>(
+     }
+ }
+ 
++/// The first of `formats` the track has a file for, or the first of those
++/// files that is already stored.
++fn pick_file(
++    formats: &[AudioFileFormat],
++    file_of: impl Fn(&AudioFileFormat) -> Option<FileId>,
++    is_stored: impl Fn(FileId) -> bool,
++) -> Option<(AudioFileFormat, FileId)> {
++    let offered = || {
++        formats
++            .iter()
++            .filter_map(|format| Some((*format, file_of(format)?)))
++    };
++    offered()
++        .find(|&(_, file_id)| is_stored(file_id))
++        .or_else(|| offered().next())
++}
++
++fn is_stored_in(folder: &Path, file_id: FileId) -> bool {
++    let name = file_id.to_base16();
++    folder.join(&name[..2]).join(&name[2..]).is_file()
++}
++
+ struct PlayerTrackLoader {
+     session: Session,
+     config: PlayerConfig,
+@@ -1258,22 +1281,21 @@ impl PlayerTrackLoader {
+             ],
+         };
+ 
+-        let (format, file_id) =
+-            match formats
+-                .iter()
+-                .find_map(|format| match audio_item.files.get(format) {
+-                    Some(&file_id) => Some((*format, file_id)),
+-                    _ => None,
+-                }) {
+-                Some(t) => t,
+-                None => {
+-                    warn!(
+-                        "<{}> is not available in any supported format",
+-                        audio_item.name
+-                    );
+-                    return Err(LoadError::Unavailable);
+-                }
+-            };
++        let preferred = self.config.preferred_files.as_deref();
++        let (format, file_id) = match pick_file(
++            &formats,
++            |format| audio_item.files.get(format).copied(),
++            |file_id| preferred.is_some_and(|folder| is_stored_in(folder, file_id)),
++        ) {
++            Some(t) => t,
++            None => {
++                warn!(
++                    "<{}> is not available in any supported format",
++                    audio_item.name
++                );
++                return Err(LoadError::Unavailable);
++            }
++        };
+ 
+         let bytes_per_second = self
+             .stream_data_rate(format)
+@@ -3133,6 +3155,50 @@ mod tests {
+     }
+ }
+ 
++#[cfg(test)]
++mod preferred_file_tests {
++    use super::{AudioFileFormat, FileId, is_stored_in, pick_file};
++
++    const FORMATS: [AudioFileFormat; 2] = [
++        AudioFileFormat::OGG_VORBIS_320,
++        AudioFileFormat::OGG_VORBIS_96,
++    ];
++
++    fn file_of(format: &AudioFileFormat) -> Option<FileId> {
++        match format {
++            AudioFileFormat::OGG_VORBIS_320 => Some(FileId::from_raw(&[1; 20])),
++            AudioFileFormat::OGG_VORBIS_96 => Some(FileId::from_raw(&[2; 20])),
++            _ => None,
++        }
++    }
++
++    #[test]
++    fn a_stored_format_wins_and_otherwise_the_bitrate_decides() {
++        let high = FileId::from_raw(&[1; 20]);
++        let low = FileId::from_raw(&[2; 20]);
++        let pick = |stored: Option<FileId>| {
++            pick_file(&FORMATS, file_of, |id| Some(id) == stored).map(|(_, id)| id)
++        };
++        assert_eq!(pick(None), Some(high));
++        assert_eq!(pick(Some(low)), Some(low));
++        assert_eq!(pick(Some(FileId::from_raw(&[9; 20]))), Some(high));
++        assert_eq!(pick_file(&FORMATS, |_| None, |_| true), None);
++    }
++
++    #[test]
++    fn stored_files_are_found_in_the_cache_layout() {
++        let folder =
++            std::env::temp_dir().join(format!("librespot-preferred-{}", std::process::id()));
++        let file_id = FileId::from_raw(&[0xab; 20]);
++        assert!(!is_stored_in(&folder, file_id));
++        let name = file_id.to_base16();
++        std::fs::create_dir_all(folder.join(&name[..2])).unwrap();
++        std::fs::write(folder.join(&name[..2]).join(&name[2..]), [0]).unwrap();
++        assert!(is_stored_in(&folder, file_id));
++        std::fs::remove_dir_all(folder).unwrap();
++    }
++}
++
+ #[cfg(test)]
+ mod prefetch_tests {
+     use super::{PREFETCH_KEY_TRACKS, PREFETCH_MAX_TRACKS, tracks_to_prefetch};
+diff --git a/src/main.rs b/src/main.rs
+index 7091aa5839403f1478289bcc2a2f9ec602c95ee5..a657eb132453af9ae28f0a0b3ccb1f7ad6e48765 100644
+--- a/src/main.rs
++++ b/src/main.rs
+@@ -1863,6 +1863,7 @@ async fn get_setup() -> Setup {
+             ditherer,
+             position_update_interval: None,
+             local_file_directories,
++            preferred_files: None,
+         }
+     };
+ 
