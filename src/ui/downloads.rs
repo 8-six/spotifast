@@ -504,7 +504,7 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
                     // Translators: {count} is a number of downloads.
                     gettext(
                         locale,
-                        "{count} downloads were made at another quality than the download quality.",
+                        "Downloads made at another quality than the download quality: {count}",
                     )
                     .replace("{count}", &outdated.to_string()),
                 )

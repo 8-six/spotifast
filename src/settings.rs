@@ -383,6 +383,8 @@ pub struct Settings {
     pub library_sort: std::collections::BTreeMap<LibraryShelf, LibrarySort>,
     /// Show only playlists owned by the signed-in account in the playlist shelf.
     pub library_by_you: bool,
+    /// The library shows only what is downloaded.
+    pub library_downloaded: bool,
     /// Interface zoom, egui's zoom factor; Ctrl+plus/minus changes it.
     pub zoom: f32,
     /// Windows and Linux: draw Spotifast's own title bar and window buttons
@@ -504,6 +506,7 @@ impl Default for Settings {
             sidebar_order: Vec::new(),
             library_sort: std::collections::BTreeMap::new(),
             library_by_you: false,
+            library_downloaded: false,
             zoom: 1.0,
             custom_titlebar: false,
             eq_on: false,
