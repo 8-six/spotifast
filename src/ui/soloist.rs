@@ -3,7 +3,7 @@
 //! Setup is one card, one job at a time. After setup the app never comes back
 //! here by itself: `banner` reports on the player over the working app, and
 //! `settings` holds what stays true of it.
-use super::settings::{RowText, filtered_note, filtered_row};
+use super::settings::{Row, Section};
 use crate::{
     app::App,
     i18n::gettext,
@@ -818,69 +818,134 @@ pub fn banner(app: &mut App, ui: &mut egui::Ui) {
     super::banner(app, ui, &title, &text, busy, buttons, None);
 }
 
-const OFFER: usize = 0;
-const STATUS: usize = 1;
-const VERSION: usize = 2;
-const QUALITY: usize = 3;
-const NORMALIZE: usize = 4;
-const ACCESS: usize = 5;
-const TURN_OFF: usize = 6;
-const ROWS: usize = 7;
-
-/// What the Settings section's rows say, for drawing and for searching.
-pub(super) fn rows(app: &App) -> [RowText<'static>; ROWS] {
+/// The Settings group: setup itself stays in setup. What shapes the sound sits
+/// with the other sound settings, in [`sound_rows`].
+pub(super) fn section(app: &App) -> Section {
     let locale = app.locale;
     let enabled = app.settings.soloist_enabled;
     let supported = crate::soloist::install::supported();
-    [
-        RowText::new(
-            gettext(locale, "Listen with Spotify Soloist"),
-            if supported {
+    let settled =
+        matches!(app.soloist_status, Status::Ready { .. }) && app.soloist_device_id.is_some();
+    let status = gettext(locale, "Status");
+    Section::new(
+        gettext(locale, "Spotify Soloist"),
+        vec![
+            Row::new(
+                gettext(locale, "Listen with Spotify Soloist"),
+                if supported {
+                    gettext(
+                        locale,
+                        "Spotify's own player, running on this computer. Requires Premium.",
+                    )
+                } else {
+                    Failure::Unsupported.message(locale)
+                },
+                move |app, ui| {
+                    let palette = app.palette;
+                    let set_up = gettext(app.locale, "Set up Soloist");
+                    if supported && theme::pill_button(ui, &palette, &set_up, true).clicked() {
+                        app.actions.push(Action::EnableSoloist);
+                    }
+                    false
+                },
+            )
+            .when(!enabled),
+            Row::note(status.clone(), status_text(app)).when(enabled && settled),
+            Row::new(status, status_text(app), |app, ui| {
+                status_control(app, ui);
+                false
+            })
+            .when(enabled && !settled),
+            Row::note(gettext(locale, "Version"), version_text(app)).when(
+                enabled
+                    && matches!(
+                        app.soloist_status,
+                        Status::Ready { .. } | Status::Pairing { .. }
+                    ),
+            ),
+            Row::new(
+                gettext(locale, "Spotify access"),
                 gettext(
                     locale,
-                    "Spotify's own player, running on this computer. Requires Premium.",
-                )
-            } else {
-                Failure::Unsupported.message(locale)
-            },
-        )
-        .when(!enabled),
-        RowText::new(gettext(locale, "Status"), status_text(app)).when(enabled),
-        RowText::new(gettext(locale, "Version"), version_text(app)).when(
-            enabled
-                && matches!(
-                    app.soloist_status,
-                    Status::Ready { .. } | Status::Pairing { .. }
+                    "Made for you, listening activity and Spotify lyrics.",
                 ),
-        ),
-        RowText::new(
+                |app, ui| {
+                    super::settings::spotify_access_control(app, ui);
+                    false
+                },
+            )
+            .when(enabled),
+            Row::new(
+                gettext(locale, "Turn off Soloist"),
+                gettext(
+                    locale,
+                    "Go back to the built-in player. Your key stays saved.",
+                ),
+                |app, ui| {
+                    let palette = app.palette;
+                    let turn_off = gettext(app.locale, "Turn off");
+                    if theme::pill_button(ui, &palette, &turn_off, false).clicked() {
+                        app.actions.push(Action::SetSoloist(false));
+                    }
+                    false
+                },
+            )
+            .when(enabled),
+            Row::new(
+                gettext(locale, "Soloist guide"),
+                gettext(locale, "Setup, privacy and limitations"),
+                |app, ui| {
+                    let palette = app.palette;
+                    let open = gettext(app.locale, "Open guide");
+                    let icon = Some(theme::Icon::ExternalLink);
+                    if theme::soft_button(ui, &palette, icon, &open, false).clicked() {
+                        app.actions.push(Action::OpenUrl(GUIDE_URL.into()));
+                    }
+                    false
+                },
+            ),
+        ],
+    )
+    .keywords(gettext(
+        locale,
+        "Playback lossless setup key download updates",
+    ))
+}
+
+/// Soloist's own quality and loudness, read by it as it starts.
+pub(super) fn sound_rows(app: &App) -> [Row; 2] {
+    let locale = app.locale;
+    let enabled = app.settings.soloist_enabled;
+    let soloist = gettext(locale, "Spotify Soloist");
+    let normalize = gettext(locale, "Normalize volume");
+    [
+        Row::new(
             gettext(locale, "Audio quality"),
             gettext(locale, "Soloist restarts to apply a change."),
+            |app, ui| {
+                quality_picker(app, ui);
+                false
+            },
         )
+        .keywords(soloist.clone())
         .when(enabled),
-        RowText::new(
-            gettext(locale, "Normalize volume"),
+        Row::new(
+            normalize.clone(),
             gettext(
                 locale,
                 "Keep songs at a similar loudness. Off plays each one as it was mastered.",
             ),
+            move |app, ui| {
+                let palette = app.palette;
+                let on = &mut app.settings.soloist_normalize;
+                let changed = super::widgets::switch(ui, &palette, &normalize, on).changed();
+                if changed {
+                    app.soloist_prefs_changed = Some(std::time::Instant::now());
+                }
+                changed
+            },
         )
-        .when(enabled),
-        RowText::new(
-            gettext(locale, "Spotify access"),
-            gettext(
-                locale,
-                "Made for you, listening activity and Spotify lyrics.",
-            ),
-        )
-        .when(enabled),
-        RowText::new(
-            gettext(locale, "Turn off Soloist"),
-            gettext(
-                locale,
-                "Go back to the built-in player. Your key stays saved.",
-            ),
-        )
+        .keywords(soloist)
         .when(enabled),
     ]
 }
@@ -939,67 +1004,6 @@ fn version_text(app: &App) -> Cow<'static, str> {
         format!("{text} {update}").into()
     } else {
         text
-    }
-}
-
-/// The Settings section: one group of rows, and setup itself stays in setup.
-/// An empty `needle` shows them all.
-pub(super) fn settings(
-    app: &mut App,
-    ui: &mut egui::Ui,
-    needle: &str,
-    section: &str,
-    rows: &[RowText<'static>; ROWS],
-) {
-    let palette = app.palette;
-    let locale = app.locale;
-    filtered_row(ui, &palette, needle, section, &rows[OFFER], |ui| {
-        if crate::soloist::install::supported()
-            && theme::pill_button(ui, &palette, &gettext(locale, "Set up Soloist"), true).clicked()
-        {
-            app.actions.push(Action::EnableSoloist);
-        }
-    });
-    if matches!(app.soloist_status, Status::Ready { .. }) && app.soloist_device_id.is_some() {
-        filtered_note(ui, &palette, needle, section, &rows[STATUS]);
-    } else {
-        filtered_row(ui, &palette, needle, section, &rows[STATUS], |ui| {
-            status_control(app, ui);
-        });
-    }
-    filtered_note(ui, &palette, needle, section, &rows[VERSION]);
-    filtered_row(ui, &palette, needle, section, &rows[QUALITY], |ui| {
-        quality_picker(app, ui);
-    });
-    filtered_row(ui, &palette, needle, section, &rows[NORMALIZE], |ui| {
-        let name = gettext(locale, "Normalize volume");
-        if super::widgets::switch(ui, &palette, &name, &mut app.settings.soloist_normalize)
-            .changed()
-        {
-            app.soloist_prefs_changed = Some(std::time::Instant::now());
-            app.actions.push(Action::SettingsChanged);
-        }
-    });
-    filtered_row(ui, &palette, needle, section, &rows[ACCESS], |ui| {
-        super::settings::spotify_access_control(app, ui);
-    });
-    filtered_row(ui, &palette, needle, section, &rows[TURN_OFF], |ui| {
-        if theme::pill_button(ui, &palette, &gettext(locale, "Turn off"), false).clicked() {
-            app.actions.push(Action::SetSoloist(false));
-        }
-    });
-    if needle.is_empty() {
-        if theme::link(
-            ui,
-            gettext(locale, "Setup, privacy and limitations"),
-            theme::regular(13.0),
-            palette.secondary,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::OpenUrl(GUIDE_URL.into()));
-        }
-        ui.add_space(10.0);
     }
 }
 

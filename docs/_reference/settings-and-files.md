@@ -31,7 +31,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Last run's log | `~/.local/state/spotifast/spotifast.log`, at most 10 MiB, with the lines before them in `spotifast.1.log` | Always |
 | Crash log | `~/.local/state/spotifast/panic.log` | Always |
 
-Starting with your computer (Settings > Playback on this computer) is kept
+Starting with your computer (Settings > System) is kept
 where each system keeps it, not in `settings.json`:
 
 | Platform | Where |
@@ -733,7 +733,7 @@ existing user files are preserved. Selecting Dark or Light is sufficient to stop
 
 ## Spotify Soloist
 
-**Settings → Spotify Soloist** offers the optional Spotify player. The
+**Settings → Playback → Spotify Soloist** offers the optional Spotify player. The
 `soloist_enabled` preference defaults to false. `soloist_quality` is `null` for
 Spotify's default, or 2, 3, 4 or 5 for Normal, High, Very high or Lossless;
 `soloist_normalize` defaults to true. Both reach Soloist through its own

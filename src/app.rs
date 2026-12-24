@@ -731,6 +731,8 @@ pub struct App {
     last_session_save: Instant,
     /// The page on screen and how far down it was, for the next window.
     pub page_scroll: Option<(String, f32)>,
+    /// The open area of Settings, kept while the window is closed.
+    pub(crate) settings_area: crate::ui::settings::Area,
     /// What a new window takes up from `page_scroll` on its first frame.
     pub restore_scroll: Option<(String, f32)>,
     pub devices: Vec<Device>,
@@ -1591,6 +1593,7 @@ impl App {
             session_dirty: false,
             last_session_save: Instant::now(),
             page_scroll: None,
+            settings_area: Default::default(),
             restore_scroll: None,
             devices: Vec::new(),
             receivers: Vec::new(),
@@ -15354,6 +15357,7 @@ impl App {
                 // A saved search could be hiding the Client ID field the
                 // flow is about to focus, so drop it before landing.
                 crate::ui::settings::clear_search(ctx);
+                self.settings_area = crate::ui::settings::Area::Account;
                 ctx.data_mut(|data| {
                     data.insert_temp(
                         egui::Id::unique(crate::ui::settings::PERSONAL_APP_FOCUS_ID),
@@ -18078,6 +18082,7 @@ mod tests {
         let ctx = egui::Context::default();
         app.attach(&ctx);
         crate::demo::populate(&mut app);
+        app.settings_area = crate::ui::settings::Area::Appearance;
         app.apply(Action::Open(Page::Settings), &ctx);
         app.page_scroll = Some((Page::Settings.encode(), 300.0));
         app.restore_scroll = app.page_scroll.clone();

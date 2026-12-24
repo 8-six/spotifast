@@ -1600,6 +1600,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 ));
                 app.show_update = true;
             }
+            // One area of Settings, such as settings-sound.
+            name if crate::ui::settings::Area::from_demo(name).is_some() => {
+                app.settings_area = crate::ui::settings::Area::from_demo(name).unwrap_or_default();
+            }
             // Settings filtered down to the automatic update switch.
             "settings-updates" => {
                 app.demo_settings_filter = Some("Update automatically".into());
@@ -4442,6 +4446,7 @@ mod tests {
     fn settings_search_filters_rows_clearing_and_empty_state() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("settings-search");
+        app.settings_area = crate::ui::settings::Area::Appearance;
         app.open(Page::Settings);
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
@@ -6995,12 +7000,12 @@ mod tests {
             view_frame(&ctx, &mut app, vec![], App::frame_ui);
         }
         let painted = view_frame(&ctx, &mut app, vec![], App::frame_ui);
-        // The picker reads System, under the System chip at the top.
+        // The picker reads System, to the right of the menu's System area.
         let picker = painted
             .iter()
             .filter(|(text, _)| text == "System")
             .map(|(_, rect)| rect.center())
-            .max_by(|a, b| a.y.total_cmp(&b.y))
+            .max_by(|a, b| a.x.total_cmp(&b.x))
             .expect("the language picker");
         view_frame(
             &ctx,
@@ -7012,7 +7017,11 @@ mod tests {
         let menu_y = |name: &str| {
             painted
                 .iter()
-                .filter(|(text, rect)| text == name && rect.center().y > picker.y)
+                .filter(|(text, rect)| {
+                    text == name
+                        && rect.center().y > picker.y
+                        && (rect.center().x - picker.x).abs() < 150.0
+                })
                 .map(|(_, rect)| rect.center().y)
                 .next()
         };
@@ -7044,6 +7053,7 @@ mod tests {
         assert_eq!(app.locale, Locale::Spanish);
         // The English search text no longer matches the Spanish row.
         crate::ui::settings::clear_search(&ctx);
+        app.settings_area = crate::ui::settings::Area::Appearance;
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         accessible_node(&tree, &gettext(Locale::Spanish, "Home"), Role::Button);
@@ -7132,7 +7142,9 @@ mod tests {
                 .iter()
                 .filter(|(text, rect)| text == name && rect.center().y > picker.y)
                 .map(|(_, rect)| rect.center().y)
-                .next()
+                // The open menu is painted over the rows, which name the
+                // light and dark themes too.
+                .next_back()
                 .expect("theme menu entry")
         };
         assert!(menu_y("Follow system") < menu_y("Light"));
@@ -8434,6 +8446,7 @@ mod tests {
         app.open(Page::Settings);
 
         let mut placed: Vec<(String, f32, f32)> = Vec::new();
+        app.settings_area = crate::ui::settings::Area::Appearance;
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
                 egui::Pos2::ZERO,
@@ -9514,6 +9527,7 @@ mod tests {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("soloist-saved-key");
         app.backend.set_offline(true);
+        app.settings_area = crate::ui::settings::Area::Playback;
         app.open(Page::Settings);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         let button = accessible_node(&tree, "Set up Soloist", Role::Button);

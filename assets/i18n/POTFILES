@@ -6,7 +6,14 @@ src/ui/lyrics.rs
 src/ui/friends.rs
 src/ui/widgets.rs
 src/app.rs
-src/ui/settings.rs
+src/ui/settings/about.rs
+src/ui/settings/account.rs
+src/ui/settings/appearance.rs
+src/ui/settings/mod.rs
+src/ui/settings/playback.rs
+src/ui/settings/sound.rs
+src/ui/settings/storage.rs
+src/ui/settings/system.rs
 src/ui/soloist.rs
 src/soloist/mod.rs
 src/api/models.rs

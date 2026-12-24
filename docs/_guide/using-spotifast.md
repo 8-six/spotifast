@@ -270,9 +270,12 @@ playback as before.
 
 ## Finding a setting
 
-The Settings page has its own search field under the title. Type to narrow
-the page to matching rows; sections without matches disappear. Clear the
-field to see everything again.
+Settings has seven areas: **Account**, **Playback**, **Sound**,
+**Appearance**, **Storage**, **System** and **About**. The menu stays beside
+the rows as you scroll, and turns into a row of buttons in a narrow window.
+
+The search field under the title looks through every area at once and shows
+only the matching rows. Clear it, or choose an area, to go back.
 
 ## Keyboard and screen readers
 
@@ -558,7 +561,7 @@ bullet; each artist name remains a separate link.
 
 ## Starting with your computer
 
-**Settings > Playback on this computer > Start with your computer** opens
+**Settings > System > Start with your computer** opens
 Spotifast when you log in. **With the window** opens it as you would;
 **In the tray** starts it without a window, ready for media keys and the tray
 icon; on macOS it reads **In the menu bar**. **Off** leaves your login alone.
@@ -622,7 +625,7 @@ the window is closed to the menu bar.
 
 ### Menu bar only
 
-Turn off **Show in Dock** under **Settings > Playback on this computer** to
+Turn off **Show in Dock** under **Settings > System** to
 run Spotifast from the menu bar alone. The Dock icon goes at once, without a
 restart, and the window stays open in front. Spotifast then also leaves the
 Cmd+Tab switcher and shows no menu bar of its own while you use it, as other
@@ -664,7 +667,7 @@ When music is paused, hovering still reveals the controls so you can
 resume playback directly from the notch.
 
 To turn on the notch overlay, check **MacBook notch widget** in
-Settings under **Playback on this computer**.
+**Settings > System**.
 
 ## Where the music is playing from
 

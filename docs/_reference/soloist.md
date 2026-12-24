@@ -26,7 +26,7 @@ badge in the player bar shows what Soloist reports for the playing song.
 
 1. Sign in to Spotify in Spotifast. Spotify Premium is required.
 2. Choose **Set up Soloist**, and follow the three steps. You can also start
-   from **Settings → Spotify Soloist** later.
+   from **Settings → Playback → Spotify Soloist** later.
 3. Copy your personal key from
    [Spotify's Soloist page](https://developer.spotify.com/dashboard/soloist).
    It is separate from the Client ID of your Web API app. Paste it and choose
@@ -74,10 +74,11 @@ While Soloist is enabled, built-in playback preferences are hidden. On Linux
 with PipeWire, EQ and visualization settings appear once the private Soloist
 audio route is established, even while paused. This is automatic and separate
 from account verification. Shared controls for the tray, startup and Spotifast updates remain
-under **Application**. **Settings → Spotify Soloist** holds its rows: status,
-with the one action that helps when it needs you, version and expiry, audio
-quality, **Normalize volume**, **Spotify access** and **Turn off Soloist**, with
-a link to this guide.
+under **Settings → System**. **Settings → Playback → Spotify Soloist** holds its
+rows: status, with the one action that helps when it needs you, version and
+expiry, **Spotify access**, **Turn off Soloist** and a link to this guide.
+Soloist's **Audio quality** and **Normalize volume** are under
+**Settings → Sound**.
 Setup itself stays in setup: with Soloist off, **Set up Soloist** there tries
 your saved key first and asks for one only if it has none.
 At launch, starting and account verification use the same loading screen as
@@ -224,8 +225,8 @@ Lyrics also keep their existing sources. Spotify's own lyrics are tried when
 the separate librespot session is signed in, even while Soloist plays. Soloist
 does not supply lyrics through its API or replace that session's login. Without
 it, cached Spotify lyrics remain usable and LRCLIB provides the fallback.
-If these features are missing, choose **Settings → Spotify Soloist → Spotify
-access → Authorize**. This separate browser approval enables Made for you, listening
+If these features are missing, choose **Settings → Playback → Spotify
+Soloist → Spotify access → Authorize**. This separate browser approval enables Made for you, listening
 activity and Spotify lyrics while keeping Soloist selected. The listening
 activity panel also offers this approval when its connection is missing.
 Temporary LRCLIB overloads are retried, then search is tried if the exact lookup
