@@ -353,6 +353,7 @@ fn client_id_field(app: &mut App, ui: &mut egui::Ui) {
     let response = Frame::new()
         .fill(palette.surface)
         .corner_radius(CornerRadius::same(8))
+        .stroke(theme::hairline(&palette))
         .inner_margin(Margin::symmetric(12, 9))
         .show(ui, |ui| {
             super::widgets::text_edit(

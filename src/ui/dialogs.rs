@@ -360,6 +360,7 @@ fn text_field(
     let response = Frame::new()
         .fill(palette.surface_hover)
         .corner_radius(CornerRadius::same(6))
+        .stroke(theme::hairline(palette))
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
             super::widgets::text_edit(
@@ -594,6 +595,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
             Frame::new()
                 .fill(palette.surface_hover)
                 .corner_radius(CornerRadius::same(6))
+                .stroke(theme::hairline(&palette))
                 .inner_margin(Margin::symmetric(12, 8))
                 .show(ui, |ui| {
                     let response = super::widgets::text_edit(

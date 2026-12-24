@@ -164,6 +164,7 @@ pub(super) fn eq_preset_controls(app: &mut App, ui: &mut egui::Ui, current: Opti
             .fill(palette.surface)
             .corner_radius(CornerRadius::same(6))
             .inner_margin(Margin::symmetric(10, 6))
+            .stroke(theme::hairline(&palette))
             .show(ui, |ui| {
                 widgets::text_edit(
                     ui,
