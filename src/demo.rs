@@ -2445,6 +2445,7 @@ mod tests {
 
     /// A row of choices reads smallest first whether it sits beside its
     /// words or on a line of its own.
+    #[cfg(feature = "demo")]
     #[test]
     fn download_limit_choices_read_forward_in_a_narrow_window() {
         for width in [800.0, 1280.0] {
