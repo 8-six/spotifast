@@ -4,8 +4,97 @@ use egui::{Align, CornerRadius, Frame, Layout, Margin};
 
 use crate::app::App;
 use crate::i18n::{Locale, gettext, ngettext};
-use crate::model::{Action, Dialog};
+use crate::model::{Action, Dialog, Loadable, Page};
 use crate::theme;
+use crate::ui::widgets;
+
+/// The tallest the list of credits gets before it scrolls.
+const CREDITS_HEIGHT: f32 = 360.0;
+
+fn song_credits(app: &mut App, ui: &mut egui::Ui, uri: &str, title: &str) {
+    let palette = app.palette;
+    let locale = app.locale;
+    theme::text(
+        ui,
+        gettext(locale, "Song credits"),
+        theme::bold(20.0),
+        palette.text,
+    );
+    ui.add_space(4.0);
+    theme::text(ui, title, theme::regular(14.0), palette.secondary);
+    ui.add_space(14.0);
+    let credits = match app.track_credits.get(uri) {
+        Some(Loadable::Loaded(credits)) => Ok(Some(credits.clone())),
+        Some(Loadable::Failed(error)) => Err(error.clone()),
+        Some(Loadable::Loading | Loadable::NotLoaded) | None => Ok(None),
+    };
+    match credits {
+        Ok(None) => widgets::skeleton_rows(ui, &palette, locale, 4),
+        Err(error) => {
+            theme::text(ui, error, theme::regular(14.0), palette.secondary);
+        }
+        Ok(Some(credits)) if credits.is_empty() => {
+            theme::text(
+                ui,
+                gettext(locale, "Spotify gives no credits for this song."),
+                theme::regular(14.0),
+                palette.secondary,
+            );
+        }
+        Ok(Some(credits)) => {
+            egui::ScrollArea::vertical()
+                .max_height(CREDITS_HEIGHT)
+                .auto_shrink([false, true])
+                .show(ui, |ui| {
+                    for group in &credits.groups {
+                        theme::text(ui, &group.title, theme::bold(15.0), palette.text);
+                        ui.add_space(4.0);
+                        for person in &group.people {
+                            let page = person
+                                .uri
+                                .as_deref()
+                                .and_then(|uri| uri.strip_prefix("spotify:artist:"));
+                            if let Some(id) = page {
+                                if theme::link(ui, &person.name, theme::medium(14.0), palette.text)
+                                    .clicked()
+                                {
+                                    app.actions.push(Action::CloseDialog);
+                                    app.actions.push(Action::Open(Page::Artist(id.to_string())));
+                                }
+                            } else {
+                                theme::text(ui, &person.name, theme::medium(14.0), palette.text);
+                            }
+                            if !person.roles.is_empty() {
+                                theme::text(
+                                    ui,
+                                    person.roles.join(", "),
+                                    theme::regular(12.5),
+                                    palette.secondary,
+                                );
+                            }
+                            ui.add_space(6.0);
+                        }
+                        ui.add_space(8.0);
+                    }
+                    if !credits.sources.is_empty() {
+                        theme::text(
+                            ui,
+                            gettext(locale, "Source: {names}")
+                                .replace("{names}", &credits.sources.join(", ")),
+                            theme::regular(12.0),
+                            palette.secondary,
+                        );
+                    }
+                });
+        }
+    }
+    ui.add_space(16.0);
+    buttons(ui, |ui| {
+        if theme::pill_button(ui, &palette, &gettext(locale, "Done"), true).clicked() {
+            app.actions.push(Action::CloseDialog);
+        }
+    });
+}
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
     let Some(dialog) = app.dialog.clone() else {
@@ -44,6 +133,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             match dialog {
                 // Drawn by cover_art above.
                 Dialog::CoverArt { .. } => {}
+                Dialog::SongCredits { uri, title } => song_credits(app, ui, &uri, &title),
                 Dialog::PersonalAppIntro => {
                     theme::text(ui, gettext(locale, "Register Spotifast with Spotify"), theme::bold(20.0), palette.text);
                     ui.add_space(12.0);
