@@ -109,12 +109,31 @@ fn downloads(app: &App) -> Section {
                 sized(locale, title, Size::Bytes(used)),
                 gettext(
                     locale,
-                    "Downloaded songs play from this computer but need a connection to play. They use the streaming quality set under Playback.",
+                    "Downloaded songs play from this computer but need a connection to play.",
                 )
                 .into_owned(),
                 gettext(locale, "Remove all"),
                 used > 0,
                 Action::ShowDialog(Dialog::ConfirmRemoveDownloads),
+            )
+            .when(available),
+            Row::choice(
+                gettext(locale, "Download quality"),
+                gettext(
+                    locale,
+                    "A downloaded song plays at this quality, whatever you stream at.",
+                ),
+                vec![
+                    (0, gettext(locale, "Same as streaming")),
+                    (96, gettext(locale, "Normal · 96 kbps")),
+                    (160, gettext(locale, "High · 160 kbps")),
+                    (320, gettext(locale, "Very high · 320 kbps")),
+                ],
+                app.settings.download_quality,
+                |app, kbps| {
+                    app.settings.download_quality = kbps;
+                    true
+                },
             )
             .when(available),
             Row::choice(

@@ -78,6 +78,14 @@ impl App {
             .map(|user| user.id.clone())
     }
 
+    /// The quality downloads are fetched at, in kbit/s.
+    pub(crate) fn download_quality(&self) -> u16 {
+        match self.settings.download_quality {
+            0 => self.settings.bitrate,
+            kbps => kbps,
+        }
+    }
+
     /// Keeps the queue in step with the app; cheap enough for every pass.
     pub(crate) fn sync_downloads(&mut self) {
         let account = self.downloads_account();
@@ -88,7 +96,7 @@ impl App {
             0
         };
         let limit = (settings.download_limit_mb > 0).then(|| settings.download_limit_mb * MIB);
-        let quality = settings.bitrate;
+        let quality = self.download_quality();
         let page = self.page().clone();
         let opened = self.downloads_page_seen.as_ref() != Some(&page);
         let downloads = self.backend.downloads();

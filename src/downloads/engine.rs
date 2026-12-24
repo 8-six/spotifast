@@ -259,7 +259,7 @@ impl Downloads {
         }
     }
 
-    /// The streaming quality, which new downloads are fetched at.
+    /// The quality new downloads are fetched at.
     pub fn set_quality(&self, kbps: u16) {
         self.shared.quality.store(kbps, Ordering::Relaxed);
     }

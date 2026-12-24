@@ -273,6 +273,9 @@ pub struct Settings {
     pub audio_cache_mb: u64,
     /// The most space downloads may take, in MiB; 0 for no limit.
     pub download_limit_mb: u64,
+    /// The quality downloads are fetched at, in kbit/s; 0 to follow the
+    /// streaming quality.
+    pub download_quality: u16,
     /// The folder, searched with its subfolders, that a playlist's
     /// `spotify:local:` songs play from; `None` plays none.
     pub local_files_folder: Option<String>,
@@ -459,6 +462,7 @@ impl Default for Settings {
             audio_cache: true,
             audio_cache_mb: 1024,
             download_limit_mb: 0,
+            download_quality: 0,
             theme: ThemeChoice::System,
             language: LanguageChoice::System,
             custom_theme: None,
