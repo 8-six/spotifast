@@ -679,6 +679,7 @@ fn remote_track_intent_waits_for_a_fresh_confirming_poll() {
 fn the_shown_clock_eases_onto_the_devices_clock() {
     let start = Instant::now();
     let clock = ShownClock {
+        speed: 100,
         uri: "spotify:track:a".into(),
         position_ms: 10_000.0,
         at: start,
@@ -703,6 +704,7 @@ fn the_shown_clock_eases_onto_the_devices_clock() {
 fn the_shown_clock_closes_a_small_gap_at_sixty_frames_a_second() {
     let start = Instant::now();
     let mut clock = ShownClock {
+        speed: 100,
         uri: "spotify:track:a".into(),
         position_ms: 10_000.0,
         at: start,

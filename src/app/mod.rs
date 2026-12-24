@@ -66,6 +66,7 @@ mod selection;
 mod shell;
 mod social;
 mod soloist;
+mod speed;
 mod start_play;
 #[cfg(test)]
 mod testing;
@@ -100,6 +101,7 @@ use shell::*;
 use social::*;
 pub use soloist::SoloistView;
 use soloist::*;
+pub use speed::PODCAST_SPEEDS;
 use start_play::*;
 use volume::*;
 pub use volume::{percent_to_volume, volume_to_percent};

@@ -1109,6 +1109,7 @@ fn extras(
             "This device's volume can't be changed from Spotifast",
         ));
     }
+    speed_button(app, ui, now, transport_right);
     ui.add_space(4.0);
     let remote = now.is_some_and(|now| !now.local) && !app.targets_own_soloist();
     // Playing elsewhere, the button shows that device's own icon.
@@ -1206,6 +1207,61 @@ fn extras(
     }
     stream_badge(app, ui, now, transport_right)
 }
+
+/// The playing episode's speed, and a menu to change it. Shown only while
+/// the built-in player plays an episode, and only with room for it.
+fn speed_button(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_right: f32) {
+    let Some(now) = now.filter(|now| app.speed_applies(now)) else {
+        return;
+    };
+    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - SPEED_WIDTH;
+    if left - transport_right < TRANSPORT_GAP {
+        return;
+    }
+    let palette = app.palette;
+    let speed = app.playback_speed(now);
+    let label = speed_label(speed);
+    let tip = gettext(app.locale, "Playback speed");
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(SPEED_WIDTH, 24.0), egui::Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{tip}: {label}"))
+    });
+    let colour = if response.hovered() || response.has_focus() {
+        palette.text
+    } else if speed == 100 {
+        palette.secondary
+    } else {
+        palette.accent
+    };
+    ui.painter().text(
+        rect.center(),
+        egui::Align2::CENTER_CENTER,
+        &label,
+        theme::semibold(13.0),
+        colour,
+    );
+    let response = response.on_hover_text(tip);
+    fastframe_ui::Menu::new().show(&response, |menu| {
+        for percent in crate::app::PODCAST_SPEEDS {
+            let icon = (percent == speed).then_some(Icon::Check);
+            if super::widgets::menu_item(menu, &palette, icon, &speed_label(percent)) {
+                app.actions.push(Action::SetPodcastSpeed(percent));
+            }
+        }
+    });
+}
+
+/// "1×" or "1.5×".
+fn speed_label(percent: u32) -> String {
+    if percent.is_multiple_of(100) {
+        format!("{}×", percent / 100)
+    } else {
+        format!("{}.{}×", percent / 100, percent / 10 % 10)
+    }
+}
+
+const SPEED_WIDTH: f32 = 34.0;
 
 fn stream_badge(
     app: &App,

@@ -54,6 +54,8 @@ pub(super) struct TrackIntent {
 /// frame eases onto the device's reports: see `App::ease_remote_clock`.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct ShownClock {
+    /// Percent of normal speed the song moves at.
+    pub(super) speed: u32,
     pub(super) uri: String,
     /// Kept to a fraction of a millisecond; the bar shows it rounded.
     pub(super) position_ms: f64,
@@ -73,6 +75,7 @@ pub(super) struct ShownClock {
 /// whole milliseconds would round each frame's step away.
 pub(super) fn eased_position(clock: &ShownClock, target_ms: u32, now: Instant) -> f64 {
     let elapsed = now.saturating_duration_since(clock.at).as_secs_f64() * 1_000.0;
+    let elapsed = elapsed * f64::from(clock.speed) / 100.0;
     let predicted = clock.position_ms + elapsed;
     let gap = f64::from(target_ms) - predicted;
     if gap.abs() > CLOCK_JUMP_MS {
@@ -504,6 +507,7 @@ impl App {
             now.position_ms = position_ms.round() as u32;
         }
         self.shown_clock = Some(ShownClock {
+            speed: self.playback_speed(now),
             uri: now.uri.clone(),
             position_ms,
             at,
@@ -604,7 +608,12 @@ impl App {
                 position_ms: match self.pending_local_position {
                     Some((position, at)) if at.elapsed() < OPTIMISTIC_HOLD => {
                         if self.local.playback == Playback::Playing {
-                            let elapsed = at.elapsed().as_millis() as u32;
+                            let speed = if track.is_episode {
+                                u64::from(self.settings.podcast_speed)
+                            } else {
+                                100
+                            };
+                            let elapsed = (at.elapsed().as_millis() as u64 * speed / 100) as u32;
                             let limit = track.duration_ms.max(position);
                             position.saturating_add(elapsed).min(limit)
                         } else {

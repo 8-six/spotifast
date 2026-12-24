@@ -149,6 +149,7 @@ impl App {
                     ..MediaTrack::default()
                 }),
                 position: Duration::from_millis(u64::from(now.position_ms)),
+                rate: f64::from(self.playback_speed(&now)) / 100.0,
                 volume: Some(f64::from(now.volume_percent) / 100.0),
                 shuffle: Some(now.shuffle),
                 repeat: Some(match now.repeat {

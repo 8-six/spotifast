@@ -205,6 +205,8 @@ pub struct LocalState {
     /// `Paused` that brings the position counts as a seek for media
     /// controls, which would otherwise count on past the end (#587).
     pub replay_pending: bool,
+    /// How fast the song moves, in percent of normal speed; zero is normal.
+    pub speed: u32,
 }
 
 /// What local playback was doing when its session ended, so the engine
@@ -235,7 +237,8 @@ impl LocalState {
     pub fn position_now(&self) -> u32 {
         match (self.playback, self.position_at) {
             (Playback::Playing, Some(at)) => {
-                let elapsed = at.elapsed().as_millis() as u32;
+                let speed = if self.speed == 0 { 100 } else { self.speed };
+                let elapsed = (at.elapsed().as_millis() as u64 * u64::from(speed) / 100) as u32;
                 let limit = self
                     .track
                     .as_ref()
@@ -1440,6 +1443,7 @@ async fn run_events(
             let mut current = lock(&state);
             let seen =
                 lock(&watch).observe(&event, &mut current, tokio::time::Instant::now().into_std());
+            current.speed = audio.mix().speed();
             match seen {
                 Seen::Apply => (
                     apply_event(&mut current, event).then(|| current.clone()),
@@ -2026,6 +2030,7 @@ fn read_lyrics(bytes: &[u8]) -> (Option<serde_json::Value>, String) {
 
 #[cfg(test)]
 mod tests {
+    use super::{LocalState, Playback};
     /// A session whose bulk read timed out is left alone for five minutes,
     /// then tried again; one that never stalled is never skipped.
     #[test]
@@ -2036,6 +2041,22 @@ mod tests {
         let later = |minutes: u64| stalled + std::time::Duration::from_secs(minutes * 60);
         assert!(super::bulk_paused(Some(stalled), later(4)));
         assert!(!super::bulk_paused(Some(stalled), later(5)));
+    }
+
+    #[test]
+    fn the_clock_runs_at_the_speed_the_episode_plays() {
+        let second_ago = std::time::Instant::now() - std::time::Duration::from_secs(1);
+        for (speed, moved) in [(0, 1_000), (100, 1_000), (50, 500), (300, 3_000)] {
+            let state = LocalState {
+                playback: Playback::Playing,
+                position_ms: 10_000,
+                position_at: Some(second_ago),
+                speed,
+                ..LocalState::default()
+            };
+            let got = state.position_now() - 10_000;
+            assert!((moved..moved + 200).contains(&got), "{speed}: {got}");
+        }
     }
 
     #[test]

@@ -256,6 +256,8 @@ pub struct Settings {
     pub gapless: bool,
     /// Seconds one song fades into the next in the built-in player; 0 is off.
     pub crossfade_seconds: u8,
+    /// How fast podcast episodes play in the built-in player, in percent.
+    pub podcast_speed: u32,
     /// The output local playback uses: the id of a device
     /// `fastframe_audio::output_devices` lists, or `None` for the system
     /// default. Files from 0.13.3 and earlier may hold a device's name instead; see
@@ -448,6 +450,7 @@ impl Default for Settings {
             autoplay: true,
             gapless: true,
             crossfade_seconds: 0,
+            podcast_speed: 100,
             audio_device: None,
             local_files_folder: None,
             audio_buffer_ms: default_buffer_ms(),

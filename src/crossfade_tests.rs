@@ -399,3 +399,43 @@ fn transitions_follow_what_the_songs_are() {
     );
     assert_eq!(transition(0, true, Some(&one), &other), Transition::Gapless);
 }
+
+fn episode(seconds: u32) -> PlayerEvent {
+    let fields = UniqueFields::Episode {
+        description: String::new(),
+        publish_time: librespot_core::date::Date::now_utc(),
+        show_name: "Show".into(),
+    };
+    PlayerEvent::TrackChanged {
+        audio_item: Box::new(item(fields, seconds)),
+    }
+}
+
+#[test]
+fn episodes_play_at_the_speed_asked_and_songs_do_not() {
+    let mut rig = Rig::new(0);
+    let settings = SharedMix::default();
+    settings.set_podcast_speed(200);
+    rig.control.mix().set_settings(Arc::clone(&settings));
+
+    rig.event(episode(600));
+    rig.started.store(1.0f64.to_bits(), Ordering::SeqCst);
+    assert_eq!(rig.control.mix().speed(), 200);
+    rig.decode(0.25, 10 * SECOND);
+    let heard = rig.heard().len();
+    assert!(heard.abs_diff(5 * SECOND) < SECOND / 20, "{heard}");
+    // What the stretch holds is small and counted in the position.
+    assert!(rig.control.mix().held() < Duration::from_millis(100));
+
+    // Back to normal speed part way through: nothing is left behind.
+    settings.set_podcast_speed(100);
+    rig.decode(0.25, SECOND);
+    assert_eq!(rig.control.mix().held(), Duration::ZERO);
+
+    settings.set_podcast_speed(200);
+    rig.start_song("One", 1, 200);
+    assert_eq!(rig.control.mix().speed(), 100);
+    let before = rig.heard().len();
+    rig.decode(0.5, SECOND);
+    assert_eq!(rig.heard().len() - before, SECOND);
+}
