@@ -10,13 +10,11 @@ Available since Spotifast 0.15.
 ![Soloist setup, asking you to choose Soloist in the Spotify desktop app](/assets/images/soloist-setup.png)
 
 Spotifast can run [Spotify Soloist](https://developer.spotify.com/documentation/soloist)
-as its first setup choice. New listeners and people updating see **Set up
-Soloist** after sign-in on supported platforms with a Premium account.
-Setup shows the key, download and pairing steps; this guide holds the details
-about privacy, updates and playback limitations.
-**Use the built-in player** skips Soloist and keeps librespot. The choice is
-remembered across launches and updates; existing Soloist listeners continue
-straight into the app. An interrupted setup resumes on the next launch.
+in place of the built-in player, on supported platforms with a Premium
+account. It is optional: set it up from Settings. Setup shows the key, download
+and pairing steps; this guide holds the details about privacy, updates and
+playback limitations. **Use the built-in player** goes back to librespot.
+Existing Soloist listeners keep it.
 Soloist is Spotify's separate software, downloaded from Spotify when you
 choose to enable it. It supports lossless playback. Its API does not report
 the audio format actually delivered, but its log does: while it plays here, a
@@ -25,8 +23,8 @@ badge in the player bar shows what Soloist reports for the playing song.
 ## Setup
 
 1. Sign in to Spotify in Spotifast. Spotify Premium is required.
-2. Choose **Set up Soloist**, and follow the three steps. You can also start
-   from **Settings → Playback → Spotify Soloist** later.
+2. Choose **Set up Soloist** under **Settings → Playback → Spotify Soloist**,
+   and follow the three steps.
 3. Copy your personal key from
    [Spotify's Soloist page](https://developer.spotify.com/dashboard/soloist).
    It is separate from the Client ID of your Web API app. Paste it and choose

@@ -6,11 +6,10 @@ nav_order: 1
 
 ## Independent grants, once each
 
-After sign-in, the one-time player setup leads with [Spotify Soloist](/soloist/)
-on supported platforms. This also appears for existing built-in listeners
-after updating. Its personal key and pairing are separate from the grants
-below. Choosing the built-in player is remembered; existing librespot grants
-remain available for playback and library requests.
+After a new sign-in, a Premium account goes straight on to approve playback
+on this computer (the third grant below) with the built-in player.
+[Spotify Soloist](/soloist/) is optional and set up from Settings; its personal
+key and pairing are separate from these grants.
 
 Spotifast uses separate credentials for Web API access and local playback:
 

@@ -66,18 +66,15 @@ Spotifast. [Make It Even Faster](/make-it-even-faster/#shared-app) explains why.
 
 ## Enable playback on this computer
 
-Since 0.15, Spotifast leads with **Set up Soloist** after
-sign-in, including the first launch after updating. Follow the
-[Soloist setup](/soloist/) or choose **Use the built-in player** for the
-playback described below. Your choice is remembered. Soloist setup appears
-only on platforms Spotify supports and is skipped for Spotify Free accounts.
+Signing in goes straight to Home with Spotifast's own player.
+[Spotify Soloist](/soloist/) is optional and is set up from Settings.
 
 **Playing music requires Spotify Premium.** To listen on this computer,
-open the device menu in the bottom player bar and select **Set up playback
-here**, or find the same option in Settings.
-
-Spotify asks you to approve playback separately from library access. Follow
-the browser prompt once; Spotifast remembers this approval too.
+Spotify asks you to approve playback separately from library access, so
+right after you sign in the browser asks a second time. Follow the prompt
+once; Spotifast remembers this approval too. If you skipped it, open the
+device menu in the bottom player bar and select **Set up playback here**, or
+find the same option in Settings.
 [Read more about the two sign-ins](/how-it-connects/).
 
 The computer then appears as a Spotify Connect device named **Spotifast**.

@@ -1762,20 +1762,22 @@ pub struct SessionState {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SoloistOnboarding {
-    #[default]
+    /// Saved by versions that offered Soloist after sign-in; reads as
+    /// [`Self::Complete`], as nothing offers it there now.
     Welcome,
+    /// Setting Soloist up, as asked for in Settings.
     Setup,
+    #[default]
     Complete,
 }
 
 impl SoloistOnboarding {
-    /// Existing Soloist listeners have already chosen. An interrupted setup
-    /// resumes even if its download enabled the player before the app closed.
+    /// The built-in player needs no setup screen. A setup left half done
+    /// resumes only when its download had already made Soloist the player.
     pub fn restore(self, enabled: bool) -> Self {
-        if enabled && self == Self::Welcome {
-            Self::Complete
-        } else {
-            self
+        match self {
+            Self::Setup if enabled => Self::Setup,
+            _ => Self::Complete,
         }
     }
 }
@@ -1841,14 +1843,17 @@ mod session_tests {
     #[test]
     fn player_setup_migrates_old_sessions_and_resumes_an_interrupted_setup() {
         let old: SessionState = serde_json::from_str(r#"{"last_page":"home"}"#).unwrap();
-        assert_eq!(
-            old.soloist_onboarding.restore(false),
-            SoloistOnboarding::Welcome
-        );
-        assert_eq!(
-            old.soloist_onboarding.restore(true),
-            SoloistOnboarding::Complete
-        );
+        for enabled in [false, true] {
+            assert_eq!(
+                old.soloist_onboarding.restore(enabled),
+                SoloistOnboarding::Complete
+            );
+            assert_eq!(
+                SoloistOnboarding::Welcome.restore(enabled),
+                SoloistOnboarding::Complete,
+                "nobody is offered Soloist after sign-in"
+            );
+        }
         for state in [SoloistOnboarding::Setup, SoloistOnboarding::Complete] {
             let session = SessionState {
                 soloist_onboarding: state,
@@ -1856,7 +1861,11 @@ mod session_tests {
             };
             let saved: SessionState = serde_json::from_str(&session.encode().unwrap()).unwrap();
             assert_eq!(saved.soloist_onboarding.restore(true), state);
-            assert_eq!(saved.soloist_onboarding.restore(false), state);
+            assert_eq!(
+                saved.soloist_onboarding.restore(false),
+                SoloistOnboarding::Complete,
+                "a setup that never made Soloist the player is dropped"
+            );
         }
     }
 

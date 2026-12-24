@@ -1196,7 +1196,8 @@ fn soloist_onboarding_keeps_the_choice_and_requires_verified_pairing() {
         product: Some("premium".into()),
         ..Default::default()
     });
-    app.soloist_onboarding = SoloistOnboarding::Welcome;
+    assert!(!app.show_soloist_onboarding(), "sign-in offers no setup");
+    app.soloist_onboarding = SoloistOnboarding::Setup;
     assert_eq!(
         app.show_soloist_onboarding(),
         crate::soloist::install::supported()
@@ -1440,4 +1441,40 @@ fn our_own_soloist_keeps_the_computer_awake_while_it_plays() {
     assert!(plays("soloist", true));
     assert!(!plays("soloist", false), "a paused computer may sleep");
     assert!(!plays("speaker", true), "music in another room");
+}
+
+/// After signing in, the app goes to the built-in player's approval, once,
+/// and offers no Soloist setup.
+#[test]
+fn a_new_sign_in_sets_up_the_built_in_player() {
+    let ctx = egui::Context::default();
+    let signed_in = |app: &mut App, product: &str| {
+        app.handle_backend_events(vec![Event::Api(Box::new(ApiResponse::Me(Ok(
+            crate::api::models::User {
+                id: "listener".into(),
+                product: Some(product.into()),
+                ..Default::default()
+            },
+        ))))]);
+        app.actions
+            .iter()
+            .filter(|action| matches!(action, Action::EnablePlayback))
+            .count()
+    };
+    let mut app = test_app("sign-in-playback");
+    app.backend.set_offline(true);
+    app.apply(Action::SignIn, &ctx);
+    app.auth = AuthStatus::Connected {
+        username: "listener".into(),
+    };
+    assert_eq!(signed_in(&mut app, "premium"), 1);
+    app.actions.clear();
+    assert_eq!(signed_in(&mut app, "premium"), 0, "asked once");
+    assert!(!app.show_soloist_onboarding());
+
+    // A restored sign-in was not started here, and Free cannot play.
+    let mut app = test_app("restored-sign-in");
+    assert_eq!(signed_in(&mut app, "premium"), 0);
+    app.apply(Action::SignIn, &ctx);
+    assert_eq!(signed_in(&mut app, "free"), 0);
 }

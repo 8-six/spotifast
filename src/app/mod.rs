@@ -248,6 +248,9 @@ pub struct App {
     pub soloist_streams: Vec<crate::soloist::quality::Stream>,
     pub soloist_prefs_changed: Option<Instant>,
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
+    /// A sign-in the listener started, so this computer's player is set up
+    /// once the account is known.
+    enable_playback_after_sign_in: bool,
     pub soloist_key: String,
     pub soloist_device_id: Option<String>,
     pub soloist_update: Option<String>,

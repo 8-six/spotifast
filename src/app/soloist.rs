@@ -45,7 +45,7 @@ pub(super) const SOLOIST_VOLUME_PACE: Duration = Duration::from_millis(100);
 
 impl App {
     pub fn show_soloist_onboarding(&self) -> bool {
-        self.soloist_onboarding != crate::settings::SoloistOnboarding::Complete
+        self.soloist_onboarding == crate::settings::SoloistOnboarding::Setup
             && crate::soloist::install::supported()
             && self.is_connected()
             && self.user.as_ref().is_some_and(|user| {

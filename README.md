@@ -54,12 +54,11 @@ cannot play music through Spotifast.
 
 [Features](#your-music-on-your-desktop) · [Install](#install) · [First playback](#start-listening) · [Help](#guides-and-help)
 
-Since 0.15, setup leads with Spotify's
-[Soloist player](https://spotifast.rocks/soloist/), with guided key setup,
-one-time pairing and automatic renewal of expiring builds. New listeners and
-people updating see this choice once after sign-in on supported platforms.
-**Use the built-in player** keeps librespot, with Spotifast's EQ, visualizers,
-local files and full queue editing. The choice is remembered.
+Spotifast plays with its own player, librespot, with EQ, visualizers, local
+files and full queue editing. Spotify's
+[Soloist player](https://spotifast.rocks/soloist/) is optional: set it up from
+Settings, with guided key setup, one-time pairing and automatic renewal of
+expiring builds.
 On Linux with PipeWire, Soloist also supports Spotifast’s EQ and visualizers
 through a private audio route. If your screen-sharing app lets you choose an
 audio stream, select **Spotifast** to share playback at the level set in the app.
