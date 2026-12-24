@@ -40,25 +40,25 @@ pub struct Palette {
 
 impl Palette {
     pub fn dark() -> Self {
-        // Neutral greys on black, the way Spotify's desktop app lays its
-        // panels out: the window shows between rounded panels.
+        // One flat black surface in Spotify's colours, divided by thin
+        // lines: no floating panels and no filled cards.
         Self {
             dark: true,
             window: Color32::from_rgb(0x00, 0x00, 0x00),
-            panel: Color32::from_rgb(0x12, 0x12, 0x12),
-            surface: Color32::from_rgb(0x1f, 0x1f, 0x1f),
-            surface_hover: Color32::from_rgb(0x2a, 0x2a, 0x2a),
-            surface_active: Color32::from_rgb(0x33, 0x33, 0x33),
-            outline: Color32::from_rgb(0x29, 0x29, 0x29),
+            panel: Color32::from_rgb(0x00, 0x00, 0x00),
+            surface: Color32::from_rgb(0x14, 0x14, 0x14),
+            surface_hover: Color32::from_rgb(0x1f, 0x1f, 0x1f),
+            surface_active: Color32::from_rgb(0x2b, 0x2b, 0x2b),
+            outline: Color32::from_rgb(0x1c, 0x1c, 0x1c),
             text: Color32::from_rgb(0xff, 0xff, 0xff),
-            secondary: Color32::from_rgb(0xb3, 0xb3, 0xb3),
-            dim: Color32::from_rgb(0x7c, 0x7c, 0x7c),
+            secondary: Color32::from_rgb(0xa3, 0xa3, 0xa3),
+            dim: Color32::from_rgb(0x70, 0x70, 0x70),
             accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
             accent_hover: Color32::from_rgb(0x3b, 0xe4, 0x77),
             on_accent: Color32::from_rgb(0x00, 0x00, 0x00),
             danger: Color32::from_rgb(0xf1, 0x5e, 0x6c),
             warning: Color32::from_rgb(0xff, 0xa4, 0x2b),
-            overlay: Color32::from_rgb(0x28, 0x28, 0x28),
+            overlay: Color32::from_rgb(0x14, 0x14, 0x14),
             shadow: Color32::from_black_alpha(160),
             tint: Color32::TRANSPARENT,
         }
@@ -67,15 +67,15 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xe9, 0xea, 0xec),
+            window: Color32::from_rgb(0xff, 0xff, 0xff),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xf1, 0xf2, 0xf4),
-            surface_hover: Color32::from_rgb(0xe6, 0xe7, 0xea),
-            surface_active: Color32::from_rgb(0xda, 0xdc, 0xe0),
-            outline: Color32::from_rgb(0xdd, 0xdf, 0xe3),
-            text: Color32::from_rgb(0x12, 0x12, 0x12),
-            secondary: Color32::from_rgb(0x55, 0x57, 0x5c),
-            dim: Color32::from_rgb(0x8a, 0x8d, 0x93),
+            surface: Color32::from_rgb(0xf0, 0xf0, 0xf0),
+            surface_hover: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            surface_active: Color32::from_rgb(0xd8, 0xd8, 0xd8),
+            outline: Color32::from_rgb(0xe3, 0xe3, 0xe3),
+            text: Color32::from_rgb(0x00, 0x00, 0x00),
+            secondary: Color32::from_rgb(0x5c, 0x5c, 0x5c),
+            dim: Color32::from_rgb(0x8c, 0x8c, 0x8c),
             accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
             accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
             on_accent: Color32::WHITE,
@@ -260,8 +260,8 @@ pub const RADIUS: u8 = 8;
 /// How much of the text colour washes a resting control, and a hovered one.
 pub const CONTROL_WASH: f32 = 0.08;
 pub const CONTROL_HOVER_WASH: f32 = 0.14;
-/// The window's colour between its rounded panels, and around them.
-pub const PANEL_GAP: i8 = 8;
+/// The room between panels: none, lines divide them.
+pub const PANEL_GAP: i8 = 0;
 pub const RADIUS_SMALL: u8 = 4;
 /// The corners of controls: buttons, chips, fields, badges and avatars.
 pub const CONTROL_RADIUS: u8 = 6;
@@ -306,7 +306,7 @@ pub const ROW_HEIGHT: f32 = 56.0;
 pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
 /// The compact track list: one line, no cover.
 pub const THIN_ROW_HEIGHT: f32 = 36.0;
-pub const PLAYER_BAR_HEIGHT: f32 = 88.0;
+pub const PLAYER_BAR_HEIGHT: f32 = 72.0;
 /// The narrowest either right-hand panel goes. The queue and the lyrics
 /// take the same edge and swap places there, so a width that suits one
 /// has to suit the other, or the window would jump on the swap.
@@ -693,18 +693,13 @@ fastframe_icons::icons! {
 }
 
 /// A static icon.
-/// The frame of one of the window's rounded panels, the sidebar, the page
-/// and the side panels: the panel colour, set off from the window's edge
-/// and its neighbours by `gaps`.
+/// The frame of one of the window's regions, the sidebar, the page and the
+/// side panels: flat on the panel colour.
 pub fn panel_frame(palette: &Palette, gaps: egui::Margin) -> egui::Frame {
-    egui::Frame::new()
-        .fill(palette.panel)
-        .corner_radius(RADIUS)
-        .outer_margin(gaps)
+    egui::Frame::new().fill(palette.panel).outer_margin(gaps)
 }
 
-/// The gaps a panel keeps: from the window's edge or a neighbour on the
-/// sides asked for, and from the window's top and the player bar.
+/// The gaps a panel keeps from its neighbours: none, see [`PANEL_GAP`].
 pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
     egui::Margin {
         left: if left { PANEL_GAP } else { 0 },
@@ -714,19 +709,21 @@ pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
     }
 }
 
-/// Rounds the corners of a panel drawn with [`panel_frame`] over whatever
-/// its contents drew there, such as a cover's wash or a scrolled row, by
-/// painting the window's colour just outside the curve. `rect` is the
-/// panel's whole rect, gaps included.
+/// Draws the thin line that divides a side panel at `rect` from the page:
+/// on its right for a panel at the window's left, on its left for one at
+/// the right. The page draws none.
 pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Palette) {
-    let ctx = ui.ctx();
-    let painter = egui::Painter::new(ctx.clone(), ui.layer_id(), ctx.content_rect());
-    painter.rect_stroke(
-        rect - gaps,
-        RADIUS,
-        Stroke::new(f32::from(RADIUS) * 0.5, palette.window),
-        egui::StrokeKind::Outside,
-    );
+    let window = ui.ctx().content_rect();
+    let rect = rect - gaps;
+    let x = if rect.left() <= window.left() + 1.0 && rect.right() < window.right() - 1.0 {
+        rect.right() - 0.5
+    } else if rect.right() >= window.right() - 1.0 && rect.left() > window.left() + 1.0 {
+        rect.left() + 0.5
+    } else {
+        return;
+    };
+    let painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), window);
+    painter.vline(x, rect.y_range(), Stroke::new(1.0, palette.outline));
 }
 
 pub fn icon(ui: &mut egui::Ui, icon: Icon, size: f32, color: Color32) -> Response {
@@ -779,11 +776,37 @@ pub fn icon_button(
     hover: Color32,
     tooltip: &str,
 ) -> Response {
+    boxed_icon_button(ui, icon, size, color, hover, true, tooltip)
+}
+
+/// An [`icon_button`] without its outline, for a button inside a list row,
+/// where a box on every row is noise: its square shows under the pointer or
+/// the keyboard only.
+pub fn row_icon_button(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    size: f32,
+    color: Color32,
+    hover: Color32,
+    tooltip: &str,
+) -> Response {
+    boxed_icon_button(ui, icon, size, color, hover, false, tooltip)
+}
+
+fn boxed_icon_button(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    size: f32,
+    color: Color32,
+    hover: Color32,
+    boxed: bool,
+    tooltip: &str,
+) -> Response {
     // A hidden row button (a song row's heart and More off hover) keeps its
     // place, focus and name but paints nothing anyway.
     let hidden = ui.opacity() == 0.0;
     let ctx = ui.ctx().clone();
-    let response = show_icon_button(&ctx, icon, size, color, hover, hidden, |button| {
+    let response = show_icon_button(&ctx, icon, size, color, hover, hidden, boxed, |button| {
         ui.add(button)
     });
     name_icon_button(ui, response, tooltip)
@@ -809,9 +832,16 @@ pub fn icon_button_at(
     hidden: bool,
     tooltip: &str,
 ) -> Response {
-    let response = show_icon_button(ui.ctx(), icon, size, color, hover, hidden, |button| {
-        button.show_at(ui, id, rect)
-    });
+    let response = show_icon_button(
+        ui.ctx(),
+        icon,
+        size,
+        color,
+        hover,
+        hidden,
+        false,
+        |button| button.show_at(ui, id, rect),
+    );
     name_icon_button(ui, response, tooltip)
 }
 
@@ -833,13 +863,43 @@ pub fn icon_button_in_cell(
     hidden: bool,
     tooltip: &str,
 ) -> Response {
-    let response = show_icon_button(ui.ctx(), icon, size, color, hover, hidden, |button| {
+    let response = show_icon_button(ui.ctx(), icon, size, color, hover, hidden, true, |button| {
         button.show_in_cell(ui, id, cell)
     });
     name_icon_button(ui, response, tooltip)
 }
 
+/// A [`row_icon_button`] in `cell`, as [`icon_button_in_cell`].
+#[allow(
+    clippy::too_many_arguments,
+    reason = "icon_button's own arguments and where to draw it"
+)]
+pub fn row_icon_button_in_cell(
+    ui: &egui::Ui,
+    id: egui::Id,
+    cell: Rect,
+    icon: Icon,
+    size: f32,
+    color: Color32,
+    hover: Color32,
+    hidden: bool,
+    tooltip: &str,
+) -> Response {
+    let response = show_icon_button(
+        ui.ctx(),
+        icon,
+        size,
+        color,
+        hover,
+        hidden,
+        false,
+        |button| button.show_in_cell(ui, id, cell),
+    );
+    name_icon_button(ui, response, tooltip)
+}
+
 /// Builds an icon button and hands it to `show`.
+#[allow(clippy::too_many_arguments, reason = "the pieces of one icon button")]
 fn show_icon_button(
     ctx: &egui::Context,
     icon: Icon,
@@ -847,6 +907,7 @@ fn show_icon_button(
     color: Color32,
     hover: Color32,
     hidden: bool,
+    boxed: bool,
     show: impl FnOnce(fastframe_ui::Button<'_>) -> Response,
 ) -> Response {
     // The control's height for its size: a bare icon button that names
@@ -868,6 +929,7 @@ fn show_icon_button(
             size,
             color,
             hover,
+            boxed,
         };
         show(button.style(&style))
     }
@@ -889,10 +951,10 @@ fn name_icon_button(ui: &egui::Ui, response: Response, tooltip: &str) -> Respons
 }
 
 /// The corner of a button `side` points tall that holds an icon: every button
-/// is a rounded square, its corner growing with it. Buttons with words round
+/// is a rounded square. Buttons with words round
 /// at [`RADIUS`].
 pub fn button_radius(side: f32) -> f32 {
-    (side * 0.28).round()
+    if side > 40.0 { 12.0 } else { f32::from(RADIUS) }
 }
 
 /// The side of the square `icon_button` draws for a `size`-point icon:
@@ -1083,6 +1145,16 @@ pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: 
             .role(role)
             .size(fastframe_ui::Size::Medium)
             .style(&crate::look::ActionStyle),
+    )
+}
+
+/// A filter chip: fully round, the chosen one filled.
+pub fn chip(ui: &mut egui::Ui, label: &str, active: bool) -> Response {
+    ui.add(
+        fastframe_ui::Button::new(label)
+            .selected(active)
+            .size(fastframe_ui::Size::XSmall)
+            .style(&crate::look::CHIP),
     )
 }
 

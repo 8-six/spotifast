@@ -241,8 +241,9 @@ fn the_listening_activity_button_never_crowds_the_transport() {
             assert!(shown_at.is_none(), "it stays once shown, gone at {width}");
         }
     }
-    assert!(button_at.is_some_and(|width| width > 760.0 && width <= 840.0));
-    assert!(shown_at.is_some_and(|width| Some(width) > button_at && width <= 920.0));
+    // The times flank the transport on its own line, which takes room.
+    assert!(button_at.is_some_and(|width| width > 760.0 && width <= 860.0));
+    assert!(shown_at.is_some_and(|width| Some(width) > button_at && width <= 940.0));
     app.backend.shutdown();
 }
 

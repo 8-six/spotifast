@@ -1239,7 +1239,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             (Filter::Artists, gettext(locale, "Artists")),
             (Filter::Podcasts, gettext(locale, "Podcasts")),
         ] {
-            if theme::soft_button(ui, &palette, None, &label, chosen == Some(value)).clicked() {
+            if theme::chip(ui, &label, chosen == Some(value)).clicked() {
                 // Clicking the chosen filter again shows everything.
                 chosen = (chosen != Some(value)).then_some(value);
             }
@@ -1248,7 +1248,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             // Translators: Library filter for playlists created by the signed-in user.
             let label = gettext(locale, "By You");
             let by_you = app.settings.library_by_you;
-            let response = theme::soft_button(ui, &palette, None, &label, by_you);
+            let response = theme::chip(ui, &label, by_you);
             response.widget_info(|| {
                 egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), by_you, &*label)
             });
@@ -1261,7 +1261,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             // Translators: Library filter for what is downloaded.
             let label = gettext(locale, "Downloaded");
             let downloaded = app.settings.library_downloaded;
-            let response = theme::soft_button(ui, &palette, None, &label, downloaded);
+            let response = theme::chip(ui, &label, downloaded);
             response.widget_info(|| {
                 egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), downloaded, &*label)
             });

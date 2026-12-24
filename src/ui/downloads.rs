@@ -554,7 +554,7 @@ fn paint_bar(ui: &Ui, palette: &Palette, track: Rect, fraction: f32, fill: egui:
 fn row_controls(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
     let locale = app.locale;
     let uri = &entry.group.uri;
-    if theme::icon_button(
+    if theme::row_icon_button(
         ui,
         Icon::Trash,
         18.0,
@@ -585,7 +585,7 @@ fn row_controls(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
         Status::Done { .. } => None,
     };
     if entry.outdated
-        && theme::icon_button(
+        && theme::row_icon_button(
             ui,
             Icon::Refresh,
             18.0,
@@ -598,7 +598,7 @@ fn row_controls(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
         act(app, DownloadAction::Update(Some(uri.clone())));
     }
     if let Some((icon, label, action)) = control
-        && theme::icon_button(ui, icon, 18.0, palette.secondary, palette.text, &label).clicked()
+        && theme::row_icon_button(ui, icon, 18.0, palette.secondary, palette.text, &label).clicked()
     {
         act(app, action);
     }

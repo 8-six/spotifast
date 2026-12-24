@@ -52,7 +52,7 @@ pub fn colors(palette: &Palette) -> Colors {
 /// The heights Spotifast's controls come in, by fastframe-ui size: the
 /// 28-point icon button, the 30-point soft button and 30-point toolbar
 /// icons, the 32-point pill, and the player's 38-point controls.
-const HEIGHTS: [f32; 4] = [28.0, 30.0, 32.0, 38.0];
+const HEIGHTS: [f32; 4] = [28.0, 32.0, 32.0, 38.0];
 
 /// Spotifast's look: fastframe's, with Spotifast's corners, control
 /// heights, menu rows and shadows, in `palette`.
@@ -123,6 +123,8 @@ pub struct IconStyle {
     pub size: f32,
     pub color: Color32,
     pub hover: Color32,
+    /// Outlined at rest; a button in a list row is not.
+    pub boxed: bool,
 }
 
 impl ButtonStyle for IconStyle {
@@ -140,16 +142,25 @@ impl ButtonStyle for IconStyle {
         } else {
             self.size
         };
-        let wash = if state.enabled && (state.hovered || state.pressed) {
-            crate::theme::CONTROL_HOVER_WASH
-        } else {
-            crate::theme::CONTROL_WASH
-        };
-        button.painter().rect_filled(
-            button.rect,
-            crate::theme::button_radius(button.rect.height()),
-            button.tokens().foreground.gamma_multiply(wash),
-        );
+        let radius = crate::theme::button_radius(button.rect.height());
+        if state.enabled && (state.hovered || state.pressed || state.focused) {
+            button.painter().rect_filled(
+                button.rect,
+                radius,
+                button
+                    .tokens()
+                    .foreground
+                    .gamma_multiply(crate::theme::CONTROL_WASH),
+            );
+        }
+        if self.boxed {
+            button.painter().rect_stroke(
+                button.rect,
+                radius,
+                egui::Stroke::new(1.0, button.tokens().border),
+                StrokeKind::Inside,
+            );
+        }
         let icon_rect = Rect::from_center_size(
             button.rect.center() + crate::theme::play_glyph_offset(self.icon, size),
             Vec2::splat(size),
@@ -159,9 +170,11 @@ impl ButtonStyle for IconStyle {
     }
 }
 
-/// The muted rounded button of row and header actions: a surface fill
-/// that lifts on hover, inverted while selected.
-pub struct SoftStyle;
+/// The quiet button of row and header actions: an outline that washes on
+/// hover, inverted while selected. Filter chips are its round `pill`.
+pub struct SoftStyle {
+    pub pill: bool,
+}
 
 impl ButtonStyle for SoftStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
@@ -172,18 +185,29 @@ impl ButtonStyle for SoftStyle {
         let fill = if state.selected {
             theme.foreground
         } else if state.hovered {
-            theme
-                .foreground
-                .gamma_multiply(crate::theme::CONTROL_HOVER_WASH)
-        } else {
             theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH)
+        } else {
+            Color32::TRANSPARENT
         };
         let text = if state.selected {
             theme.background
         } else {
             theme.foreground
         };
-        button.paint_frame(f32::from(RADIUS), fill, None);
+        let radius = if self.pill {
+            button.rect.height() / 2.0
+        } else {
+            f32::from(RADIUS)
+        };
+        button.paint_frame(radius, fill, None);
+        if !state.selected {
+            button.painter().rect_stroke(
+                button.rect,
+                radius,
+                egui::Stroke::new(1.0, theme.border),
+                StrokeKind::Inside,
+            );
+        }
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }
@@ -212,7 +236,8 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 }
 
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
-pub static SOFT: SoftStyle = SoftStyle;
+pub static SOFT: SoftStyle = SoftStyle { pill: false };
+pub static CHIP: SoftStyle = SoftStyle { pill: true };
 
 /// The settings switch: fastframe's switch with the controls' corners in
 /// place of a pill, so its track and thumb match every other control.

@@ -109,6 +109,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     player_bar::show(app, ui);
     // The room above the player bar, which the Now Playing view covers.
     let above = ui.available_rect_before_wrap();
+    divide(ui, &app.palette, above.bottom());
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
     } else if playing_view < 1.0 {
@@ -121,6 +122,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             .show_separator_line(false)
             .frame(Frame::new())
             .show(ui, |ui| topbar::show(app, ui));
+        divide(ui, &app.palette, ui.available_rect_before_wrap().top());
         if app.settings.sidebar_visible {
             sidebar::show(app, ui);
         }
@@ -152,6 +154,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
     app.palette = own_palette;
+}
+
+/// The thin line across the window between two of its regions.
+fn divide(ui: &egui::Ui, palette: &theme::Palette, y: f32) {
+    ui.painter().hline(
+        ui.max_rect().x_range(),
+        y - 0.5,
+        egui::Stroke::new(1.0, palette.outline),
+    );
 }
 
 fn startup_shell(app: &App, ui: &mut egui::Ui) {

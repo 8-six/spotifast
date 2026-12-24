@@ -12,8 +12,10 @@ use crate::theme::{self, Icon, Palette};
 
 /// The gap the bar keeps between everything it lays out.
 const ITEM_SPACING: f32 = 8.0;
+/// The bar's own side padding; the page's is wider.
+const BAR_PADDING: f32 = 16.0;
 /// The account avatar, and the icon in each of the three buttons beside it.
-const AVATAR_SIZE: f32 = 36.0;
+const AVATAR_SIZE: f32 = 32.0;
 const ICON_BUTTON_ICON: f32 = 19.0;
 /// `theme::icon_button` pads its icon by 12 px.
 const ICON_BUTTON_SIZE: f32 = ICON_BUTTON_ICON + 12.0;
@@ -28,7 +30,7 @@ const UPDATE_BADGE_PADDING: f32 = 32.0;
 /// The width the search field aims for, the most it ever takes, and the
 /// least it shrinks to before the badges give up their labels instead.
 const SEARCH_IDEAL: f32 = 200.0;
-const SEARCH_MAX: f32 = 440.0;
+const SEARCH_MAX: f32 = 380.0;
 const SEARCH_FLOOR: f32 = 130.0;
 // After the badges collapse, a right panel can leave less than 130 points.
 // Keep the original 80-point minimum inside the page's own toolbar.
@@ -39,13 +41,11 @@ const SEARCH_MIN: f32 = 80.0;
 /// button, so this counts three gaps, not four. The spinner and the badges
 /// are measured on top of it because they come and go.
 const RIGHT_CONTROLS_WIDTH: f32 =
-    super::widgets::PAGE_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
+    BAR_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
 
 /// What precedes the field until the bar has drawn once: the page padding,
 /// the back, forward and Home buttons and the gaps after them.
-const LEAD_GUESS: f32 = super::widgets::PAGE_PADDING + 3.0 * 32.0 + 4.0 * ITEM_SPACING + 8.0;
-/// The Home button beside the field, with its gap.
-const HOME_WIDTH: f32 = 32.0 + ITEM_SPACING;
+const LEAD_GUESS: f32 = BAR_PADDING + 3.0 * 32.0 + 4.0 * ITEM_SPACING + 8.0;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
@@ -132,11 +132,13 @@ fn badge(
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), galley.text())
     });
-    ui.painter().rect_filled(
-        rect,
-        CornerRadius::same(theme::RADIUS),
-        palette.accent.gamma_multiply(0.16),
-    );
+    if response.hovered() || response.has_focus() {
+        ui.painter().rect_filled(
+            rect,
+            CornerRadius::same(theme::RADIUS),
+            palette.accent.gamma_multiply(0.16),
+        );
+    }
     let icon_center = if labels {
         pos2(rect.left() + 14.0, rect.center().y)
     } else {
@@ -173,13 +175,16 @@ fn nav_button(
     );
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
     if ui.is_rect_visible(rect) {
-        let fill = if palette.dark {
-            egui::Color32::from_black_alpha(90)
-        } else {
-            egui::Color32::from_black_alpha(20)
-        };
-        ui.painter()
-            .rect_filled(rect, theme::button_radius(rect.height()), fill);
+        let radius = theme::button_radius(rect.height());
+        if enabled && (response.hovered() || response.has_focus()) {
+            ui.painter().rect_filled(rect, radius, palette.surface);
+        }
+        ui.painter().rect_stroke(
+            rect,
+            radius,
+            egui::Stroke::new(1.0, palette.outline),
+            egui::StrokeKind::Inside,
+        );
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {
@@ -187,7 +192,7 @@ fn nav_button(
         } else {
             palette.secondary
         };
-        theme::paint_icon(ui, icon, rect, 20.0, color);
+        theme::paint_icon(ui, icon, rect, 18.0, color);
     }
     theme::focus_ring(ui, &response);
     if enabled {
@@ -237,7 +242,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         vec2(width, content_height - top_padding),
         Layout::left_to_right(Align::Center),
         |ui| {
-            ui.add_space(super::widgets::PAGE_PADDING + left_controls);
+            ui.add_space(BAR_PADDING + left_controls);
             ui.spacing_mut().item_spacing.x = ITEM_SPACING;
             if !app.settings.sidebar_visible {
                 if nav_button(
@@ -277,6 +282,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             .clicked()
             {
                 app.actions.push(Action::Forward);
+            }
+            if nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked() {
+                app.actions.push(Action::Open(Page::Home));
             }
             ui.add_space(8.0);
 
@@ -342,22 +350,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     0.0
                 };
 
-            let search_room =
-                (ui.available_width() - window_controls.topbar_width - HOME_WIDTH).max(0.0);
-            // What sits before the field: the page padding, the navigation
-            // and Home buttons, and any window buttons. The window keeps room
-            // for it (`least_width`).
-            let lead = width - ui.available_width() + window_controls.topbar_width + HOME_WIDTH;
+            let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
+            // What sits before the field: the padding, the navigation and
+            // Home buttons, and any window buttons. The window keeps room for
+            // it (`least_width`).
+            let lead = width - ui.available_width() + window_controls.topbar_width;
             ui.ctx().data_mut(|data| data.insert_temp(lead_id(), lead));
             let fit = topbar_fit(search_room, controls, badges(true), badges(false));
             let search_width = fit.search;
-            // Home and the field sit in the middle of the window when the
-            // room beside them allows, and slide left as it runs out.
+            // The field starts on the page's left edge when the room beside
+            // it allows, and slides left as it runs out.
             let spare = search_room - controls - badges(fit.labels) - search_width;
-            let centred = ui.max_rect().center().x - (HOME_WIDTH + search_width) / 2.0;
-            ui.add_space((centred - ui.cursor().min.x).clamp(0.0, spare.max(0.0)));
-            if nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked() {
-                app.actions.push(Action::Open(Page::Home));
+            if app.settings.sidebar_visible {
+                let page = app.settings.sidebar_width + super::widgets::PAGE_PADDING;
+                ui.add_space((page - ui.cursor().min.x).clamp(0.0, spare.max(0.0)));
             }
             let id = egui::Id::unique("global-search");
             let before = app.search.query.clone();
@@ -432,7 +438,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(window_controls.topbar_width);
-                ui.add_space(super::widgets::PAGE_PADDING);
+                ui.add_space(BAR_PADDING);
                 // Account.
                 let (name, avatar) = app
                     .user
@@ -460,7 +466,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         palette.surface
                     };
-                    ui.painter().circle_filled(rect.center(), 18.0, fill);
+                    ui.painter().circle_filled(rect.center(), 16.0, fill);
                     let inner = egui::Rect::from_center_size(rect.center(), Vec2::splat(28.0));
                     match avatar.as_deref() {
                         Some(url) => super::widgets::paint_cover(

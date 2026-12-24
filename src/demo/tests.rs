@@ -4801,7 +4801,7 @@ fn clicking_the_player_bars_empty_space_cycles_the_visualizer() {
     };
     draw(&mut app, vec![]);
     // The margin at the bar's left edge, beside the cover.
-    let empty = egui::pos2(6.0, 796.0);
+    let empty = egui::pos2(6.0, 770.0);
     draw(&mut app, pointer_click(empty, egui::PointerButton::Primary));
     assert!(
         app.actions
@@ -4821,7 +4821,7 @@ fn clicking_the_player_bars_empty_space_cycles_the_visualizer() {
 
     // The play button, in the middle of the bar, is still the play button.
     app.actions.clear();
-    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0);
     draw(&mut app, pointer_click(play, egui::PointerButton::Primary));
     assert!(
         !app.actions
@@ -4875,14 +4875,14 @@ fn the_visualizer_tooltip_stays_off_the_player_bar_controls() {
     let tip = "Click to change the visualizer";
 
     // #given the tooltip shown over the empty margin beside the cover
-    let empty = egui::pos2(6.0, 796.0);
+    let empty = egui::pos2(6.0, 770.0);
     for _ in 0..3 {
         draw(&mut app, empty);
     }
     assert!(draw(&mut app, empty).iter().any(|text| text == tip));
 
     // #when the pointer moves onto the play button
-    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0);
     for _ in 0..3 {
         draw(&mut app, play);
     }
@@ -4927,7 +4927,7 @@ fn the_format_badge_shows_its_own_tooltip() {
     };
 
     // #given the visualizer's tooltip shown over the empty space
-    let empty = egui::pos2(6.0, 796.0);
+    let empty = egui::pos2(6.0, 770.0);
     for _ in 0..3 {
         draw(&mut app, empty);
     }
@@ -4953,7 +4953,7 @@ fn the_format_badge_shows_its_own_tooltip() {
 }
 
 /// Hovering the player bar's play button with a custom dark theme fills
-/// it in the theme's text colour, never a hard-coded white (#1426).
+/// it in the theme's own accent, never a hard-coded white (#1426).
 #[cfg(feature = "demo")]
 #[test]
 fn the_play_buttons_hover_follows_a_custom_theme() {
@@ -5013,7 +5013,7 @@ fn the_play_buttons_hover_follows_a_custom_theme() {
     };
 
     // #when the pointer rests on the play button
-    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0 - 10.0);
+    let play = egui::pos2(640.0, 800.0 - crate::theme::PLAYER_BAR_HEIGHT / 2.0);
     for _ in 0..3 {
         draw(&mut app, play);
     }
@@ -5021,7 +5021,7 @@ fn the_play_buttons_hover_follows_a_custom_theme() {
 
     // #then the disc grows in the theme's own hover, not white
     // The cover placeholder is a square too, so look for the hover fill.
-    assert!(fills.contains(&app.palette.text_hover()), "{fills:?}");
+    assert!(fills.contains(&app.palette.accent_hover), "{fills:?}");
     assert!(!fills.contains(&egui::Color32::WHITE), "{fills:?}");
     app.backend.shutdown();
 }

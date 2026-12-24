@@ -22,7 +22,7 @@ pub const CARD_ART: f32 = CARD_WIDTH - 24.0;
 /// The cover of a leading shelf's card.
 pub const LARGE_CARD_ART: f32 = 196.0;
 pub const CARD_GAP: f32 = 14.0;
-pub const PAGE_PADDING: f32 = 24.0;
+pub const PAGE_PADDING: f32 = 32.0;
 
 /// Draws an image (or a placeholder) in a square.
 pub fn cover(
@@ -2744,7 +2744,7 @@ pub(crate) fn heart_cell(
     let saved = app.is_saved(row.item.uri());
     let hidden = heart_hidden(ui, look, saved, id);
     let (icon, color, hover, tooltip) = heart_look(app, saved);
-    if theme::icon_button_in_cell(
+    if theme::row_icon_button_in_cell(
         ui, id, heart_rect, icon, 16.0, color, hover, hidden, &tooltip,
     )
     .clicked()
@@ -2851,7 +2851,7 @@ pub(crate) fn more_cell(
 ) {
     let hidden = more_hidden(ui, look, menu_id, id);
     let palette = app.palette;
-    let more = theme::icon_button_in_cell(
+    let more = theme::row_icon_button_in_cell(
         ui,
         id,
         more_rect,
@@ -3718,16 +3718,25 @@ pub fn thin_slider(
     thin_slider_at(ui, palette, id, label, value, rect, wheel_step)
 }
 
-/// A [`thin_slider`] over `rect`, without a place in `ui`'s layout.
-pub fn thin_slider_at(
+/// What a slider did this frame and how it stands, for painting it.
+struct SliderState {
+    event: SliderEvent,
+    response: egui::Response,
+    shown: f32,
+    /// Under the pointer, the keyboard or a drag.
+    active: bool,
+}
+
+/// The behaviour of a slider over `rect`, without its painting: dragging,
+/// clicking, the wheel, the arrow keys and screen readers.
+fn slider_at(
     ui: &Ui,
-    palette: &Palette,
     id: egui::Id,
     label: &str,
     value: f32,
     rect: Rect,
     wheel_step: Option<f32>,
-) -> SliderEvent {
+) -> SliderState {
     let response = ui.interact(rect, id, Sense::click_and_drag());
     let dragging_value = ui.data(|data| data.get_temp::<f32>(id));
     let pointer_value = response
@@ -3814,11 +3823,35 @@ pub fn thin_slider_at(
             node.add_action(Action::Increment);
         }
     });
+    let active = response.hovered()
+        || response.has_focus()
+        || response.dragged()
+        || dragging_value.is_some();
+    SliderState {
+        event,
+        response,
+        shown,
+        active,
+    }
+}
+
+/// A [`thin_slider`] over `rect`, without a place in `ui`'s layout.
+pub fn thin_slider_at(
+    ui: &Ui,
+    palette: &Palette,
+    id: egui::Id,
+    label: &str,
+    value: f32,
+    rect: Rect,
+    wheel_step: Option<f32>,
+) -> SliderEvent {
+    let SliderState {
+        event,
+        shown,
+        active,
+        ..
+    } = slider_at(ui, id, label, value, rect, wheel_step);
     if ui.is_rect_visible(rect) {
-        let active = response.hovered()
-            || response.has_focus()
-            || response.dragged()
-            || dragging_value.is_some();
         let bar = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.0));
         let track_color = if palette.dark {
             Color32::from_white_alpha(50)
@@ -3844,6 +3877,56 @@ pub fn thin_slider_at(
     event
 }
 
+/// The height of the edge slider's line at rest and under the pointer, and
+/// of the strip above the window's edge that takes the pointer.
+const EDGE_LINE: (f32, f32) = (4.0, 6.0);
+pub const EDGE_HIT: f32 = 12.0;
+
+/// The seek line glued to the bottom of `rect`, across its whole width: it
+/// thickens under the pointer, shows a thumb and says the time there.
+pub fn edge_slider(
+    ui: &Ui,
+    palette: &Palette,
+    id: egui::Id,
+    label: &str,
+    value: f32,
+    rect: Rect,
+    time_at: impl Fn(f32) -> String,
+) -> SliderEvent {
+    let hit = Rect::from_min_max(pos2(rect.left(), rect.bottom() - EDGE_HIT), rect.max);
+    let SliderState {
+        event,
+        response,
+        shown,
+        active,
+    } = slider_at(ui, id, label, value, hit, None);
+    let height = if active { EDGE_LINE.1 } else { EDGE_LINE.0 };
+    let track = Rect::from_min_max(pos2(rect.left(), rect.bottom() - height), rect.max);
+    ui.painter().rect_filled(track, 0.0, palette.surface_active);
+    let mut filled = track;
+    filled.set_width(track.width() * shown.clamp(0.0, 1.0));
+    ui.painter().rect_filled(filled, 0.0, palette.accent);
+    if active {
+        theme::dot(
+            ui.painter(),
+            pos2(
+                filled
+                    .right()
+                    .clamp(track.left() + 6.0, track.right() - 6.0),
+                track.center().y - 3.0,
+            ),
+            6.0,
+            palette.text,
+        );
+    }
+    theme::focus_ring(ui, &response);
+    if let Some(pointer) = response.hover_pos() {
+        let at = ((pointer.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+        response.on_hover_text_at_pointer(time_at(at));
+    }
+    event
+}
+
 /// A tab-like chip row: returns the newly selected index, if any.
 pub fn chips<T: PartialEq + Copy>(
     ui: &mut Ui,
@@ -3856,7 +3939,7 @@ pub fn chips<T: PartialEq + Copy>(
     chip_row(ui, id, palette.panel, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
-            let chip = theme::soft_button(ui, palette, None, label, *value == current);
+            let chip = theme::chip(ui, label, *value == current);
             if chip.clicked() {
                 chip.scroll_to_me(None);
                 selected = Some(*value);
@@ -3870,7 +3953,7 @@ pub fn chips<T: PartialEq + Copy>(
 /// many rows as they need, so every choice is in sight.
 pub fn wrapped_chips<T: PartialEq + Copy>(
     ui: &mut Ui,
-    palette: &Palette,
+    _palette: &Palette,
     options: &[(T, &str)],
     current: T,
 ) -> Option<T> {
@@ -3878,7 +3961,7 @@ pub fn wrapped_chips<T: PartialEq + Copy>(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
-            if theme::soft_button(ui, palette, None, label, *value == current).clicked() {
+            if theme::chip(ui, label, *value == current).clicked() {
                 selected = Some(*value);
             }
         }
@@ -4012,12 +4095,12 @@ pub fn search_field(
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let has_focus = ui.memory(|memory| memory.has_focus(id));
-    let fill = if has_focus {
-        palette.surface_hover
-    } else {
-        palette.surface
-    };
-    ui.painter().rect_filled(rect, theme::CONTROL_RADIUS, fill);
+    ui.painter().rect_stroke(
+        rect,
+        theme::RADIUS,
+        Stroke::new(1.0, palette.outline),
+        egui::StrokeKind::Inside,
+    );
     if has_focus {
         ui.painter().rect_stroke(
             rect,
