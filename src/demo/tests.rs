@@ -40,6 +40,29 @@ fn accessible_app(name: &str) -> (egui::Context, App) {
     (ctx, app)
 }
 
+/// The statistics page ranks what was played and says when there is
+/// nothing to rank.
+#[test]
+fn the_listening_page_ranks_plays_and_has_an_empty_state() {
+    let (ctx, mut app) = accessible_app("listening");
+    let drawn = |app: &mut App| -> Vec<String> {
+        view_frame(&ctx, app, vec![], crate::ui::stats::page)
+            .into_iter()
+            .map(|(text, _)| text)
+            .collect()
+    };
+    let text = drawn(&mut app);
+    for label in ["Your listening", "Top artists", "Top albums", "Top songs"] {
+        assert!(text.iter().any(|text| text == label), "{label}: {text:?}");
+    }
+    app.apply(Action::ClearPlayHistory, &ctx);
+    let text = drawn(&mut app);
+    assert!(
+        text.iter().any(|text| text == "Nothing to show yet"),
+        "{text:?}"
+    );
+}
+
 /// #576: the Library heading never runs under the header's buttons. It
 /// shrinks a little for a long translation and gives way entirely in
 /// the narrowest sidebar, but stays where there is room.

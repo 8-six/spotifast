@@ -612,6 +612,16 @@ pub fn populate(app: &mut App) {
             })
             .collect(),
     );
+    // Listening statistics: some songs far more than others, over a year.
+    app.stats = Default::default();
+    let now = Timestamp::now().as_second();
+    for (index, track) in tracks.iter().take(24).enumerate() {
+        for play in 0..(24 - index) {
+            let ago = (play * (index % 5 + 1) * 9) as i64 * 24 * 60 * 60 / 4;
+            app.stats
+                .record(track, now - ago - index as i64 * 600, track.duration_ms);
+        }
+    }
     // Recents tab (queue sidebar) – deduped, timestamped, paginated.
     let recents_now = Timestamp::now();
     app.recents.items = tracks
@@ -1216,6 +1226,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
     }
     for surface in show.unwrap_or("").split(',').map(str::trim) {
         match surface {
+            "stats-empty" => app.stats.clear(),
             "recommendations-denied-before"
             | "recommendations-denied"
             | "recommendations-network"

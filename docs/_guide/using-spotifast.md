@@ -769,6 +769,20 @@ The same play reported both locally and by Spotify appears once.
 The local list is stored in `history.json` and is never uploaded. Settings →
 Storage shows its location and has a **Clear history** button.
 
+## Your listening
+
+**Your listening**, in the menu under your picture, ranks the songs, artists
+and albums played on this computer over the last 7 days, 4 weeks, 6 months,
+12 months or all time, with the number of plays and the time listened. A play
+counts as it does for the Recent list. Click a song to play the ranking from
+there, or an artist or album to open its page.
+
+These statistics are kept in `stats.json`, apart from the history and for much
+longer (the last 150,000 plays), and are never uploaded. Plays on other devices
+are not included: Spotify reports only the last fifty of them. The first time,
+the page starts from the plays already in the history. **Clear history** in
+Settings → Storage deletes them too.
+
 On Windows, the main window's minimize, maximize, and close buttons share the
 top bar with Spotifast's controls. Drag an empty part of that bar to move or
 snap the window, and drag a window edge or corner to resize it.

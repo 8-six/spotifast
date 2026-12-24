@@ -1448,10 +1448,15 @@ impl App {
                     }
                 });
             }
+            Action::SetStatsPeriod(period) => self.stats_period = period,
             Action::ClearPlayHistory => {
                 self.storage_usage.invalidate();
                 self.plays.clear();
                 self.plays.save(&self.files, &self.dirs.history_file());
+                // A play still counting must not come back after this.
+                self.listening = None;
+                self.stats.clear();
+                self.stats.save(&self.files, &self.dirs.stats_file());
                 self.rebuild_recents();
                 self.toast(gettext(self.locale, "Play history cleared"));
             }

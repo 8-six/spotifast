@@ -76,7 +76,7 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
                     gettext(
                         locale,
                         // Translators: {file} is the path of the play history file.
-                        "Tracks played here are stored in {file}. This file is never uploaded.",
+                        "Tracks played here are stored in {file}, with your listening statistics beside it. Neither is uploaded.",
                     )
                     .replace("{file}", &app.dirs.history_file().display().to_string()),
                     gettext(locale, "Clear history"),
