@@ -2887,9 +2887,12 @@ fn storage_shows_measured_sizes_and_refreshes_after_clearing() {
     let wait = |app: &mut App, expected: [Size; 3], art: bool| {
         let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
         loop {
-            let text = settings_text(&ctx, app, "Storage");
+            // Judged before drawing: a scan that ends while a frame is
+            // drawn is not in that frame's text yet.
             let sizes = &app.storage_usage.sizes;
-            if (!art || sizes[0] == expected[0]) && sizes[1..] == expected[1..] {
+            let settled = (!art || sizes[0] == expected[0]) && sizes[1..] == expected[1..];
+            let text = settings_text(&ctx, app, "Storage");
+            if settled {
                 break text;
             }
             assert!(
