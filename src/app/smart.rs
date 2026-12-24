@@ -12,10 +12,10 @@ const STATION_WAIT: Duration = Duration::from_secs(12);
 /// How long the rest of the list is waited for.
 const LIST_WAIT: Duration = Duration::from_secs(120);
 
-/// The list's songs, or that they are still on the way.
+/// Whether the whole list is in hand.
 enum Rows {
     Loading,
-    All(Vec<Track>),
+    Complete,
     Failed(String),
 }
 
@@ -53,7 +53,8 @@ impl App {
         }
     }
 
-    /// The rows of the list being mixed, asking for more until it has all.
+    /// Where the list being mixed stands, asking for more of it until it
+    /// has all. Asked every frame, so nothing is copied.
     fn smart_rows(&mut self, source: &Page) -> Rows {
         match source {
             Page::Playlist(id) => {
@@ -64,18 +65,7 @@ impl App {
                     return Rows::Failed(error.clone());
                 }
                 if page.items.is_complete() {
-                    let playlist = format!("spotify:playlist:{id}");
-                    let songs = page
-                        .items
-                        .items
-                        .iter()
-                        .filter_map(|item| match item.playable() {
-                            Some(PlayableItem::Track(track)) => Some(track.clone()),
-                            _ => None,
-                        })
-                        .filter(|track| !self.hidden_in(&playlist, &track.uri))
-                        .collect();
-                    return Rows::All(songs);
+                    return Rows::Complete;
                 }
                 if page.items.base_offset > 0 && !page.items.loading {
                     let id = id.clone();
@@ -88,13 +78,7 @@ impl App {
             }
             Page::LikedSongs => {
                 if self.library.liked.is_complete() {
-                    let songs = self
-                        .library
-                        .liked
-                        .loaded()
-                        .map(|saved| saved.track.clone())
-                        .collect();
-                    return Rows::All(songs);
+                    return Rows::Complete;
                 }
                 if let Some(error) = &self.library.liked.error {
                     return Rows::Failed(error.clone());
@@ -108,6 +92,54 @@ impl App {
             }
             _ => Rows::Failed(String::new()),
         }
+    }
+
+    /// The songs of a complete list, without what it hides.
+    fn smart_songs(&self, source: &Page) -> Vec<Track> {
+        let songs: Vec<&Track> = match source {
+            Page::Playlist(id) => {
+                let playlist = format!("spotify:playlist:{id}");
+                self.playlist_pages
+                    .get(id)
+                    .into_iter()
+                    .flat_map(|page| &page.items.items)
+                    .filter_map(|item| match item.playable() {
+                        Some(PlayableItem::Track(track)) => Some(track),
+                        _ => None,
+                    })
+                    .filter(|track| !self.hidden_in(&playlist, &track.uri))
+                    .collect()
+            }
+            _ => self
+                .library
+                .liked
+                .loaded()
+                .map(|saved| &saved.track)
+                .collect(),
+        };
+        songs
+            .into_iter()
+            .filter(|track| {
+                track.is_playable != Some(false)
+                    && (!track.uri.starts_with(LOCAL_URI_PREFIX)
+                        || self.local_file(&track.uri).is_some())
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// The song a list without a station of its own takes one from.
+    fn smart_seed_song(&self) -> Option<String> {
+        let count = self.library.liked.items.len();
+        if count == 0 {
+            return None;
+        }
+        let from = rand::random_range(0..count);
+        (0..count)
+            .filter_map(|at| self.library.liked.items.get((from + at) % count))
+            .map(|saved| &saved.track.uri)
+            .find(|uri| util::uri_kind(uri) == Some("track"))
+            .cloned()
     }
 
     /// Moves a mix along while it gathers, and keeps removed songs out of
@@ -128,26 +160,14 @@ impl App {
             mix.seed.clone(),
             mix.context_uri.clone(),
         );
-        let songs = match self.smart_rows(&source) {
-            Rows::All(songs) => songs,
+        match self.smart_rows(&source) {
+            Rows::Complete => {}
             Rows::Loading if asked_at.elapsed() < LIST_WAIT => return,
             Rows::Loading => {
                 let message = gettext(self.locale, "Spotify did not send the whole list in time.");
                 return self.fail_smart_shuffle(message.into_owned());
             }
             Rows::Failed(error) => return self.fail_smart_shuffle(error),
-        };
-        let songs: Vec<Track> = songs
-            .into_iter()
-            .filter(|track| {
-                track.is_playable != Some(false)
-                    && (!track.uri.starts_with(LOCAL_URI_PREFIX)
-                        || self.local_file(&track.uri).is_some())
-            })
-            .collect();
-        if songs.is_empty() {
-            let message = gettext(self.locale, "This list has no songs to play.");
-            return self.fail_smart_shuffle(message.into_owned());
         }
 
         let station_off = matches!(
@@ -162,11 +182,7 @@ impl App {
                 // from a song of it.
                 let seed = match source {
                     Page::Playlist(_) => Some(context_uri),
-                    _ => songs
-                        .iter()
-                        .filter(|track| util::uri_kind(&track.uri) == Some("track"))
-                        .nth(rand::random_range(0..songs.len()) / 2)
-                        .map(|track| track.uri.clone()),
+                    _ => self.smart_seed_song(),
                 };
                 if let Some(seed) = &seed {
                     self.load_radio(seed);
@@ -177,16 +193,26 @@ impl App {
                 seed
             }
         };
-        let station = match seed
+        match seed
             .as_deref()
             .and_then(|seed| self.radio_pages.get(seed))
             .map(|page| &page.songs)
         {
-            Some(Loadable::Loaded(songs)) => songs.clone(),
-            Some(Loadable::Failed(_)) | None => Vec::new(),
+            Some(Loadable::Loaded(_) | Loadable::Failed(_)) | None => {}
             Some(_) if asked_at.elapsed() < STATION_WAIT => return,
-            Some(_) => Vec::new(),
-        };
+            Some(_) => {}
+        }
+
+        let songs = self.smart_songs(&source);
+        if songs.is_empty() {
+            let message = gettext(self.locale, "This list has no songs to play.");
+            return self.fail_smart_shuffle(message.into_owned());
+        }
+        let station = seed
+            .as_deref()
+            .and_then(|seed| self.radio_pages.get(seed))
+            .and_then(|page| page.songs.get().cloned())
+            .unwrap_or_default();
 
         let last_played = self.stats.last_played();
         let entries = crate::smart_shuffle::mix(
@@ -199,7 +225,7 @@ impl App {
         self.load_generation = self.load_generation.wrapping_add(1);
         let play = if let Some(mix) = &mut self.smart {
             mix.without_additions = !entries.iter().any(|entry| entry.added);
-            mix.state = State::Ready(entries);
+            mix.state = State::Ready(Arc::new(entries));
             mix.revision = self.load_generation;
             std::mem::take(&mut mix.play_when_ready)
         } else {
@@ -233,7 +259,7 @@ impl App {
         let Some(uri) = uris.get(index).cloned() else {
             return;
         };
-        for entry in entries {
+        for entry in entries.iter() {
             if let Some(id) = &entry.track.id {
                 self.track_cache
                     .entry(id.clone())
@@ -267,7 +293,7 @@ impl App {
             return;
         };
         let before = entries.len();
-        entries.retain(|entry: &Entry| !(entry.added && entry.track.uri == uri));
+        Arc::make_mut(entries).retain(|entry: &Entry| !(entry.added && entry.track.uri == uri));
         if entries.len() == before {
             return;
         }
@@ -395,7 +421,7 @@ mod tests {
         );
     }
 
-    fn entries(app: &App) -> Vec<Entry> {
+    fn entries(app: &App) -> Arc<Vec<Entry>> {
         match &app.smart.as_ref().unwrap().state {
             State::Ready(entries) => entries.clone(),
             other => panic!("not ready: {other:?}"),

@@ -766,8 +766,10 @@ fn listening_statistics_belong_to_their_account() {
     };
     app.last_account = Some("alice".into());
     app.sync_stats_account();
+    app.receive_stats(Duration::from_secs(10));
     assert_eq!(plays(&mut app), 1);
     app.last_account = Some("bob".into());
     app.sync_stats_account();
+    app.receive_stats(Duration::from_secs(10));
     assert_eq!(plays(&mut app), 0);
 }

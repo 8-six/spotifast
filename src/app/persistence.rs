@@ -133,6 +133,7 @@ impl App {
         self.save_settings();
         self.save_session();
         self.finish_listening();
+        self.receive_stats(Duration::from_secs(5));
         self.save_stats();
         self.save_liked_ids();
     }
@@ -208,7 +209,8 @@ impl App {
     /// Waits, for a bounded time, until every handed-over file write is on
     /// the disk. Exit calls it; nothing else should. A timeout is logged.
     pub fn flush_files(&self) -> bool {
-        self.files.flush(fastframe_file::FLUSH_TIMEOUT)
+        let statistics = self.stats_disk.flush(fastframe_file::FLUSH_TIMEOUT);
+        self.files.flush(fastframe_file::FLUSH_TIMEOUT) && statistics
     }
 
     /// Final teardown at real quit.

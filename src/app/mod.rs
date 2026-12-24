@@ -370,6 +370,11 @@ pub struct App {
     pub stats: crate::stats::Stats,
     /// The account `stats` belongs to.
     stats_account: Option<String>,
+    /// Reads and writes `stats` off this thread.
+    stats_disk: crate::stats::Disk,
+    /// The account's statistics on their way; `stats` holds only the plays
+    /// made since it was asked for, and is not saved until they arrive.
+    stats_loading: Option<std::sync::mpsc::Receiver<crate::stats::Stats>>,
     /// An account has had statistics since the start of the run.
     stats_seeded: bool,
     /// Clearing the statistics was asked for and waits to be confirmed.
