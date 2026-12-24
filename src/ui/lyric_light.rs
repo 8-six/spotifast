@@ -178,15 +178,25 @@ pub(crate) fn soften(
         painter.galley(origin, Arc::clone(galley), color);
         return;
     }
-    painter.galley_with_override_text_color(origin, Arc::clone(galley), color.gamma_multiply(0.4));
-    let faint = color.gamma_multiply(0.09);
+    // Two rings, so the copies run together rather than showing as doubles.
+    let paint = |offset: Vec2, light: f32| {
+        painter.galley_with_override_text_color(
+            origin + offset,
+            Arc::clone(galley),
+            color.gamma_multiply(light),
+        );
+    };
+    paint(Vec2::ZERO, 0.16);
     for offset in ring(radius).into_iter().chain([
         vec2(radius, 0.0),
         vec2(-radius, 0.0),
         vec2(0.0, radius),
         vec2(0.0, -radius),
     ]) {
-        painter.galley_with_override_text_color(origin + offset, Arc::clone(galley), faint);
+        paint(offset, 0.085);
+    }
+    for offset in ring(radius / 2.0) {
+        paint(offset, 0.11);
     }
 }
 

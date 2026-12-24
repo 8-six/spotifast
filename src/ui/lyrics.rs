@@ -517,6 +517,10 @@ const LYRICS_BESIDE_WIDTH: f32 = 640.0;
 /// The narrowest window that shows the cover beside the lyrics; narrower
 /// ones keep a single column with a small cover in the heading.
 const COVER_BESIDE_MIN_WIDTH: f32 = 900.0;
+/// The cover beside the words; alone it grows larger.
+const COVER_BESIDE_WORDS: f32 = 330.0;
+/// The size of the words in full screen, smaller only in a narrow column.
+const FULLSCREEN_WORDS: f32 = 32.0;
 
 /// Full screen with the cover large: beside the lyrics when there are
 /// words to follow, and alone in the middle when there are none, a calm
@@ -563,7 +567,9 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
         if app.show_queue_panel {
             // The cover docks left; the lyrics take the middle that remains.
             let room = lyrics_end - below.left();
-            let side = (room * 0.42).min(below.height() - 90.0).clamp(160.0, 520.0);
+            let side = (room * 0.42)
+                .min(below.height() - 90.0)
+                .clamp(160.0, COVER_BESIDE_WORDS);
             let column = Rect::from_min_size(
                 pos2(below.left(), below.center().y - (side + 90.0) / 2.0),
                 vec2(side, side + 90.0),
@@ -584,7 +590,7 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
             // The cover and the lyrics are one group, centred in the window.
             let side = (below.width() * 0.38)
                 .min(below.height() - 90.0)
-                .clamp(200.0, 520.0);
+                .clamp(200.0, COVER_BESIDE_WORDS);
             let lyrics_width = (below.width() - side - gap).min(LYRICS_BESIDE_WIDTH);
             let left = below.center().x - (side + gap + lyrics_width) / 2.0;
             let column = Rect::from_min_size(
@@ -873,11 +879,11 @@ pub(crate) fn backdrop_pace(app: &App, ctx: &egui::Context) -> Pace {
 
 /// How much of its light a quiet line keeps, by how many lines it is from the
 /// one being sung.
-const QUIET_LIGHT: [f32; 5] = [0.5, 0.45, 0.36, 0.3, 0.25];
+const QUIET_LIGHT: [f32; 4] = [0.5, 0.4, 0.27, 0.16];
 /// How much the words of the sung line still to be sung keep.
 const UNSUNG_LIGHT: f32 = 0.4;
 /// How much softer each line farther from the sung one is, in points.
-const BLUR_STEP: f32 = 0.6;
+const BLUR_STEP: f32 = 1.1;
 
 /// How far the light has passed along the sung line. Paused, it holds where
 /// the song stopped; in a window that animates nothing (unfocused, or with
@@ -1133,7 +1139,9 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
     let follow = following && app.lyrics_line_shown != Some(position);
     // Followed lines jump into place and settle there on their own springs.
     let animation = egui::style::ScrollAnimation::none();
-    let size = (ui.available_width() * 0.046).clamp(28.0, 42.0);
+    let size = (ui.available_width() * 0.05).clamp(24.0, FULLSCREEN_WORDS);
+    // A window too narrow for the cover centres the words.
+    let centred = ui.ctx().content_rect().width() < COVER_BESIDE_MIN_WIDTH;
     // White words over the backdrop: the line being sung is bright and grows,
     // and the light fills it; the others are dimmer and softer the farther
     // they are, until the reader looks around. Each line wraps for its full
@@ -1217,10 +1225,28 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 };
                 let galley =
                     crate::bidi::layout(ui.painter(), text, font, color, wrap, usize::MAX, None);
-                let galley = scaled(galley, scale);
+                let mut galley = scaled(galley, scale);
+                let column = ui.available_width();
+                if centred {
+                    // Each row on the column's middle, not only the block.
+                    let width = galley.size().x;
+                    for row in &mut Arc::make_mut(&mut galley).rows {
+                        row.pos.x += (width - row.rect().width()) / 2.0;
+                    }
+                }
                 // Untimed words have nowhere to jump to, but a click on them
                 // is still on a line, so it must not reach the backdrop.
-                let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
+                let indent = if centred {
+                    ((column - galley.size().x) / 2.0).max(0.0)
+                } else {
+                    0.0
+                };
+                let (rect, response) = ui
+                    .horizontal(|ui| {
+                        ui.add_space(indent);
+                        ui.allocate_exact_size(galley.size(), Sense::click())
+                    })
+                    .inner;
                 response.widget_info(|| {
                     egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), text)
                 });
@@ -1286,7 +1312,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                         return;
                     }
                     let radius = if lyrics.synced && !sharp {
-                        BLUR_STEP * (*distance).min(4) as f32 * (1.0 - lit)
+                        BLUR_STEP * (*distance).min(3) as f32 * (1.0 - lit)
                     } else {
                         0.0
                     };
