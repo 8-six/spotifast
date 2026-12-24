@@ -713,7 +713,7 @@ fn header_wash(
         let strength = match (palette.dark, overview) {
             (true, false) => 0.85,
             (true, true) => 0.45,
-            (false, false) => 0.45,
+            (false, false) => 0.28,
             (false, true) => 0.2,
         };
         return Some((blend(palette.panel, art, strength), palette.panel));
@@ -1031,7 +1031,7 @@ mod tests {
         assert_eq!(overview, blend(palette.panel, art, 0.45));
         let light = theme::Palette::light();
         let (soft, _) = header_wash(&light, false, Some(art)).unwrap();
-        assert_eq!(soft, blend(light.panel, art, 0.45), "gentler on light");
+        assert_eq!(soft, blend(light.panel, art, 0.28), "gentler on light");
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(
