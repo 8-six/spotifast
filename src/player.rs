@@ -62,6 +62,8 @@ pub struct EngineConfig {
     pub tap: Arc<AudioTap>,
     /// The equalizer's settings, shared with the window that sets them.
     pub eq: crate::eq::SharedEq,
+    /// Crossfade, shared with the window that sets it.
+    pub mix: crate::crossfade::SharedMix,
     /// Proxy used by the Web API client. Librespot only uses the HTTP form.
     pub proxy: crate::settings::ProxyConfig,
     /// The folder a playlist's `spotify:local:` songs play from.
@@ -719,6 +721,10 @@ impl Engine {
             player.set_session(session.clone());
         }
 
+        tokio::spawn(crate::crossfade::watch_successor(
+            spirc.watch_player_state(),
+            Arc::clone(&audio),
+        ));
         tokio::spawn(watch_local_history(
             spirc.watch_player_state(),
             Arc::clone(&notify),
@@ -844,6 +850,7 @@ impl Engine {
             ..LocalState::default()
         }));
         let audio = AudioControl::new(config.buffer_ms);
+        audio.mix().set_settings(Arc::clone(&config.mix));
         let (sink_builder, volume) = sink_builder(
             config,
             Arc::clone(&state),
@@ -861,6 +868,7 @@ impl Engine {
             Arc::clone(notify),
             Arc::clone(&audio),
             Arc::clone(&watch),
+            Arc::downgrade(&player),
         ));
         Ok(KeptPlayer {
             player,
@@ -1288,6 +1296,9 @@ fn sink_builder(
 ) -> SinkAndVolume {
     let device = config.audio_device.clone();
     let buffer_ms = config.buffer_ms;
+    // The factor of the audio the crossfade hands on, which lags the one
+    // librespot reports by what is held.
+    let heard_factor = Arc::new(std::sync::atomic::AtomicU64::new(1.0f64.to_bits()));
     let tap = Arc::clone(&config.tap);
     let eq = Arc::clone(&config.eq);
     let notify_device = Arc::clone(&notify);
@@ -1315,14 +1326,20 @@ fn sink_builder(
                 RodioSink::new(device, report, volume, buffer_ms, Arc::clone(&audio))
                     .on_device(saved),
             );
-            Box::new(Tapped::new(
+            let tapped = Box::new(Tapped::new(
                 sink,
-                audio,
+                Arc::clone(&audio),
                 tap,
                 ceiling,
                 false,
                 eq,
+                Arc::clone(&heard_factor),
+            ));
+            Box::new(crate::crossfade::Crossfader::new(
+                tapped,
+                audio,
                 normalisation,
+                heard_factor,
             )) as Box<dyn Sink>
         }),
         Box::new(NoOpVolume),
@@ -1361,13 +1378,15 @@ async fn run_events(
     notify: Notify,
     audio: Arc<AudioControl>,
     watch: Arc<Mutex<Watch>>,
+    player: std::sync::Weak<Player>,
 ) {
     let mut play_request_id = None;
+    let mut follower = crate::crossfade::Follower::default();
     loop {
         // Only a player that plays or loads is watched: an idle one costs
         // no timer.
         let armed = watched(&lock(&state));
-        let event = tokio::select! {
+        let mut event = tokio::select! {
             event = events.recv() => match event {
                 Some(event) => event,
                 None => break,
@@ -1412,6 +1431,11 @@ async fn run_events(
             continue;
         }
         audio.handle_player_event(&event);
+        if let Some(position_ms) = follower.follow(&mut event, audio.mix())
+            && let Some(player) = player.upgrade()
+        {
+            player.seek(position_ms);
+        }
         let (snapshot, stalled) = {
             let mut current = lock(&state);
             let seen =
@@ -2672,6 +2696,7 @@ mod tests {
             buffer_ms: crate::sink::DEFAULT_BUFFER_MS,
             tap: AudioTap::new(),
             eq: crate::eq::shared(),
+            mix: Default::default(),
             device_name: "Spotifast".into(),
             bitrate_kbps: 320,
             normalisation: false,
@@ -3065,6 +3090,7 @@ mod tests {
             notify,
             AudioControl::new(200),
             Arc::clone(&watch),
+            std::sync::Weak::new(),
         ));
         let send = |event| sender.send(event).unwrap();
         send(PlayerEvent::PlayRequestIdChanged { play_request_id: 1 });

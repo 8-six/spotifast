@@ -110,6 +110,7 @@ pub struct AudioControl {
     /// its queue) rather than on audio from the network.
     output_busy: AtomicBool,
     buffer_ms: u32,
+    mix: crate::crossfade::MixControl,
 }
 
 /// Marks the output busy until dropped.
@@ -125,6 +126,8 @@ impl Drop for OutputBusy<'_> {
 struct AudioTarget {
     sink: Weak<rodio::Sink>,
     envelope: Option<Arc<Envelope>>,
+    queued: Option<Arc<Queued>>,
+    sample_rate: u32,
 }
 
 impl AudioControl {
@@ -136,7 +139,28 @@ impl AudioControl {
             reset_processing: AtomicBool::new(false),
             output_busy: AtomicBool::new(false),
             buffer_ms: buffer_ms.clamp(*BUFFER_MS_RANGE.start(), *BUFFER_MS_RANGE.end()),
+            mix: Default::default(),
         })
+    }
+
+    /// What the crossfade stage and the player's events share.
+    pub(crate) fn mix(&self) -> &crate::crossfade::MixControl {
+        &self.mix
+    }
+
+    /// Whether `write` would queue more sound without waiting for room.
+    pub(crate) fn output_has_room(&self) -> bool {
+        let target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
+        target
+            .queued
+            .as_ref()
+            .is_none_or(|queued| !queue_is_full(queued.frames(), target.sample_rate))
+    }
+
+    fn follow_queue(&self, queued: &Arc<Queued>, sample_rate: u32) {
+        let mut target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
+        target.queued = Some(Arc::clone(queued));
+        target.sample_rate = sample_rate;
     }
 
     /// Follows confirmed decoder transitions, including seeks requested by
@@ -151,12 +175,17 @@ impl AudioControl {
                 }
                 self.reset_output.store(true, Ordering::SeqCst);
                 self.reset_processing.store(true, Ordering::SeqCst);
+                drop(target);
+                self.mix.reset();
                 // Previous can rewind the current track after interrupting
                 // it. Release that gate, but never close it for a seek:
                 // the decoder is already sending audio from the new position.
                 self.track_changed();
             }
-            PlayerEvent::Stopped { .. } => self.stopped(),
+            PlayerEvent::Stopped { .. } => {
+                self.mix.reset();
+                self.stopped();
+            }
             _ => {}
         }
     }
@@ -167,6 +196,7 @@ impl AudioControl {
         if self.waiting_for_track.swap(true, Ordering::SeqCst) {
             return;
         }
+        self.mix.reset();
         let (sink, envelope) = {
             let target = self.target.lock().unwrap_or_else(PoisonError::into_inner);
             (target.sink.upgrade(), target.envelope.clone())
@@ -209,7 +239,7 @@ impl AudioControl {
         self.waiting_for_track.store(false, Ordering::SeqCst);
     }
 
-    fn waiting_for_track(&self) -> bool {
+    pub(crate) fn waiting_for_track(&self) -> bool {
         self.waiting_for_track.load(Ordering::SeqCst)
     }
 
@@ -572,6 +602,7 @@ impl Output {
         // The first sound has silence to come up from instead of a hard edge.
         self.transport = Envelope::closed(sample_rate, TRANSPORT_FADE);
         self.queued = Queued::new();
+        control.follow_queue(&self.queued, sample_rate);
         self.fed = false;
         self.last_write = None;
     }
@@ -873,6 +904,8 @@ impl Sink for RodioSink {
             output.sink = sink;
             output.envelope = envelope;
             output.queued = Queued::new();
+            self.control
+                .follow_queue(&output.queued, output.sample_rate);
             output.resampler =
                 Resampler::new(SAMPLE_RATE, output.sample_rate, NUM_CHANNELS as usize);
             output.fed = false;

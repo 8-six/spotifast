@@ -318,6 +318,21 @@ The default local output smooths volume and mute changes over 30 ms. Explicit
 track changes and play/pause/stop use nominal 50 ms fades. Stopping can shorten
 the fade to the queued audio. Natural track transitions remain gapless.
 
+## Crossfade
+
+**Settings → Playback → Crossfade** fades each song into the
+next one over 2 to 12 seconds with the built-in player. It is off by default,
+and changes apply as you make them.
+
+- Songs that follow each other on an album play without a fade, so albums
+  that run together stay whole.
+- Podcast episodes are not faded.
+- Skipping or choosing a song starts it at once, without a fade. A song chosen
+  on your phone does the same.
+- A song is never faded for more than half of its length.
+- Pausing near a song's end and pressing play again picks up where you heard
+  it stop.
+
 Left and right arrows adjust a focused volume slider by five percentage
 points, or the seek slider by one percent of the song. Screen readers can
 also read and set these sliders' values. `Ctrl+F` (`Cmd+F` on macOS) focuses

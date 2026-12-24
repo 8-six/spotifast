@@ -1729,6 +1729,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.eq_on = true;
                 app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;
             }
+            // Settings filtered down to crossfade, set to four seconds.
+            "settings-crossfade" => {
+                app.demo_settings_filter = Some("Crossfade".into());
+                app.settings.crossfade_seconds = 4;
+            }
             // Follow system on a desktop fixed light or dark (Linux), for
             // shots of the light and dark mode themes.
             "system-light" | "system-dark" => {
