@@ -839,7 +839,7 @@ fn toasts(app: &mut App, ctx: &egui::Context, bottom_offset: f32) {
                 ui.set_opacity(toast_opacity(age));
                 Frame::new()
                     .fill(palette.overlay)
-                    .stroke(Stroke::new(1.0, palette.outline))
+                    .stroke(theme::hairline(&palette))
                     .corner_radius(CornerRadius::same(theme::RADIUS))
                     .inner_margin(Margin::symmetric(14, 10))
                     .shadow(egui::epaint::Shadow {

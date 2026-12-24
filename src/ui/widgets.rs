@@ -821,7 +821,7 @@ fn menu_item_response(
 pub fn menu_frame(palette: &Palette) -> egui::Frame {
     egui::Frame::new()
         .fill(palette.overlay)
-        .stroke(Stroke::new(1.0, palette.outline))
+        .stroke(theme::hairline(palette))
         .corner_radius(CornerRadius::same(theme::RADIUS))
         .inner_margin(egui::Margin::same(6))
         .shadow(egui::epaint::Shadow {
@@ -3173,7 +3173,7 @@ pub fn drag_ghost(ctx: &egui::Context, palette: &Palette, locale: Locale) {
             ui.set_opacity(0.9);
             egui::Frame::new()
                 .fill(palette.overlay)
-                .stroke(Stroke::new(1.0, palette.outline))
+                .stroke(theme::hairline(palette))
                 .corner_radius(CornerRadius::same(theme::RADIUS))
                 .inner_margin(egui::Margin::symmetric(10, 6))
                 .shadow(egui::epaint::Shadow {
