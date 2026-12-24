@@ -283,6 +283,24 @@ the rows as you scroll, and turns into a row of buttons in a narrow window.
 The search field under the title looks through every area at once and shows
 only the matching rows. Clear it, or choose an area, to go back.
 
+## Downloads
+
+Choose **Download** in the menu of a song, album, playlist or podcast
+episode, or the download button beside a collection's play button. Liked
+Songs has the button on its page. A mark before a song's artist shows that it
+is downloaded or on its way.
+
+A download plays from your computer without streaming, but **needs a
+connection to play**, because Spotify authorises each play. It is not offline
+listening. Downloads need Premium and Spotifast's own player, not Soloist.
+
+The **Downloads** page, in the account menu, shows progress, sizes and
+problems, and pauses, resumes, retries or removes downloads. The queue
+carries on after a restart from where it stopped. A downloaded playlist
+follows its changes: new songs download, and removed ones are deleted unless
+another download holds them. **Settings > Storage** sets how much space
+downloads may take.
+
 ## Keyboard and screen readers
 
 Right-click a search, filter, settings or playlist-editing text field for
