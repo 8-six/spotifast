@@ -1389,3 +1389,31 @@ fn personalized_home_cache_preserves_order_and_live_answers() {
     assert_eq!(next.home.made_for_you.get(), Some(&cards));
     assert_eq!(next.home.top_mixes.get(), Some(&mixes));
 }
+
+/// A Home read made before the session is up fails. It is read again as soon
+/// as the session connects, whatever the audio output is doing: a computer
+/// that cannot open one still gets its shelves.
+#[test]
+fn a_home_read_that_failed_before_the_session_is_read_again_once_it_connects() {
+    let mut app = headless_app();
+    app.local_ready = false;
+    app.load_home(false);
+    let first = app.home.made_for_you_generation;
+    app.handle_api(ApiResponse::MadeForYou {
+        generation: first,
+        personalized: false,
+        result: Err(crate::api::ApiError::RateLimited),
+        top_mixes: Err(crate::api::ApiError::RateLimited),
+        home: Err(crate::api::ApiError::RateLimited),
+    });
+    app.handle_local(LocalState {
+        error: Some(crate::sink::NO_DEVICE.into()),
+        ..LocalState::default()
+    });
+    app.handle_playback(LocalPlayback::Ready {
+        device_id: "local".into(),
+    });
+    assert!(app.home.made_for_you_generation > first);
+    assert!(app.home.made_for_you_session_requested);
+    assert!(app.home.made_for_you_loading);
+}
