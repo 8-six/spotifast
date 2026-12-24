@@ -938,6 +938,9 @@ pub struct PlaylistPage {
     pub cache_restored_through: Option<u32>,
     /// Items read from disk, waiting for the live snapshot to confirm.
     pub pending_cache: Option<PlaylistCache>,
+    /// The header and rows shown come from disk, before Spotify has
+    /// confirmed the account. Once it has, the header is read again.
+    pub previewed: bool,
     /// Songs added here that may sit beyond the loaded prefix. They are known
     /// members immediately, even before Spotify's next read catches up.
     pub local_additions: std::collections::BTreeSet<String>,

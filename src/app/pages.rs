@@ -84,6 +84,9 @@ impl App {
 
     pub fn ensure_loaded(&mut self, page: Page) {
         if !self.is_connected() {
+            if self.previewing() {
+                self.restore_previewed(&page);
+            }
             return;
         }
         match page {
@@ -167,6 +170,7 @@ impl App {
                         self.backend.send(Command::LoadPlaylistCache {
                             id: id.clone(),
                             generation,
+                            account: None,
                         });
                     }
                 }

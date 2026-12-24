@@ -13,8 +13,13 @@ impl App {
         generation: u64,
         mut cache: Option<PlaylistCache>,
     ) {
-        if self.user_id() != Some(account_id) {
+        if self.cache_account() != Some(account_id) {
             return;
+        }
+        if self.previewing()
+            && let Some(cache) = &cache
+        {
+            self.head_previewed_playlist(id, &cache.snapshot, cache.total);
         }
         if let Some(page) = self.playlist_pages.get_mut(id) {
             if page.generation != generation {
@@ -47,7 +52,9 @@ impl App {
             page.pending_cache = cache;
         }
         self.try_adopt_playlist_cache(id);
-        self.checkpoint_playlist_cache(id);
+        if !self.previewing() {
+            self.checkpoint_playlist_cache(id);
+        }
     }
 
     pub(super) fn receive_playlist_cache_stored(
@@ -199,6 +206,11 @@ impl App {
         }
         for track in &tracks {
             self.remember_track_recording(track);
+        }
+        if self.previewing() {
+            // Asked once Spotify confirms the account
+            // (`confirm_previewed_pages`).
+            return;
         }
         self.request_contains(uris);
         self.request_user_names(adders);

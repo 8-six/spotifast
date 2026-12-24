@@ -972,6 +972,8 @@ pub enum Command {
     LoadPlaylistCache {
         id: String,
         generation: u64,
+        /// The same for a playlist, as in `LoadLikedSongsCache`.
+        account: Option<String>,
     },
     /// Remember a playlist prefix on disk under its snapshot.
     StorePlaylistCache {
@@ -995,6 +997,9 @@ pub enum Command {
     FriendActivity(u64),
     LoadLikedSongsCache {
         generation: u64,
+        /// The last confirmed account, to read its songs before Spotify has
+        /// confirmed it again.
+        account: Option<String>,
     },
     StoreLikedSongsCache(crate::liked::Cache),
     /// Read an account's last playlist list and Home shelves: the verified
@@ -1496,7 +1501,7 @@ impl Backend {
                 .push((playlist_id.clone(), rows.clone()));
         }
         #[cfg(test)]
-        if let Command::LoadPlaylistCache { id, generation } = &command {
+        if let Command::LoadPlaylistCache { id, generation, .. } = &command {
             self.playlist_cache_loads
                 .lock()
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -3016,9 +3021,11 @@ impl Worker {
                     self.on_rootlist_finished(generation, result);
                 }
                 Command::VerifyResume => self.verify_resume(),
-                Command::LoadPlaylistCache { id, generation } => {
-                    self.load_playlist_cache(id, generation)
-                }
+                Command::LoadPlaylistCache {
+                    id,
+                    generation,
+                    account,
+                } => self.load_playlist_cache(id, generation, account),
                 Command::StorePlaylistCache {
                     id,
                     generation,
@@ -3068,9 +3075,11 @@ impl Worker {
                 Command::UserNames(ids) => self.fetch_user_names(ids),
                 Command::PlayCounts { uri, generation } => self.fetch_play_counts(uri, generation),
                 Command::FriendActivity(generation) => self.fetch_friend_activity(generation),
-                Command::LoadLikedSongsCache { generation } => {
-                    if let Some(account) = self.api.account() {
-                        let account_id = account.as_str().to_string();
+                Command::LoadLikedSongsCache {
+                    generation,
+                    account,
+                } => {
+                    if let Some(account_id) = self.cache_account(account) {
                         let path = self.dirs.liked_songs_cache_file(&account_id);
                         let events = self.events.clone();
                         let waker = self.waker.clone();
@@ -5184,14 +5193,23 @@ impl Worker {
 
     /// Loads cached playlist items. The UI compares the cached snapshot with
     /// the live playlist before using them.
-    fn load_playlist_cache(&self, id: String, generation: u64) {
-        let Some(account) = self.api.account() else {
+    /// The account whose disk caches to read: the one the app names, or the
+    /// verified one.
+    fn cache_account(&self, named: Option<String>) -> Option<String> {
+        named.or_else(|| {
+            self.api
+                .account()
+                .map(|account| account.as_str().to_string())
+        })
+    }
+
+    fn load_playlist_cache(&self, id: String, generation: u64, account: Option<String>) {
+        let Some(account_id) = self.cache_account(account) else {
             return;
         };
         let events = self.events.clone();
         let waker = self.waker.clone();
-        let path = self.dirs.playlist_cache_file(account.as_str(), &id);
-        let account_id = account.as_str().to_string();
+        let path = self.dirs.playlist_cache_file(&account_id, &id);
         tokio::spawn(async move {
             let cache = read_playlist_cache(path)
                 .await

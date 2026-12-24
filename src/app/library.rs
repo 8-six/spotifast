@@ -296,6 +296,11 @@ impl App {
             self.apply_playlist_edits();
             self.note_listed_playlists();
         }
+        if previewed {
+            // The page on screen may have waited for the list its header
+            // comes from.
+            self.restore_previewed(&self.page().clone());
+        }
     }
 }
 
