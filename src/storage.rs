@@ -147,16 +147,29 @@ fn downloaded(cache: &Path, path: &Path, downloads: &Path) -> bool {
         .is_ok_and(|name| downloads.join(name).is_file())
 }
 
+/// The most recently used files trimming leaves whatever the limit: the song
+/// playing and the ones the player has ready after it.
+const SPARED: usize = 4;
+
 /// Removes the longest unplayed files until the cache is within `limit`
-/// bytes, and returns what is left. Downloads are neither counted nor removed.
+/// bytes, and returns what is left. Only files named as librespot names them
+/// are touched. Downloads are neither counted nor removed.
 ///
 /// librespot's own limiter is off: it counts every file, downloads included,
 /// and only learns of the ones it wrote.
 pub(crate) fn trim_audio_cache(cache: &Path, downloads: &Path, limit: u64) -> io::Result<u64> {
-    let mut files = audio_cache_files(cache, downloads)?;
+    let mut files = Vec::new();
+    for file in audio_cache_files(cache, downloads)? {
+        if audio_file_id(cache, &file.path).is_some() {
+            files.push(file);
+        } else if abandoned_write(cache, &file) {
+            let _ = std::fs::remove_file(&file.path);
+        }
+    }
     let mut total: u64 = files.iter().map(|file| file.size).sum();
     files.sort_by_key(|file| file.used);
-    for file in files {
+    let evictable = files.len().saturating_sub(SPARED);
+    for file in files.into_iter().take(evictable) {
         if total <= limit {
             break;
         }
@@ -167,6 +180,17 @@ pub(crate) fn trim_audio_cache(cache: &Path, downloads: &Path, limit: u64) -> io
         }
     }
     Ok(total)
+}
+
+/// A temporary file an interrupted cache write left, old enough that nothing
+/// is still writing it.
+fn abandoned_write(cache: &Path, file: &Cached) -> bool {
+    file.path.extension().is_some_and(|kind| kind == "tmp")
+        && audio_file_id(cache, &file.path.with_extension("").with_extension("")).is_some()
+        && file
+            .used
+            .elapsed()
+            .is_ok_and(|age| age > Duration::from_secs(60 * 60))
 }
 
 /// Sum regular file lengths, without following links or counting directory
@@ -557,28 +581,46 @@ mod tests {
         for folder in [&cache, &downloads] {
             std::fs::create_dir_all(folder.join("aa")).unwrap();
         }
-        std::fs::write(downloads.join("aa/kept"), [1; 50]).unwrap();
-        std::fs::hard_link(downloads.join("aa/kept"), cache.join("aa/kept")).unwrap();
-        std::fs::write(cache.join("aa/old"), [2; 30]).unwrap();
-        std::fs::write(cache.join("aa/new"), [3; 20]).unwrap();
-        let ago = |seconds| std::time::SystemTime::now() - Duration::from_secs(seconds);
-        for (name, age) in [("aa/old", 3_600), ("aa/new", 60)] {
-            let file = std::fs::File::options()
-                .write(true)
-                .open(cache.join(name))
-                .unwrap();
+        let name = |n: u8| format!("aa/{n:038x}");
+        let write = |name: &str, size: usize, age: u64| {
+            let path = cache.join(name);
+            std::fs::write(&path, vec![0; size]).unwrap();
+            let when = std::time::SystemTime::now() - Duration::from_secs(age);
             let times = std::fs::FileTimes::new()
-                .set_accessed(ago(age))
-                .set_modified(ago(age));
-            file.set_times(times).unwrap();
+                .set_accessed(when)
+                .set_modified(when);
+            std::fs::File::options()
+                .write(true)
+                .open(path)
+                .unwrap()
+                .set_times(times)
+                .unwrap();
+        };
+        std::fs::write(downloads.join(name(0)), [1; 50]).unwrap();
+        std::fs::hard_link(downloads.join(name(0)), cache.join(name(0))).unwrap();
+        // Six streamed songs, the first the longest unplayed.
+        for n in 1..=6 {
+            write(&name(n), 10, 6_000 - u64::from(n) * 100);
         }
-        assert_eq!(audio_cache_size(&cache, &downloads).unwrap(), 50);
-        assert_eq!(trim_audio_cache(&cache, &downloads, 40).unwrap(), 20);
-        assert!(!cache.join("aa/old").exists() && cache.join("aa/new").exists());
-        assert_eq!(trim_audio_cache(&cache, &downloads, 0).unwrap(), 0);
-        assert!(cache.join("aa/kept").exists());
-        assert_eq!(clear_audio(&cache, None, &downloads).unwrap().bytes, 0);
-        assert!(cache.join("aa/kept").exists());
+        write("aa/notes.txt", 7, 9_000);
+        write(&format!("{}.12-0.tmp", name(9)), 5, 9_000);
+        write(&format!("{}.12-1.tmp", name(8)), 5, 1);
+        assert_eq!(trim_audio_cache(&cache, &downloads, 50).unwrap(), 50);
+        assert!(!cache.join(name(1)).exists() && cache.join(name(2)).exists());
+        assert!(!cache.join(format!("{}.12-0.tmp", name(9))).exists());
+        assert!(cache.join(format!("{}.12-1.tmp", name(8))).exists());
+        // A limit of nothing still leaves what may be playing.
+        assert_eq!(trim_audio_cache(&cache, &downloads, 0).unwrap(), 40);
+        assert!(cache.join(name(6)).exists());
+        assert!(
+            cache.join("aa/notes.txt").exists(),
+            "not the cache's to evict"
+        );
+        assert!(cache.join(name(0)).exists());
+        assert_eq!(audio_cache_size(&cache, &downloads).unwrap(), 52);
+        let cleared = clear_audio(&cache, None, &downloads).unwrap();
+        assert_eq!(cleared.bytes, 52, "what was really freed");
+        assert!(cache.join(name(0)).exists());
     }
 
     #[test]
