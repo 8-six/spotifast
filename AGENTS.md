@@ -21,7 +21,7 @@ These instructions add implementation constraints for coding agents.
 
 - `src/ui/` draws views and emits `Action`s. Apply actions after drawing in
   `src/app/` (`actions.rs`); do not mutate application state from inside a borrowed view.
-- Network and playback work belongs on the runtime in `src/backend.rs` or in
+- Network and playback work belongs on the runtime in `src/backend/` or in
   the player engine in `src/player.rs`, never as blocking work on the UI
   thread.
 - File writes that wait for the disk (anything through `fastframe_file`)
