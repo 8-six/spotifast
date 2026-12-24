@@ -527,7 +527,7 @@ fn release_feature(app: &mut App, ui: &mut egui::Ui) {
     });
     ui.add_space(8.0);
     const ART: f32 = 128.0;
-    let width = ui.available_width().min(640.0);
+    let width = ui.available_width();
     let (rect, response) = ui.allocate_exact_size(vec2(width, ART + 24.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &album.name));
     let lit = crate::motion::transition(
