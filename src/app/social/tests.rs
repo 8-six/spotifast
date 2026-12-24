@@ -547,6 +547,7 @@ fn paused_unsynced_lyrics_do_not_repaint_continuously() {
         Loadable::Loaded(Some(crate::lyrics::Lyrics {
             lines: (0..count)
                 .map(|i| crate::lyrics::Line {
+                    words: Vec::new(),
                     at_ms: None,
                     text: format!("Untimed lyric line {i}"),
                 })
@@ -694,6 +695,7 @@ fn paused_synced_lyrics_do_not_repaint_continuously() {
             app.lyrics = Loadable::Loaded(Some(crate::lyrics::Lyrics {
                 lines: (0..80)
                     .map(|i| crate::lyrics::Line {
+                        words: Vec::new(),
                         at_ms: Some(i * 2500),
                         text: format!("Timed lyric line {i}"),
                     })

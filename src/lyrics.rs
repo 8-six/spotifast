@@ -49,6 +49,17 @@ pub struct Line {
     /// When the line starts; `None` in lyrics that carry no timing.
     pub at_ms: Option<u32>,
     pub text: String,
+    /// When each word or syllable is sung, only where the source says so.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub words: Vec<Word>,
+}
+
+/// A word or syllable of a line: it is sung from `at_ms` and ends `end` bytes
+/// into the line's text, where the next one begins.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Word {
+    pub at_ms: u32,
+    pub end: u32,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -97,7 +108,10 @@ pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
         .enumerate()
         .filter_map(|(index, line)| {
             let text = line.get("words")?.as_str()?.trim();
-            if text.is_empty() || text == "\u{266a}" {
+            // A timed line without words marks the band playing on, which
+            // the view counts down; without timing it says nothing.
+            let text = if text == "\u{266a}" { "" } else { text };
+            if text.is_empty() && !synced {
                 return None;
             }
             let at_ms = line
@@ -112,12 +126,13 @@ pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
             let line = Line {
                 at_ms,
                 text: text.to_string(),
+                words: at_ms.map_or_else(Vec::new, |_| syllables(line, text)),
             };
             Some((index, line))
         })
         .collect();
     let (indexes, lines): (Vec<usize>, Vec<Line>) = lines.into_iter().unzip();
-    if lines.is_empty() {
+    if lines.iter().all(|line| line.text.is_empty()) {
         return None;
     }
     let synced = synced && lines.iter().all(|line| line.at_ms.is_some());
@@ -411,6 +426,7 @@ impl Record {
                 .map(|line| Line {
                     at_ms: None,
                     text: line.trim_end().to_string(),
+                    words: Vec::new(),
                 })
                 .collect(),
             synced: false,
@@ -713,6 +729,7 @@ pub fn from_text(text: &str) -> Option<Lyrics> {
             .map(|line| Line {
                 at_ms: None,
                 text: line.trim_end().to_string(),
+                words: Vec::new(),
             })
             .collect(),
         synced: false,
@@ -722,6 +739,58 @@ pub fn from_text(text: &str) -> Option<Lyrics> {
 }
 
 // ---- LRC ------------------------------------------------------------------
+
+/// Spotify's syllables, when it sends them: each starts at a time and spans a
+/// number of characters of the line's words. Anything that does not add up is
+/// left out, and the line is lit as a whole.
+fn syllables(line: &serde_json::Value, text: &str) -> Vec<Word> {
+    let number = |value: &serde_json::Value| {
+        value
+            .as_str()
+            .and_then(|text| text.parse::<u32>().ok())
+            .or_else(|| value.as_u64().and_then(|n| u32::try_from(n).ok()))
+    };
+    let Some(parts) = line.get("syllables").and_then(|value| value.as_array()) else {
+        return Vec::new();
+    };
+    // Offsets count characters of the untrimmed words.
+    let raw = line
+        .get("words")
+        .and_then(|value| value.as_str())
+        .unwrap_or_default();
+    if raw != text {
+        return Vec::new();
+    }
+    let mut boundaries = text
+        .char_indices()
+        .map(|(at, _)| at)
+        .chain(std::iter::once(text.len()));
+    let mut taken = 0;
+    let mut last = 0;
+    let mut words: Vec<Word> = Vec::new();
+    for part in parts {
+        let (Some(at_ms), Some(count)) = (
+            part.get("startTimeMs").and_then(number),
+            part.get("numChars").and_then(number),
+        ) else {
+            return Vec::new();
+        };
+        let Some(end) = boundaries.nth((count as usize).saturating_sub(taken)) else {
+            return Vec::new();
+        };
+        if count == 0 || at_ms < last {
+            return Vec::new();
+        }
+        // `nth` consumed up to and including this boundary.
+        taken = 1;
+        last = at_ms;
+        words.push(Word {
+            at_ms,
+            end: end as u32,
+        });
+    }
+    words
+}
 
 /// Parses `[mm:ss.xx]` lines. A line may open with several stamps when the
 /// same words repeat; tags such as `[ar:...]` carry no digits and are
@@ -738,11 +807,17 @@ pub fn parse_lrc(text: &str) -> Vec<Line> {
         if times.is_empty() {
             continue;
         }
-        let body = rest.trim();
-        for at_ms in times {
+        let (body, words) = word_stamps(rest.trim());
+        for at_ms in &times {
             lines.push(Line {
-                at_ms: Some(at_ms),
-                text: body.to_string(),
+                at_ms: Some(*at_ms),
+                text: body.clone(),
+                // A repeated line's word times belong to its first showing.
+                words: if times.len() == 1 {
+                    words.clone()
+                } else {
+                    Vec::new()
+                },
             });
         }
     }
@@ -750,10 +825,55 @@ pub fn parse_lrc(text: &str) -> Vec<Line> {
     lines
 }
 
+/// Enhanced LRC's `<mm:ss.xx>` stamps: the line without them, and when each
+/// stretch between them is sung. A stamp with nothing after it only closes
+/// the stretch before it.
+fn word_stamps(body: &str) -> (String, Vec<Word>) {
+    let mut text = String::new();
+    let mut words: Vec<Word> = Vec::new();
+    let mut rest = body;
+    let mut at = None;
+    loop {
+        let next = rest.match_indices('<').find_map(|(found, _)| {
+            stamp_between(&rest[found..], '<', '>').map(|stamp| (found, stamp))
+        });
+        let segment = &rest[..next.map_or(rest.len(), |(found, _)| found)];
+        // A space after a stamp that opens the line is not part of it.
+        let segment = if text.is_empty() {
+            segment.trim_start()
+        } else {
+            segment
+        };
+        text.push_str(segment);
+        if let Some(at_ms) = at
+            && !segment.trim().is_empty()
+        {
+            words.push(Word {
+                at_ms,
+                end: text.len() as u32,
+            });
+        }
+        let Some((found, (at_ms, length))) = next else {
+            break;
+        };
+        at = Some(at_ms);
+        rest = &rest[found + length..];
+    }
+    text.truncate(text.trim_end().len());
+    for word in &mut words {
+        word.end = word.end.min(text.len() as u32);
+    }
+    (text, words)
+}
+
 /// A timestamp at the head of `text`: its milliseconds and its length.
 pub(crate) fn leading_stamp(text: &str) -> Option<(u32, usize)> {
-    let inner = text.strip_prefix('[')?;
-    let close = inner.find(']')?;
+    stamp_between(text, '[', ']')
+}
+
+fn stamp_between(text: &str, open: char, shut: char) -> Option<(u32, usize)> {
+    let inner = text.strip_prefix(open)?;
+    let close = inner.find(shut)?;
     let stamp = &inner[..close];
     let (minutes, seconds) = stamp.split_once(':')?;
     let (seconds, fraction) = match seconds.find(['.', ':']) {
@@ -1199,6 +1319,67 @@ mod tests {
         let nothing = Record::default();
         assert!(nothing.lyrics().is_none());
     }
+
+    #[test]
+    fn word_stamps_are_read_only_where_the_source_sends_them() {
+        let lines = parse_lrc(
+            "[00:10.00] <00:10.00>One <00:10.50>two <00:11.20>três <00:12.00>\n[00:13.00] Plain <line>",
+        );
+        assert_eq!(lines[0].text, "One two três");
+        assert_eq!(
+            lines[0].words,
+            [
+                Word {
+                    at_ms: 10_000,
+                    end: 4
+                },
+                Word {
+                    at_ms: 10_500,
+                    end: 8
+                },
+                Word {
+                    at_ms: 11_200,
+                    end: 13
+                },
+            ]
+        );
+        assert_eq!(lines[1].text, "Plain <line>", "not a stamp");
+        assert!(lines[1].words.is_empty(), "no invented timings");
+    }
+
+    #[test]
+    fn spotify_syllables_must_add_up_to_be_used() {
+        let song = |syllables: serde_json::Value| {
+            from_spotify(&serde_json::json!({"lyrics": {
+                "syncType": "LINE_SYNCED",
+                "lines": [
+                    {"startTimeMs": "1000", "words": "Olá mundo", "syllables": syllables},
+                    {"startTimeMs": "3000", "words": "♪"},
+                ],
+            }}))
+            .expect("lyrics")
+        };
+        let timed = song(serde_json::json!([
+            {"startTimeMs": "1000", "numChars": "4"},
+            {"startTimeMs": "1500", "numChars": 5},
+        ]));
+        assert_eq!(
+            timed.lines[0].words,
+            [
+                Word {
+                    at_ms: 1000,
+                    end: 5
+                },
+                Word {
+                    at_ms: 1500,
+                    end: 10
+                },
+            ]
+        );
+        assert_eq!(timed.lines[1].text, "", "the band playing on is kept");
+        let too_long = song(serde_json::json!([{"startTimeMs": "1000", "numChars": 40}]));
+        assert!(too_long.lines[0].words.is_empty());
+    }
 }
 
 #[cfg(test)]
@@ -1218,6 +1399,12 @@ mod translation_tests {
         let found = from_spotify(&answer).unwrap();
         let translation = found.translation.unwrap();
         assert_eq!(translation.language, "en");
+        assert_eq!(translation.lines, ["one", "", "two"], "a timed pause is kept");
+
+        // Without timing the empty line goes, and its place with it.
+        let mut untimed = answer.clone();
+        untimed["lyrics"]["syncType"] = serde_json::json!("UNSYNCED");
+        let translation = from_spotify(&untimed).unwrap().translation.unwrap();
         assert_eq!(translation.lines, ["one", "two"]);
 
         let mut none = answer.clone();
