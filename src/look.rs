@@ -115,19 +115,17 @@ pub fn size_for(edge: f32) -> Size {
     [Size::XSmall, Size::Small, Size::Medium, Size::Large][index]
 }
 
-/// A play triangle's frameless icon: fastframe-ui's
-/// [`FramelessIcon`](fastframe_ui::button_styles::FramelessIcon), moved by
-/// the triangle's optical offset ([`crate::theme::play_glyph_offset`]),
-/// which fastframe-ui's style has no room for. Every other icon button
-/// draws with fastframe-ui's own.
-pub struct PlayIconStyle {
+/// An icon button: its glyph on a quiet rounded square, the same surface for
+/// every one. A play triangle is moved by its optical offset
+/// ([`crate::theme::play_glyph_offset`]).
+pub struct IconStyle {
     pub icon: Icon,
     pub size: f32,
     pub color: Color32,
     pub hover: Color32,
 }
 
-impl ButtonStyle for PlayIconStyle {
+impl ButtonStyle for IconStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let state = button.state;
         let tint = if !state.enabled {
@@ -142,6 +140,16 @@ impl ButtonStyle for PlayIconStyle {
         } else {
             self.size
         };
+        let wash = if state.enabled && (state.hovered || state.pressed) {
+            crate::theme::CONTROL_HOVER_WASH
+        } else {
+            crate::theme::CONTROL_WASH
+        };
+        button.painter().rect_filled(
+            button.rect,
+            crate::theme::button_radius(button.rect.height()),
+            button.tokens().foreground.gamma_multiply(wash),
+        );
         let icon_rect = Rect::from_center_size(
             button.rect.center() + crate::theme::play_glyph_offset(self.icon, size),
             Vec2::splat(size),
@@ -175,8 +183,7 @@ impl ButtonStyle for SoftStyle {
         } else {
             theme.foreground
         };
-        // A pill: filters and choices read as one family.
-        button.paint_frame(button.rect.height() / 2.0, fill, None);
+        button.paint_frame(f32::from(RADIUS), fill, None);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }
@@ -197,7 +204,7 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
     if button.state.focused {
         button.painter().rect_stroke(
             button.rect.expand(2.0),
-            4.0,
+            crate::theme::button_radius(button.rect.height()).min(f32::from(RADIUS)) + 2.0,
             crate::theme::focus_stroke(ui),
             StrokeKind::Outside,
         );
@@ -274,8 +281,7 @@ pub struct ActionStyle;
 impl ButtonStyle for ActionStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let theme = button.tokens();
-        // Pills, like the filters.
-        let radius = button.rect.height() / 2.0;
+        let radius = f32::from(RADIUS);
         if button.paint_colors(ui, theme, radius) {
             return;
         }

@@ -611,7 +611,7 @@ pub(super) fn big_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
     let (fill, _) = big_button_colors(&palette, enabled, response.hovered());
-    ui.painter().rect_filled(rect, 23.0, fill);
+    ui.painter().rect_filled(rect, theme::RADIUS, fill);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
     theme::focus_ring(ui, &response);

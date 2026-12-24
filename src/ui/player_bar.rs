@@ -861,7 +861,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     let disc = slot(widths[2]);
     if transport_shows_spinner(loading, app.any_play_pending(), playing) {
         let mut cell = centered(ui, disc);
-        theme::circle_spinner(
+        theme::button_spinner(
             &mut cell,
             36.0,
             palette.text,
@@ -876,7 +876,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         };
         let hover = palette.text_hover();
         let id = transport_id(ui, "play");
-        if theme::circle_button_in_cell(
+        if theme::filled_button_in_cell(
             ui,
             id,
             disc,

@@ -266,7 +266,7 @@ pub const RADIUS_SMALL: u8 = 4;
 /// The corners of controls: buttons, chips, fields, badges and avatars.
 pub const CONTROL_RADIUS: u8 = 6;
 
-/// No shape in Spotifast is round. What would be a disc or a pill takes the
+/// No control in Spotifast is round. What would be a disc or a pill takes the
 /// radius every other corner uses: a panel's for large shapes, a control's
 /// for the rest, never more than a quarter of `side`, the shorter side.
 pub fn corner_for(side: f32) -> f32 {
@@ -278,8 +278,7 @@ pub fn corner_for(side: f32) -> f32 {
 }
 
 /// `radius` for a shape whose shorter side is `side`, at most a circle's.
-/// Circles are for artists, people and the play buttons; covers ask for
-/// their small corner.
+/// Circles are for artists and people; covers ask for their small corner.
 pub fn capped_corner(radius: f32, side: f32) -> f32 {
     radius.min(side / 2.0)
 }
@@ -769,10 +768,9 @@ pub fn focus_stroke(ui: &egui::Ui) -> Stroke {
 /// centered layout to the box's top edge and the glyph lands off-center.
 pub const ICON_BUTTON_PAD: f32 = 12.0;
 
-/// A frameless icon control whose colour lifts on hover: a fastframe-ui
-/// icon-only button drawn with fastframe-ui's `FramelessIcon` (or
-/// [`crate::look::PlayIconStyle`] for a play triangle), at the control size
-/// nearest `size + ICON_BUTTON_PAD`.
+/// An icon control on a quiet rounded square, whose colour lifts on hover: a
+/// fastframe-ui icon-only button drawn with [`crate::look::IconStyle`], at the
+/// control size nearest `size + ICON_BUTTON_PAD`.
 pub fn icon_button(
     ui: &mut egui::Ui,
     icon: Icon,
@@ -860,16 +858,12 @@ fn show_icon_button(
         .size(control)
         .height(height)
         .icon_size(size);
-    let frameless = play_glyph_offset(icon, size) == Vec2::ZERO;
-    if frameless && hidden {
+    if hidden && play_glyph_offset(icon, size) == Vec2::ZERO {
         // Hidden, it would paint nothing anyway: skip loading its icon,
         // which every row would pay every frame.
         show(button.style(&Unpainted))
-    } else if frameless {
-        let style = fastframe_ui::button_styles::FramelessIcon { color, hover };
-        show(button.style(&style))
     } else {
-        let style = crate::look::PlayIconStyle {
+        let style = crate::look::IconStyle {
             icon,
             size,
             color,
@@ -894,6 +888,13 @@ fn name_icon_button(ui: &egui::Ui, response: Response, tooltip: &str) -> Respons
     }
 }
 
+/// The corner of a button `side` points tall that holds an icon: every button
+/// is a rounded square, its corner growing with it. Buttons with words round
+/// at [`RADIUS`].
+pub fn button_radius(side: f32) -> f32 {
+    (side * 0.28).round()
+}
+
 /// The side of the square `icon_button` draws for a `size`-point icon:
 /// its control size's height.
 pub fn icon_button_side(ctx: &egui::Context, size: f32) -> f32 {
@@ -902,7 +903,7 @@ pub fn icon_button_side(ctx: &egui::Context, size: f32) -> f32 {
 }
 
 /// The style of an icon button drawn at zero opacity, which would paint
-/// nothing: it lays out as `FramelessIcon` does.
+/// nothing: it lays out as [`crate::look::IconStyle`] does.
 struct Unpainted;
 
 impl fastframe_ui::ButtonStyle for Unpainted {
@@ -958,7 +959,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     );
 }
 
-pub fn circle_button(
+pub fn filled_button(
     ui: &mut egui::Ui,
     icon: Icon,
     diameter: f32,
@@ -968,19 +969,19 @@ pub fn circle_button(
     tooltip: &str,
 ) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
-    paint_circle_button(
+    paint_filled_button(
         ui, rect, response, icon, diameter, fill, fill_hover, icon_color, tooltip,
     )
 }
 
-/// A [`circle_button`] in `cell`, as it is in a centred, justified child Ui
+/// A [`filled_button`] in `cell`, as it is in a centred, justified child Ui
 /// over the cell, without that Ui: it senses the whole cell, as `id`, and
 /// paints at `diameter` in the middle.
 #[allow(
     clippy::too_many_arguments,
-    reason = "circle_button's own arguments and where to draw it"
+    reason = "filled_button's own arguments and where to draw it"
 )]
-pub fn circle_button_in_cell(
+pub fn filled_button_in_cell(
     ui: &egui::Ui,
     id: egui::Id,
     cell: Rect,
@@ -997,7 +998,7 @@ pub fn circle_button_in_cell(
         .align_size_within_rect(Vec2::splat(diameter), cell)
         .round_ui();
     let response = ui.interact(cell, id, Sense::click());
-    paint_circle_button(
+    paint_filled_button(
         ui, rect, response, icon, diameter, fill, fill_hover, icon_color, tooltip,
     )
 }
@@ -1005,9 +1006,9 @@ pub fn circle_button_in_cell(
 /// Names and paints a circle button at `rect`, sensed by `response`.
 #[allow(
     clippy::too_many_arguments,
-    reason = "circle_button's own arguments and where it landed"
+    reason = "filled_button's own arguments and where it landed"
 )]
-fn paint_circle_button(
+fn paint_filled_button(
     ui: &egui::Ui,
     rect: Rect,
     response: Response,
@@ -1023,9 +1024,10 @@ fn paint_circle_button(
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
         let grow = if hovered { 1.05 } else { 1.0 };
-        let radius = diameter / 2.0 * grow;
+        let face = Rect::from_center_size(rect.center(), Vec2::splat(diameter * grow));
         let fill = if hovered { fill_hover } else { fill };
-        ui.painter().circle_filled(rect.center(), radius, fill);
+        ui.painter()
+            .rect_filled(face, button_radius(face.width()), fill);
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =
@@ -1040,9 +1042,9 @@ fn paint_circle_button(
     }
 }
 
-/// A disc the size of a [`circle_button`] whose icon is replaced by a
+/// A rounded square the size of a [`filled_button`] whose icon is replaced by a
 /// spinner: the pressed play button itself shows that Spotify is reacting.
-pub fn circle_spinner(
+pub fn button_spinner(
     ui: &mut egui::Ui,
     diameter: f32,
     fill: Color32,
@@ -1055,7 +1057,7 @@ pub fn circle_spinner(
     });
     if ui.is_rect_visible(rect) {
         ui.painter()
-            .circle_filled(rect.center(), diameter / 2.0, fill);
+            .rect_filled(rect, button_radius(diameter), fill);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
             egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
         ));
@@ -1068,8 +1070,8 @@ pub fn circle_spinner(
     }
 }
 
-/// A pill-shaped text button: filled for the primary action, outlined
-/// otherwise (fastframe-ui's `Pill`).
+/// A text button: filled for the primary action, outlined
+/// otherwise (fastframe-ui's `Pill` font).
 pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: bool) -> Response {
     let role = if primary {
         fastframe_ui::ButtonRole::Primary
@@ -1174,7 +1176,7 @@ fn soft_button_inner(
         } else {
             palette.surface
         };
-        ui.painter().rect_filled(rect, CONTROL_RADIUS, fill);
+        ui.painter().rect_filled(rect, RADIUS, fill);
         let mut x = rect.left() + padding.x;
         if let Some(icon) = icon {
             let icon = if dismiss.is_some() && hovered {
@@ -1360,11 +1362,11 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 pub(crate) mod tests {
     use super::*;
 
-    /// The play disc's hover follows the palette's text (#1426): the
+    /// The play button's hover follows the palette's text (#1426): the
     /// built-in dark theme's is white as it always was, a custom theme's
     /// stays that theme's colour, and a light palette keeps its text.
     #[test]
-    fn the_play_discs_hover_follows_the_palettes_text() {
+    fn the_play_buttons_hover_follows_the_palettes_text() {
         assert_eq!(Palette::dark().text_hover(), Color32::WHITE);
         assert_eq!(Palette::light().text_hover(), Palette::light().text);
 
@@ -1376,6 +1378,43 @@ pub(crate) mod tests {
         assert_ne!(hover, Color32::WHITE);
         assert_eq!((hover.r(), hover.g()), (0xff, 0x00), "{hover:?}");
         assert!(hover.b() >= 0x3c && hover.b() < 0x50, "{hover:?}");
+    }
+
+    /// Every button is a rounded square, play included: none paints a circle
+    /// or rounds a side into one.
+    #[test]
+    fn buttons_are_rounded_squares() {
+        let ctx = egui::Context::default();
+        let palette = Palette::dark();
+        apply(&ctx, &palette);
+        let mut faces = Vec::new();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            faces.push(
+                filled_button(
+                    ui,
+                    Icon::PlayFilled,
+                    56.0,
+                    palette.accent,
+                    palette.accent_hover,
+                    palette.on_accent,
+                    "Play",
+                )
+                .rect,
+            );
+        });
+        output.textures_delta.clear();
+
+        let face = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::epaint::Shape::Rect(rect) if rect.fill == palette.accent => Some(rect),
+                _ => None,
+            })
+            .expect("the button's face is a rectangle");
+        assert_eq!(face.rect, faces[0]);
+        assert_eq!(face.corner_radius.nw, button_radius(56.0) as u8);
+        assert!(f32::from(face.corner_radius.nw) < face.rect.width() / 3.0);
     }
 
     /// The settings switch and the slider handle are rounded squares,
@@ -1446,7 +1485,7 @@ pub(crate) mod tests {
     }
 
     /// A button placed in its cell (`icon_button_in_cell`,
-    /// `circle_button_in_cell`) senses, hovers and paints as it did in a
+    /// `filled_button_in_cell`) senses, hovers and paints as it did in a
     /// centred, justified child Ui over the cell, where the transport's
     /// buttons and a song row's Like and More sat before.
     #[test]
@@ -1510,7 +1549,7 @@ pub(crate) mod tests {
             )
         };
         let disc_child: &Draw = &move |ui, cell| {
-            circle_button(
+            filled_button(
                 &mut child(ui, cell),
                 Icon::PlayFilled,
                 29.0,
@@ -1521,7 +1560,7 @@ pub(crate) mod tests {
             )
         };
         let disc_in_cell: &Draw = &move |ui, cell| {
-            circle_button_in_cell(
+            filled_button_in_cell(
                 ui,
                 id,
                 cell,
@@ -1878,7 +1917,7 @@ pub(crate) mod tests {
                 spinner(ui, 16.0, Color32::WHITE);
             },
             |ui| {
-                circle_spinner(ui, 32.0, Color32::BLACK, Color32::WHITE, "Loading");
+                button_spinner(ui, 32.0, Color32::BLACK, Color32::WHITE, "Loading");
             },
         ];
         for add in spinners {

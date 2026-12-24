@@ -213,14 +213,14 @@ fn show_actions(
         ui.spacing_mut().item_spacing.x = 18.0;
         if let Some(latest) = latest {
             if app.play_pending(&latest.uri) {
-                theme::circle_spinner(
+                theme::button_spinner(
                     ui,
                     56.0,
                     palette.accent,
                     palette.on_accent,
                     &gettext(locale, "Starting…"),
                 );
-            } else if theme::circle_button(
+            } else if theme::filled_button(
                 ui,
                 Icon::PlayFilled,
                 56.0,
@@ -370,14 +370,14 @@ pub fn episode_row(
         Icon::PlayFilled
     };
     if app.play_pending(&episode.uri) {
-        theme::circle_spinner(
+        theme::button_spinner(
             &mut child,
             32.0,
             palette.text,
             palette.window,
             &gettext(locale, "Starting…"),
         );
-    } else if theme::circle_button(
+    } else if theme::filled_button(
         &mut child,
         icon,
         32.0,

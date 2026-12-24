@@ -428,7 +428,7 @@ fn top_result(
                     .max_rect(button)
                     .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
             );
-            if theme::circle_button(
+            if theme::filled_button(
                 &mut child,
                 Icon::PlayFilled,
                 48.0,

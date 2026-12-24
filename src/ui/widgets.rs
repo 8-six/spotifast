@@ -3341,8 +3341,10 @@ pub fn card(
                     spread: 0,
                     color: Color32::from_black_alpha((100.0 * shown) as u8),
                 };
-                ui.painter()
-                    .add(shadow.as_shape(button_rect, CornerRadius::same(22)));
+                ui.painter().add(shadow.as_shape(
+                    button_rect,
+                    CornerRadius::same(theme::button_radius(44.0) as u8),
+                ));
             }
             let mut child = ui.new_child(
                 UiBuilder::new()
@@ -3353,7 +3355,7 @@ pub fn card(
             if shown < 1.0 && !(hovered || focused) {
                 child.disable();
             }
-            play = theme::circle_button(
+            play = theme::filled_button(
                 &mut child,
                 if playing {
                     Icon::PauseFilled

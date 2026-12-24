@@ -272,7 +272,7 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
     wave.line(pos2(left, middle - 26.0), (room * 0.6).min(420.0), 42.0);
     wave.line(pos2(left, middle + 34.0), (room * 0.45).min(320.0), 12.0);
     let play = Rect::from_min_size(pos2(rect.left(), art.bottom() + 24.0), Vec2::splat(56.0));
-    wave.block(play, 28);
+    wave.block(play, theme::button_radius(play.width()) as u8);
     for index in 0..2 {
         let at = pos2(
             play.right() + 24.0 + index as f32 * 52.0,
@@ -280,7 +280,7 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
         );
         wave.block(
             Rect::from_min_size(at, Vec2::splat(28.0)),
-            theme::CONTROL_RADIUS,
+            theme::button_radius(28.0) as u8,
         );
     }
 }

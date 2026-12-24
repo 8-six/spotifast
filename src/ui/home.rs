@@ -355,7 +355,7 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
                                 egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
                             ));
                         child.multiply_opacity(shown);
-                        if theme::circle_button(
+                        if theme::filled_button(
                             &mut child,
                             if playing_here {
                                 Icon::PauseFilled
@@ -612,7 +612,7 @@ fn release_feature(app: &mut App, ui: &mut egui::Ui) {
         app.actions.push(Action::ToggleSaved(album.uri.clone()));
     }
     let mut cell = in_cell(ui, play_rect);
-    if theme::circle_button(
+    if theme::filled_button(
         &mut cell,
         if playing_here {
             Icon::PauseFilled

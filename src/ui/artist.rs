@@ -802,14 +802,14 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 18.0;
         if app.play_pending(&artist.uri) {
-            theme::circle_spinner(
+            theme::button_spinner(
                 ui,
                 56.0,
                 palette.accent,
                 palette.on_accent,
                 &gettext(locale, "Starting…"),
             );
-        } else if theme::circle_button(
+        } else if theme::filled_button(
             ui,
             Icon::PlayFilled,
             56.0,

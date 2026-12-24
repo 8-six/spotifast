@@ -368,7 +368,7 @@ pub fn actions_row(
                 Icon::PlayFilled
             };
             if app.play_pending(uri) {
-                theme::circle_spinner(
+                theme::button_spinner(
                     ui,
                     56.0,
                     palette.accent,
@@ -377,7 +377,7 @@ pub fn actions_row(
                 );
             } else if ui
                 .add_enabled_ui(context_here || can_start, |ui| {
-                    theme::circle_button(
+                    theme::filled_button(
                         ui,
                         icon,
                         56.0,

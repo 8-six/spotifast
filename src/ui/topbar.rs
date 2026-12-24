@@ -134,7 +134,7 @@ fn badge(
     });
     ui.painter().rect_filled(
         rect,
-        CornerRadius::same(theme::CONTROL_RADIUS),
+        CornerRadius::same(theme::RADIUS),
         palette.accent.gamma_multiply(0.16),
     );
     let icon_center = if labels {
@@ -178,7 +178,8 @@ fn nav_button(
         } else {
             egui::Color32::from_black_alpha(20)
         };
-        theme::dot(ui.painter(), rect.center(), 16.0, fill);
+        ui.painter()
+            .rect_filled(rect, theme::button_radius(rect.height()), fill);
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {
