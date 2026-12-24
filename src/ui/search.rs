@@ -320,8 +320,12 @@ fn top_result(
 ) {
     let palette = app.palette;
     let mut subtitle_clicked = false;
+    // With a whole column to itself, the words stand beside a smaller
+    // picture instead of under it in a tall, empty card.
+    let compact = ui.available_width() >= 420.0;
+    let height = if compact { 128.0 } else { 232.0 };
     let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
+        ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
         let fill = if hovered {
@@ -331,22 +335,39 @@ fn top_result(
         };
         ui.painter()
             .rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
-        let image_rect =
-            Rect::from_min_size(rect.min + vec2(20.0, 20.0), Vec2::splat(TOP_RESULT_ART));
-        widgets::paint_shadow(ui, &palette, image_rect, if round { 48.0 } else { 6.0 });
+        let art = if compact {
+            height - 32.0
+        } else {
+            TOP_RESULT_ART
+        };
+        let margin = if compact { 16.0 } else { 20.0 };
+        let image_rect = Rect::from_min_size(rect.min + vec2(margin, margin), Vec2::splat(art));
+        widgets::paint_shadow(
+            ui,
+            &palette,
+            image_rect,
+            if round { art / 2.0 } else { 6.0 },
+        );
         widgets::paint_cover(
             ui,
             &palette,
             image,
             image_rect,
-            if round { 48.0 } else { 6.0 },
+            if round { art / 2.0 } else { 6.0 },
             if round { Icon::User } else { Icon::Music },
             Some(app.backend.art()),
         );
-        let text_clip = Rect::from_min_max(
-            pos2(rect.left() + 20.0, image_rect.bottom() + 12.0),
-            pos2(rect.right() - 20.0, rect.bottom()),
-        );
+        let text_clip = if compact {
+            Rect::from_min_max(
+                pos2(image_rect.right() + 20.0, image_rect.center().y - 36.0),
+                pos2(rect.right() - 84.0, rect.bottom()),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(rect.left() + 20.0, image_rect.bottom() + 12.0),
+                pos2(rect.right() - 20.0, rect.bottom()),
+            )
+        };
         let painter = ui.painter().with_clip_rect(text_clip);
         crate::bidi::paint_line(
             &painter,
