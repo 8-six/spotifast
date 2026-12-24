@@ -6260,6 +6260,7 @@ dependencies = [
  "futures-util",
  "hmac 0.12.1",
  "http",
+ "http-body-util",
  "hyper-util",
  "image",
  "jiff 1.1.1",

@@ -5,5 +5,6 @@ pub mod engine;
 pub mod files;
 pub mod index;
 pub mod source;
+pub mod spotify;
 
 pub use engine::{Downloads, Pace};
