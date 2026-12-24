@@ -378,13 +378,16 @@ fn sort_menu(app: &mut App, ui: &mut egui::Ui, shelf: Filter, selected: LibraryS
         .find(|(sort, _)| *sort == selected)
         .expect("sort label")
         .1;
+    // Quieter than the filter chips above it: it orders, it does not choose.
     let response = ui.add(
         egui::Button::image_and_text(
-            Icon::ChevronDown.image(app.palette.text, 15.0),
-            egui::RichText::new(label.as_ref()).font(theme::medium(13.0)),
+            Icon::ChevronDown.image(app.palette.secondary, 15.0),
+            egui::RichText::new(label.as_ref())
+                .font(theme::medium(13.0))
+                .color(app.palette.secondary),
         )
         .wrap()
-        .fill(app.palette.surface)
+        .fill(egui::Color32::TRANSPARENT)
         .corner_radius(theme::RADIUS)
         .min_size(vec2(0.0, 28.0)),
     );
