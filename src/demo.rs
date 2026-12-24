@@ -13746,15 +13746,16 @@ mod tests {
         let mut at = None;
         let mut before = 0.0;
         let mut direction = 1.0;
-        // A notch scrolls less far on macOS.
-        for _ in 0..80 {
+        for _ in 0..20 {
             let (offset, tree) = draw(&mut app, Vec::new());
             let Some(bounds) = chip_bounds(&tree) else {
                 draw(&mut app, wheel(direction));
                 settle!();
                 continue;
             };
-            if bounds.y0 >= 60.0 && bounds.y1 <= 200.0 {
+            // A notch moves the page 120 points: a narrower band could be
+            // stepped over for ever.
+            if bounds.y0 >= 60.0 && bounds.y0 <= 190.0 {
                 before = offset;
                 at = Some(egui::pos2(
                     ((bounds.x0 + bounds.x1) / 2.0) as f32,
