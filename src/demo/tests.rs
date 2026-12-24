@@ -12696,3 +12696,15 @@ fn a_fixed_theme_is_not_described_as_following_the_system() {
     assert!(!says(&mut app));
     app.backend.shutdown();
 }
+
+/// A search that failed offers to ask again.
+#[test]
+fn a_failed_search_offers_to_try_again() {
+    let (ctx, mut app) = accessible_app("search-retry");
+    app.search.query = "Bonobo".into();
+    app.open(Page::Search);
+    app.search.results = Loadable::Failed("Connection interrupted".into());
+    let size = egui::vec2(1280.0, 800.0);
+    bounds_in(&ctx, &mut app, size, "Try again").expect("the retry button");
+    app.backend.shutdown();
+}

@@ -36,7 +36,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         widgets::loading_row(ui, &palette, app.locale);
     }
     if let Some(error) = app.search.error.clone() {
-        widgets::error_row(ui, app, &error, None);
+        failure(app, ui, &error);
     }
     let results = match &app.search.results {
         Loadable::Loaded(results) => results.clone(),
@@ -49,7 +49,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Failed(error) => {
             let error = error.clone();
             if app.search.error.is_none() {
-                widgets::error_row(ui, app, &error, None);
+                failure(app, ui, &error);
             }
             return;
         }
@@ -86,6 +86,17 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         let can_load = app.can_load_more_search().is_some();
         widgets::load_more_when_near_end(ui, app, Page::Search, can_load);
+    }
+}
+
+/// What went wrong, and the button that asks for the same words again.
+fn failure(app: &mut App, ui: &mut egui::Ui, error: &str) {
+    let palette = app.palette;
+    widgets::error_row(ui, app, error, None);
+    let again = gettext(app.locale, "Try again");
+    if theme::soft_button(ui, &palette, Some(Icon::Refresh), &again, false).clicked() {
+        app.actions
+            .push(Action::Search(app.search.committed.clone()));
     }
 }
 
