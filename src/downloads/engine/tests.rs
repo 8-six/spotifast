@@ -58,12 +58,15 @@ impl Source for Fake {
         !self.offline.load(Ordering::Relaxed)
     }
 
-    async fn resolve(&self, uri: &str) -> Result<Audio, FetchError> {
+    async fn resolve(&self, uri: &str, bitrate: u16) -> Result<Audio, FetchError> {
         if !lock(&self.songs).contains_key(uri) {
             return Err(FetchError::Unavailable);
         }
         Ok(Audio {
-            file: file_id(uri),
+            file: match bitrate {
+                320 => file_id(uri),
+                other => file_id(&format!("{uri}@{other}")),
+            },
             title: uri.into(),
             ..Audio::default()
         })
@@ -90,7 +93,7 @@ impl Source for Fake {
         let songs = lock(&self.songs);
         let (_, bytes) = songs
             .iter()
-            .find(|(uri, _)| file_id(uri) == file)
+            .find(|(uri, _)| file_id(uri) == file || file_id(&format!("{uri}@96")) == file)
             .ok_or(FetchError::Unavailable)?;
         lock(&self.fetched).push((file.into(), offset, length));
         let end = (offset + length).min(bytes.len() as u64);
@@ -405,6 +408,19 @@ async fn two_accounts_share_files_but_not_lists() {
     rig.until_done("spotify:track:a").await;
     rig.downloads.remove_all();
     rig.until(|rig| !rig.has("spotify:track:a")).await;
+}
+
+#[tokio::test]
+async fn a_new_quality_replaces_the_file_playback_no_longer_asks_for() {
+    let rig = Rig::new("quality").await;
+    rig.source.song("spotify:track:a", 10);
+    rig.downloads.add("spotify:track:a", "A", None);
+    rig.until_done("spotify:track:a").await;
+    rig.downloads.set_quality(96);
+    let new = file_id("spotify:track:a@96");
+    rig.until(|rig| files(&rig.dir).has(&new, 10) && !rig.has("spotify:track:a"))
+        .await;
+    rig.until_done("spotify:track:a").await;
 }
 
 #[tokio::test]

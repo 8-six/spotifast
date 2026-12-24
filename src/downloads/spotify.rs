@@ -17,6 +17,7 @@ use librespot_metadata::{
     audio::{AudioFileFormat, AudioItem, UniqueFields},
 };
 
+use super::index::LIKED;
 use super::source::{Audio, Chunk, FetchError, Members, Source};
 
 /// How long to rest when Spotify limits requests without saying for how long.
@@ -26,8 +27,6 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 #[derive(Default)]
 pub struct Spotify {
     session: Mutex<Option<Session>>,
-    /// The streaming quality, so that playback asks for the file downloaded.
-    bitrate: Mutex<u16>,
     /// Where each file is served from, until the address expires.
     addresses: Mutex<HashMap<String, CdnUrl>>,
 }
@@ -94,10 +93,6 @@ impl Spotify {
         *lock(&self.session) = session;
     }
 
-    pub fn set_bitrate(&self, bitrate: u16) {
-        *lock(&self.bitrate) = bitrate;
-    }
-
     fn session(&self) -> Result<Session, FetchError> {
         lock(&self.session)
             .clone()
@@ -116,6 +111,35 @@ impl Spotify {
             ErrorKind::ResourceExhausted => FetchError::RateLimited(RATE_LIMIT_REST),
             _ => FetchError::Failed(error.to_string()),
         }
+    }
+
+    /// Liked Songs, newest first, from the account's collection set.
+    async fn liked(&self, session: &Session) -> Result<Members, FetchError> {
+        let mut songs = Vec::new();
+        let mut token = String::new();
+        // Spotify pages the set; a page that repeats its token would loop.
+        for _ in 0..400 {
+            let page = session
+                .spclient()
+                .get_collection_page("collection", &token, 500)
+                .await
+                .map_err(|error| self.classify(error))?;
+            songs.extend(
+                page.items
+                    .iter()
+                    .filter(|item| !item.is_removed && item.uri.starts_with("spotify:track:"))
+                    .map(|item| (item.added_at, item.uri.clone())),
+            );
+            if page.next_page_token.is_empty() || page.next_page_token == token {
+                songs.sort_by_key(|(added_at, _)| std::cmp::Reverse(*added_at));
+                return Ok(Members {
+                    uris: songs.into_iter().map(|(_, uri)| uri).collect(),
+                    complete: true,
+                });
+            }
+            token = page.next_page_token;
+        }
+        Err(FetchError::Failed("Spotify kept paging Liked Songs".into()))
     }
 
     async fn item(&self, session: &Session, uri: SpotifyUri) -> Result<AudioItem, FetchError> {
@@ -212,11 +236,10 @@ impl Source for Spotify {
         self.session().is_ok()
     }
 
-    async fn resolve(&self, uri: &str) -> Result<Audio, FetchError> {
+    async fn resolve(&self, uri: &str, bitrate: u16) -> Result<Audio, FetchError> {
         let session = self.session()?;
         let parsed = SpotifyUri::from_uri(uri).map_err(|_| FetchError::Unavailable)?;
         let item = self.item(&session, parsed).await?;
-        let bitrate = *lock(&self.bitrate);
         let file = formats(bitrate)
             .iter()
             .find_map(|format| item.files.get(format))
@@ -250,6 +273,9 @@ impl Source for Spotify {
 
     async fn members(&self, uri: &str) -> Result<Members, FetchError> {
         let session = self.session()?;
+        if uri == LIKED {
+            return self.liked(&session).await;
+        }
         let parsed = SpotifyUri::from_uri(uri).map_err(|_| FetchError::Unavailable)?;
         let classify = |error| self.classify(error);
         let (uris, complete) = match &parsed {

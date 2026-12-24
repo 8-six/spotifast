@@ -45,7 +45,12 @@ pub trait Source: Send + Sync + 'static {
     /// Whether anything can be asked now.
     fn ready(&self) -> bool;
 
-    fn resolve(&self, uri: &str) -> impl Future<Output = Result<Audio, FetchError>> + Send;
+    /// The file playback asks for at `bitrate` kbit/s.
+    fn resolve(
+        &self,
+        uri: &str,
+        bitrate: u16,
+    ) -> impl Future<Output = Result<Audio, FetchError>> + Send;
 
     fn members(&self, uri: &str) -> impl Future<Output = Result<Members, FetchError>> + Send;
 

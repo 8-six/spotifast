@@ -82,6 +82,8 @@ pub struct Item {
     pub file: Option<String>,
     /// The file's size in bytes, once known.
     pub size: u64,
+    /// The quality the file was chosen for, in kbit/s.
+    pub quality: u16,
     pub state: State,
     pub paused: bool,
     /// Bytes on disk of a file still downloading. Read from the disk at
@@ -304,6 +306,19 @@ impl Library {
                 .groups
                 .iter()
                 .any(|group| !group.paused && group.members.iter().any(|member| member == uri))
+    }
+
+    /// Queues finished files chosen for another quality again: playback asks
+    /// for the file of its own quality, so only that one plays from disk.
+    pub fn requeue_other_quality(&mut self, quality: u16) -> bool {
+        let mut queued = false;
+        for item in self.items.values_mut() {
+            if item.state == State::Done && item.quality != quality {
+                item.state = State::Waiting;
+                queued = true;
+            }
+        }
+        queued
     }
 
     /// The next items to fetch, in the order they were asked for.
