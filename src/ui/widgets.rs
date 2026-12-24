@@ -3385,9 +3385,31 @@ pub fn linked_shelf(
     clicked
 }
 
+/// The strip under a shelf that holds its scroll bar.
+const SHELF_BAR: f32 = 10.0;
+/// How wide the fade over a shelf's clipped edge is.
+const SHELF_FADE: f32 = 48.0;
+
+/// Fades the right `width` of `rect` into `fill`: there is more that way.
+fn edge_fade(ui: &Ui, rect: Rect, fill: egui::Color32, width: f32) {
+    let fade = Rect::from_min_max(pos2(rect.right() - width, rect.top()), rect.max);
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(fade.left_top(), egui::Color32::TRANSPARENT);
+    mesh.colored_vertex(fade.right_top(), fill);
+    mesh.colored_vertex(fade.right_bottom(), fill);
+    mesh.colored_vertex(fade.left_bottom(), egui::Color32::TRANSPARENT);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+
 fn shelf_cards(ui: &mut Ui, id: &str, add_contents: impl FnOnce(&mut Ui)) {
     ui.add_space(4.0);
-    crate::autoscroll::show(
+    // The scroll bar gets a strip of its own under the cards, instead of
+    // lying over their text. Set and put back, as in `chip_row`.
+    let style = std::sync::Arc::clone(ui.style());
+    ui.style_mut().spacing.scroll.floating_allocated_width = SHELF_BAR;
+    let row = crate::autoscroll::show(
         ui,
         id,
         egui::ScrollArea::horizontal(),
@@ -3399,7 +3421,12 @@ fn shelf_cards(ui: &mut Ui, id: &str, add_contents: impl FnOnce(&mut Ui)) {
             });
         },
     );
-    ui.add_space(12.0);
+    ui.set_style(style);
+    let hidden = row.content_size.x - row.state.clamped_offset().x - row.inner_rect.width();
+    if hidden > 0.5 {
+        edge_fade(ui, row.inner_rect, ui.visuals().panel_fill, SHELF_FADE);
+    }
+    ui.add_space(4.0);
 }
 
 /// A wrapping grid of cards.
@@ -3696,15 +3723,7 @@ pub fn chip_row(
     let rect = row.inner_rect;
     let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
     if hidden > 0.5 {
-        let fade = Rect::from_min_max(pos2(rect.right() - CHIP_FADE, rect.top()), rect.max);
-        let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(fade.left_top(), egui::Color32::TRANSPARENT);
-        mesh.colored_vertex(fade.right_top(), fill);
-        mesh.colored_vertex(fade.right_bottom(), fill);
-        mesh.colored_vertex(fade.left_bottom(), egui::Color32::TRANSPARENT);
-        mesh.add_triangle(0, 1, 2);
-        mesh.add_triangle(0, 2, 3);
-        ui.painter().add(egui::Shape::mesh(mesh));
+        edge_fade(ui, rect, fill, CHIP_FADE);
     }
 }
 
