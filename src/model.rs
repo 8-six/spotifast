@@ -112,6 +112,8 @@ pub enum Page {
     TopSongs,
     /// Listening statistics kept on this computer.
     Stats,
+    /// The mix Spotifast's smart shuffle made.
+    SmartShuffle,
     /// The songs of the latest releases from followed artists.
     NewReleases,
     Search,
@@ -139,6 +141,7 @@ impl Page {
             Page::Home => "home".into(),
             Page::TopSongs => "top-songs".into(),
             Page::Stats => "stats".into(),
+            Page::SmartShuffle => "smart-shuffle".into(),
             Page::NewReleases => "new-releases".into(),
             Page::Search => "search".into(),
             Page::LikedSongs => "liked".into(),
@@ -163,6 +166,7 @@ impl Page {
             "home" => Page::Home,
             "top-songs" => Page::TopSongs,
             "stats" => Page::Stats,
+            "smart-shuffle" => Page::SmartShuffle,
             "new-releases" => Page::NewReleases,
             "search" => Page::Search,
             "liked" => Page::LikedSongs,
@@ -1238,6 +1242,15 @@ pub enum LyricsPosition {
 pub enum Action {
     Open(Page),
     Downloads(crate::downloads::DownloadAction),
+    /// Mixes a playlist or Liked Songs with Spotifast's smart shuffle and
+    /// plays it.
+    SmartShuffle(Page),
+    /// Mixes the same list again.
+    SmartShuffleAgain,
+    /// Plays the mix from this row.
+    SmartShufflePlay(usize),
+    /// Takes an added song out of the mix.
+    SmartShuffleRemove(String),
     /// The period the listening statistics show.
     SetStatsPeriod(crate::stats::Period),
     /// Opens the radio of a song shown in a list, after caching the row's

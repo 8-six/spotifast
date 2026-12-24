@@ -523,7 +523,7 @@ impl App {
                     self.load_new_release_page(true);
                 }
             }
-            Page::Search | Page::Stats => {}
+            Page::Search | Page::Stats | Page::SmartShuffle => {}
             Page::LikedSongs => {
                 if !self.liked_songs.cache_checked {
                     self.ensure_liked_songs();

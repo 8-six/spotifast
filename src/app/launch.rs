@@ -323,6 +323,7 @@ impl App {
             listening: None,
             stats,
             stats_period: crate::stats::Period::default(),
+            smart: None,
             recents: crate::model::CursorList::default(),
             recents_view: std::sync::Arc::from([]),
             recents_generation: 0,

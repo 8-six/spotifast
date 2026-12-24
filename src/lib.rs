@@ -52,6 +52,7 @@ pub mod session_reads;
 pub mod settings;
 pub mod single_instance;
 pub mod sink;
+pub mod smart_shuffle;
 pub mod soloist;
 pub mod sonos;
 pub mod startup;

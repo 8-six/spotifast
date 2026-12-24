@@ -1445,6 +1445,10 @@ impl App {
                 });
             }
             Action::SetStatsPeriod(period) => self.stats_period = period,
+            Action::SmartShuffle(source) => self.start_smart_shuffle(source, true),
+            Action::SmartShuffleAgain => self.shuffle_again(),
+            Action::SmartShufflePlay(index) => self.play_smart_shuffle(index),
+            Action::SmartShuffleRemove(uri) => self.remove_from_smart_shuffle(uri),
             Action::ClearPlayHistory => {
                 self.storage_usage.invalidate();
                 self.plays.clear();

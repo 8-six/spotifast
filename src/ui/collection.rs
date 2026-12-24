@@ -437,6 +437,19 @@ pub fn actions_row(
             {
                 app.actions.push(Action::SetShuffle(!shuffle));
             }
+            if let Some(source) = crate::ui::smart_shuffle::source_of(uri)
+                && theme::icon_button(
+                    ui,
+                    Icon::Sparkles,
+                    24.0,
+                    palette.secondary,
+                    palette.text,
+                    &gettext(locale, "Smart shuffle"),
+                )
+                .clicked()
+            {
+                app.actions.push(Action::SmartShuffle(source));
+            }
         }
         if let Some((uri, saved)) = &actions.saved {
             // A saved button stays green under the pointer, like shuffle.

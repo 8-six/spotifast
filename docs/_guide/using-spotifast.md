@@ -769,6 +769,20 @@ The same play reported both locally and by Spotify appears once.
 The local list is stored in `history.json` and is never uploaded. Settings →
 Storage shows its location and has a **Clear history** button.
 
+## Smart shuffle
+
+**Smart shuffle**, the sparkles button on a playlist or Liked Songs and in a
+playlist's menu, is Spotifast's own shuffle, not Spotify's. It loads the whole
+list, spreads each artist's songs across it, keeps songs played on this
+computer in the last three days for the end, and mixes in about one
+song for every four from the list's [radio](#radio) station. The mixed-in songs
+are marked **Added** and can be removed; on this computer a removed song also
+leaves the queue. **Shuffle again** makes a new mix.
+
+It plays as a list of songs with Spotify's shuffle off. Without playback on
+this computer there is no station, so the mix holds only the list's own songs.
+A long list plays its first 500 songs of the mix.
+
 ## Your listening
 
 **Your listening**, in the menu under your picture, ranks the songs, artists

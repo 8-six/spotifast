@@ -1227,6 +1227,26 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
     for surface in show.unwrap_or("").split(',').map(str::trim) {
         match surface {
             "stats-empty" => app.stats.clear(),
+            "smart-shuffle" => {
+                let entries = (0..24)
+                    .map(|index| crate::smart_shuffle::Entry {
+                        track: track(index),
+                        added: index % 5 == 3,
+                    })
+                    .collect();
+                app.smart = Some(crate::smart_shuffle::Mix {
+                    source: Page::LikedSongs,
+                    context_uri: "spotify:user:demo:collection".into(),
+                    seed: None,
+                    state: crate::smart_shuffle::State::Ready(entries),
+                    without_additions: false,
+                    play_when_ready: false,
+                    removed: Default::default(),
+                    asked_at: std::time::Instant::now(),
+                    revision: 1,
+                });
+                app.open(Page::SmartShuffle);
+            }
             "recommendations-denied-before"
             | "recommendations-denied"
             | "recommendations-network"
