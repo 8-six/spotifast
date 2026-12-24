@@ -1865,7 +1865,7 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
 /// How often the playing song's bars move: 15 times a second, which is
 /// smooth enough on a 16 point mark. Every frame draws the whole window
 /// again, so the bars cost what their pace costs. They keep this pace
-/// while saving energy or out of focus: half of it would stutter.
+/// while saving energy: half of it would stutter.
 /// `None` while nobody can see the window: no frames.
 fn playing_bars_frame(budget: crate::power::Budget) -> Option<std::time::Duration> {
     match budget {
@@ -1900,8 +1900,8 @@ fn playing_bar_halves(time: f64) -> [f32; 6] {
 
 /// The six green bars that mark the playing song, centred in `rect` at
 /// `size` points. They move while the song plays, at the pace `budget`
-/// allows, and stand still as the Audio Lines icon when the system asks
-/// for less motion.
+/// allows, hold their frame out of focus, and stand still as the Audio Lines
+/// icon when the system asks for less motion.
 fn playing_bars(ui: &Ui, rect: Rect, size: f32, color: Color32, budget: crate::power::Budget) {
     if crate::motion::reduced(ui.ctx()) {
         theme::paint_icon(ui, Icon::AudioLines, rect, size, color);
@@ -1910,7 +1910,16 @@ fn playing_bars(ui: &Ui, rect: Rect, size: f32, color: Color32, budget: crate::p
     let unit = size / 24.0;
     let width = 2.0 * unit;
     let origin = rect.center() - Vec2::splat(size / 2.0);
-    let halves = playing_bar_halves(ui.input(|input| input.time));
+    // Out of focus they hold their frame and ask for nothing.
+    let (now, focused) = ui.input(|input| (input.time, input.focused));
+    let time = ui.ctx().data_mut(|data| {
+        let held = data.get_temp_mut_or_insert_with(egui::Id::unique("playing-bars-time"), || now);
+        if focused {
+            *held = now;
+        }
+        *held
+    });
+    let halves = playing_bar_halves(time);
     for (bar, half) in halves.into_iter().enumerate() {
         let x = origin.x + (2.0 + 4.0 * bar as f32) * unit;
         let middle = origin.y + 12.0 * unit;
@@ -1921,7 +1930,7 @@ fn playing_bars(ui: &Ui, rect: Rect, size: f32, color: Color32, budget: crate::p
         );
         ui.painter().rect_filled(bar_rect, width / 2.0, color);
     }
-    if let Some(frame) = playing_bars_frame(budget) {
+    if focused && let Some(frame) = playing_bars_frame(budget) {
         theme::repaint_after(ui.ctx(), frame);
     }
 }
@@ -5612,13 +5621,14 @@ mod playing_bars_tests {
         // The repaint delay egui is left with after a playing row's fourth
         // pass. A new context repaints at once for its first passes, and a
         // new area asks for one more.
-        let delay = |budget, reduced| {
+        let delay_in = |budget, reduced, focused| {
             let ctx = egui::Context::default();
             crate::motion::apply(&ctx, reduced);
             let mut last = Duration::ZERO;
             for frame in 1..=4 {
                 let mut output = ctx.run_ui(
                     egui::RawInput {
+                        focused,
                         time: Some(f64::from(frame) / 60.0),
                         screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), Vec2::splat(64.0))),
                         ..Default::default()
@@ -5633,6 +5643,7 @@ mod playing_bars_tests {
             }
             last
         };
+        let delay = |budget, reduced| delay_in(budget, reduced, true);
         // egui takes its predicted frame time off a delayed repaint, and the
         // bars add it back, so what is left is their own pace.
         let normal = delay(Budget::Normal, false);
@@ -5643,7 +5654,11 @@ mod playing_bars_tests {
         let saver = delay(Budget::Saver, false);
         assert!(
             (Duration::from_millis(60)..Duration::from_millis(70)).contains(&saver),
-            "and as many while saving energy or out of focus: {saver:?}"
+            "and as many while saving energy: {saver:?}"
+        );
+        assert!(
+            delay_in(Budget::Saver, false, false) > Duration::from_secs(1),
+            "held still out of focus"
         );
         assert!(
             delay(Budget::Background, false) > Duration::from_secs(1),
