@@ -156,6 +156,7 @@ impl App {
                 soloist_onboarding: self.soloist_onboarding,
                 soloist_output_volume: Some(self.backend.soloist_output_volume.percent()),
                 soloist_volume: self.backend.soloist_output_volume.remembered(),
+                lyrics_translation_hidden: self.lyrics_translation_hidden,
                 device_history: self.device_history.clone(),
                 last_page: Some(self.page().encode()),
                 recent_contexts: self.recent_contexts.clone(),

@@ -1532,6 +1532,8 @@ pub enum Action {
     LyricsLineShown(LyricsPosition),
     FollowLyrics,
     PauseLyricsFollow,
+    /// Shows or hides the translation under each line.
+    ToggleLyricsTranslation,
     RetryLyrics,
     ToggleDevicesPopup,
     /// Ask GitHub for the latest release and report the result to the user.

@@ -253,6 +253,8 @@ pub struct App {
     pub soloist_streams: Vec<crate::soloist::quality::Stream>,
     pub soloist_prefs_changed: Option<Instant>,
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
+    /// The lyrics' translation was turned off in their header.
+    pub lyrics_translation_hidden: bool,
     /// A sign-in the listener started, so this computer's player is set up
     /// once the account is known.
     enable_playback_after_sign_in: bool,

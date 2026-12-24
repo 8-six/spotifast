@@ -1750,6 +1750,9 @@ pub struct SessionState {
     /// Separate Mac output fader. Absent in older sessions means unity gain.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soloist_output_volume: Option<u8>,
+    /// The lyrics' translation was turned off; absent shows it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub lyrics_translation_hidden: bool,
     /// The level Soloist's player was left at; it forgets it between launches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soloist_volume: Option<u8>,

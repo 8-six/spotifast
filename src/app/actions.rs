@@ -1084,6 +1084,11 @@ impl App {
                 self.lyrics_line_shown = None;
             }
             Action::PauseLyricsFollow => self.lyrics_following = false,
+            Action::ToggleLyricsTranslation => {
+                self.lyrics_translation_hidden = !self.lyrics_translation_hidden;
+                self.lyrics_line_shown = None;
+                self.note_session_change();
+            }
             Action::RetryLyrics => {
                 self.lyrics_retries = 0;
                 self.request_lyrics();

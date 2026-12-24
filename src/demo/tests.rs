@@ -12317,3 +12317,44 @@ fn local_files_are_a_click_from_the_library_and_filter_on_one_line() {
     bounds_in(&ctx, &mut app, size, "Remove folder").expect("the folder can be forgotten");
     app.backend.shutdown();
 }
+
+/// A translation Spotify sent shows under its lines, and the header switches
+/// it off for this session and the next.
+#[cfg(feature = "demo")]
+#[test]
+fn the_translation_shows_under_each_line_until_switched_off() {
+    let (ctx, mut app) = accessible_app("lyrics-translation");
+    apply_flags(&mut app, None, Some("lyrics-fullscreen-view,lyrics-motion"));
+    let translated = "E não há lugar onde eu preferisse estar";
+    let drawn = |app: &mut App, frame: u32| {
+        let input = egui::RawInput {
+            time: Some(f64::from(frame) / 30.0),
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
+        output.textures_delta.clear();
+        output.shapes.iter().any(|shape| {
+            matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text == translated)
+        })
+    };
+    let mut shown = false;
+    // Long enough for the lines to settle where they belong.
+    for frame in 0..60 {
+        shown = drawn(&mut app, frame);
+    }
+    assert!(shown, "under its line");
+    app.actions.push(Action::ToggleLyricsTranslation);
+    for frame in 60..90 {
+        shown = drawn(&mut app, frame);
+    }
+    assert!(!shown, "switched off");
+    assert!(
+        app.lyrics_translation_hidden,
+        "and remembered for the session"
+    );
+    app.backend.shutdown();
+}

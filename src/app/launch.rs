@@ -242,6 +242,7 @@ impl App {
             soloist_streams: Vec::new(),
             soloist_prefs_changed: None,
             soloist_onboarding,
+            lyrics_translation_hidden: session.lyrics_translation_hidden,
             liked_ids: Default::default(),
             local_index: Loadable::NotLoaded,
             local_scan: None,

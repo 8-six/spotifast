@@ -1954,6 +1954,22 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     110_500,
                     "Still the night is wide and the road is long",
                 ));
+                // As Spotify sends one: a line for each line, empty where
+                // there is nothing to translate.
+                let translated = lyrics.lines.iter().map(|line| match line.text.as_str() {
+                    "" => String::new(),
+                    "And there's nowhere I would rather be" => {
+                        "E não há lugar onde eu preferisse estar".into()
+                    }
+                    "Coffee going cold in the cup holder" => {
+                        "O café esfriando no porta-copos".into()
+                    }
+                    _ => "A noite é larga e a estrada é longa".into(),
+                });
+                lyrics.translation = Some(crate::lyrics::Translation {
+                    language: "pt".into(),
+                    lines: translated.collect(),
+                });
                 app.lyrics_uri = app.now_playing().map(|now| now.uri);
                 app.lyrics = Loadable::Loaded(Some(lyrics));
                 app.lyrics_following = true;

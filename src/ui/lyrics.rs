@@ -241,6 +241,7 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::SetLyricsFullscreen(true));
                 }
+                translation_switch(app, ui, &palette);
                 let loaded = matches!(&app.lyrics, Loadable::Loaded(Some(_)));
                 if loaded
                     && !app.lyrics_following
@@ -267,6 +268,35 @@ pub fn side_panel(app: &mut App, ui: &mut egui::Ui) {
     {
         app.settings.lyrics_width = current_width;
         app.actions.push(Action::SettingsChanged);
+    }
+}
+
+/// The translation of line `index`, when Spotify sent one and it is shown.
+fn translated(lyrics: &crate::lyrics::Lyrics, hidden: bool, index: usize) -> Option<&str> {
+    let line = lyrics.translation.as_ref()?.lines.get(index)?;
+    (!hidden && !line.is_empty()).then_some(line.as_str())
+}
+
+/// The header's switch for the translation, on lyrics that came with one.
+fn translation_switch(app: &mut App, ui: &mut egui::Ui, palette: &theme::Palette) {
+    let translated =
+        matches!(&app.lyrics, Loadable::Loaded(Some(lyrics)) if lyrics.translation.is_some());
+    if !translated {
+        return;
+    }
+    let shown = !app.lyrics_translation_hidden;
+    let label = if shown {
+        gettext(app.locale, "Hide translation")
+    } else {
+        gettext(app.locale, "Show translation")
+    };
+    let color = if shown {
+        palette.text
+    } else {
+        palette.secondary
+    };
+    if theme::icon_button(ui, Icon::Globe, 18.0, color, palette.text, &label).clicked() {
+        app.actions.push(Action::ToggleLyricsTranslation);
     }
 }
 
@@ -436,6 +466,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                     sung_height = rect.height();
                 }
                 last_bottom = rect.bottom();
+                if let Some(words) = translated(&lyrics, app.lyrics_translation_hidden, index) {
+                    let galley = crate::bidi::layout(
+                        ui.painter(),
+                        words,
+                        theme::semibold(LINE_SIZE * TRANSLATION_SIZE),
+                        palette.text.gamma_multiply(TRANSLATION_LIGHT),
+                        ui.available_width(),
+                        usize::MAX,
+                        None,
+                    );
+                    ui.add_space(TRANSLATION_GAP - ui.spacing().item_spacing.y);
+                    last_bottom = ui.add(egui::Label::new(galley)).rect.bottom();
+                }
                 if lyrics.synced
                     && response.clicked()
                     && let Some(at_ms) = line.at_ms
@@ -521,6 +564,11 @@ const COVER_BESIDE_MIN_WIDTH: f32 = 900.0;
 const COVER_BESIDE_WORDS: f32 = 330.0;
 /// The size of the words in full screen, smaller only in a narrow column.
 const FULLSCREEN_WORDS: f32 = 32.0;
+/// A translated line's size and light beside the line it translates, and the
+/// room between them.
+const TRANSLATION_SIZE: f32 = 0.6;
+const TRANSLATION_LIGHT: f32 = 0.6;
+const TRANSLATION_GAP: f32 = 4.0;
 
 /// Full screen with the cover large: beside the lyrics when there are
 /// words to follow, and alone in the middle when there are none, a calm
@@ -1014,6 +1062,7 @@ fn fullscreen_header(app: &mut App, ui: &mut egui::Ui) {
             {
                 app.actions.push(Action::SetLyricsFullscreen(false));
             }
+            translation_switch(app, ui, &palette);
             let loaded = matches!(&app.lyrics, Loadable::Loaded(Some(_)));
             if loaded
                 && !app.lyrics_following
@@ -1241,6 +1290,27 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 } else {
                     0.0
                 };
+                let translation =
+                    translated(&lyrics, app.lyrics_translation_hidden, index).map(|words| {
+                        let light = color.gamma_multiply(TRANSLATION_LIGHT);
+                        let font = theme::semibold(size * TRANSLATION_SIZE);
+                        let mut under = crate::bidi::layout(
+                            ui.painter(),
+                            words,
+                            font,
+                            light,
+                            wrap,
+                            usize::MAX,
+                            None,
+                        );
+                        if centred {
+                            let width = under.size().x;
+                            for row in &mut Arc::make_mut(&mut under).rows {
+                                row.pos.x += (width - row.rect().width()) / 2.0;
+                            }
+                        }
+                        (under, light)
+                    });
                 let (rect, response) = ui
                     .horizontal(|ui| {
                         ui.add_space(indent);
@@ -1265,8 +1335,37 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 if is_active && follow {
                     show_sung_line(ui, rect, Some(animation));
                 }
+                // The translation sits under the line it translates, and a
+                // click on it goes to that line too.
+                let under = translation.map(|(under, light)| {
+                    ui.add_space(TRANSLATION_GAP - ui.spacing().item_spacing.y);
+                    let indent = if centred {
+                        ((column - under.size().x) / 2.0).max(0.0)
+                    } else {
+                        0.0
+                    };
+                    let (place, response) = ui
+                        .horizontal(|ui| {
+                            ui.add_space(indent);
+                            ui.allocate_exact_size(under.size(), Sense::click())
+                        })
+                        .inner;
+                    let text = under.text();
+                    response.widget_info(|| {
+                        egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), text)
+                    });
+                    last_bottom = place.bottom();
+                    if lyrics.synced
+                        && response.clicked()
+                        && let Some(at_ms) = line.at_ms
+                    {
+                        app.actions.push(Action::Seek(at_ms));
+                        app.actions.push(Action::FollowLyrics);
+                    }
+                    (place, under, light)
+                });
                 ui.add_space(FULLSCREEN_LINE_GAP);
-                placed.push((rect, galley, color, distance, lit));
+                placed.push((rect, galley, color, distance, lit, under));
             }
             let settling = lyric_light::settle(
                 ui.ctx(),
@@ -1285,8 +1384,9 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 let above = rect.left_top() - egui::vec2(0.0, size + 8.0);
                 lyric_light::dots(ui.painter(), above, size, filled, white);
             }
-            for (index, (rect, galley, color, distance, lit)) in placed.iter().enumerate() {
-                let rect = rect.translate(egui::vec2(0.0, settling.offset(index)));
+            for (index, (rect, galley, color, distance, lit, under)) in placed.iter().enumerate() {
+                let settled = egui::vec2(0.0, settling.offset(index));
+                let rect = rect.translate(settled);
                 if !ui.is_rect_visible(rect.expand(8.0)) {
                     continue;
                 }
@@ -1317,6 +1417,10 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                         0.0
                     };
                     lyric_light::soften(ui.painter(), origin, galley, *color, radius);
+                    if let Some((place, under, light)) = under {
+                        let origin = lyric_light::origin(place.translate(settled), under);
+                        lyric_light::soften(ui.painter(), origin, under, *light, radius);
+                    }
                     if is_active {
                         lyric_light::fill(
                             ui.painter(),
