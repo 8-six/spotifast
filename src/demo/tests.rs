@@ -12392,3 +12392,46 @@ fn a_narrow_header_drops_the_saves_count_first() {
     assert!(!shows(820.0), "the saves in a narrow one");
     app.backend.shutdown();
 }
+
+/// Tab walks on past the search field into the library, and every place it
+/// stops has a name.
+#[test]
+fn tab_goes_past_the_search_field_into_the_library() {
+    let (ctx, mut app) = accessible_app("tab-walk");
+    app.open(Page::Playlist("pl1".into()));
+    let mut reached = Vec::new();
+    for step in 0..60 {
+        let tab = egui::Event::Key {
+            key: egui::Key::Tab,
+            physical_key: None,
+            pressed: true,
+            repeat: false,
+            modifiers: Default::default(),
+        };
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    egui::vec2(1280.0, 800.0),
+                )),
+                events: if step > 2 { vec![tab] } else { Vec::new() },
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        let update = output.platform_output.accesskit_update.unwrap();
+        if step > 2
+            && let Some((_, node)) = update.nodes.iter().find(|(id, _)| *id == update.focus)
+            && node.role() == egui::accesskit::Role::Button
+        {
+            let name = node.label().unwrap_or_default();
+            assert!(!name.is_empty(), "stop {step} has no name");
+            reached.push(name.to_string());
+        }
+    }
+    for name in ["Settings", "Liked Songs", "Play, Liked Songs"] {
+        assert!(reached.iter().any(|at| at == name), "{name}: {reached:?}");
+    }
+    app.backend.shutdown();
+}

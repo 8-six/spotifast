@@ -4089,8 +4089,18 @@ fn chip_arrow(
     };
     let rect = Rect::from_center_size(pos2(x, row.center().y), Vec2::splat(22.0));
     ui.painter().rect_filled(rect, theme::RADIUS_SMALL, fill);
-    let text = ui.visuals().text_color();
-    theme::icon_button_in_cell(ui, id, rect, icon, 14.0, text, text, false, "").clicked()
+    // For the pointer alone: the keyboard walks the chips themselves, which
+    // scroll into view, so the arrows are no stops on the way.
+    let response = ui.interact(rect, id, Sense::CLICK);
+    if response.hovered() {
+        ui.painter().rect_filled(
+            rect,
+            theme::RADIUS_SMALL,
+            ui.visuals().widgets.hovered.weak_bg_fill,
+        );
+    }
+    theme::paint_icon(ui, icon, rect, 14.0, ui.visuals().text_color());
+    response.clicked()
 }
 
 /// A text input with the native clipboard actions and a selection-aware menu.

@@ -242,7 +242,13 @@ fn search_box(app: &mut App, ui: &mut egui::Ui, width: f32) {
         .is_some_and(|range| !range.is_empty());
     // Elsewhere the field rests empty: an old query in the bar reads
     // as part of the page. It is kept, and shows again on Search.
-    let showing = matches!(app.page(), Page::Search) || ui.memory(|memory| memory.has_focus(id));
+    // The query also stays while the keyboard is on the field's Clear
+    // button, or the button would leave from under it and drop the focus
+    // back to the window's start.
+    let active = id.with("active");
+    let showing = matches!(app.page(), Page::Search)
+        || ui.memory(|memory| memory.has_focus(id))
+        || ui.data(|data| data.get_temp::<bool>(active).unwrap_or(false));
     let mut resting = String::new();
     let response = super::widgets::search_field(
         ui,
@@ -257,6 +263,19 @@ fn search_box(app: &mut App, ui: &mut egui::Ui, width: f32) {
         &gettext(locale, "What do you want to play?"),
         width,
     );
+    let within = ui
+        .memory(|memory| memory.focused())
+        .and_then(|focused| ui.ctx().read_response(focused))
+        // The response is the text's own rect; the button stands a little
+        // to its side.
+        .is_some_and(|focused| {
+            response
+                .rect
+                .expand2(vec2(40.0, 10.0))
+                .contains(focused.rect.center())
+        });
+    let on_field = response.has_focus() || within;
+    ui.data_mut(|data| data.insert_temp(active, on_field));
     // Clear empties the field and hands it focus in the same frame.
     // Neither should leave the page: only typing a query does.
     let cleared = app.search.query.is_empty() && !before.is_empty();

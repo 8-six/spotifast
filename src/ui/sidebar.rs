@@ -89,7 +89,20 @@ fn cover_play_button(
         ui.scope_id().with(("library-cover-play", index)),
         Sense::click(),
     );
-    let play_hover = play.hovered();
+    let label = if playing {
+        gettext(app.locale, "Pause")
+    } else {
+        gettext(app.locale, "Play")
+    };
+    play.widget_info(|| {
+        egui::WidgetInfo::labeled(
+            egui::Role::Button,
+            ui.is_enabled(),
+            format!("{label}, {}", entry.name),
+        )
+    });
+    theme::focus_ring(ui, &play);
+    let play_hover = play.hovered() || play.has_focus();
     if play_hover || parent.hovered() {
         let radius = if entry.round {
             (cover_rect.width() / 2.0).min(127.0) as u8
