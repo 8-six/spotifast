@@ -686,6 +686,14 @@ msgstr "Spotify URIをコピー"
 msgid "Copy embed code"
 msgstr "埋め込みコードをコピー"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "再生済みにする"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "未再生にする"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "詳細をコピー"

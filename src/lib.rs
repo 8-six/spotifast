@@ -19,6 +19,7 @@ pub mod demo;
 pub mod device_history;
 pub mod downloads;
 pub mod emoji;
+pub mod episode_marks;
 pub mod eq;
 pub mod history;
 pub mod home_sections;

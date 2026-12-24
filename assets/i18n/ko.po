@@ -686,6 +686,14 @@ msgstr "Spotify URI 복사"
 msgid "Copy embed code"
 msgstr "임베드 코드 복사"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "재생한 항목으로 표시"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "재생하지 않은 항목으로 표시"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "세부 정보 복사"

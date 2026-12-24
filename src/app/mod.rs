@@ -38,6 +38,7 @@ mod audio;
 mod catalogue;
 mod credits;
 mod devices;
+mod episodes;
 mod events;
 mod frame;
 mod home;
@@ -310,6 +311,7 @@ pub struct App {
     /// once it has an account, so these are the ones it cannot see yet.
     pub receivers: Vec<crate::zeroconf::Receiver>,
     pub device_history: crate::device_history::DeviceHistory,
+    pub episode_marks: crate::episode_marks::EpisodeMarks,
     /// The receiver currently being handed the account, by name.
     pub activating_receiver: Option<String>,
     /// Whether music was playing when the receiver was chosen. Activation

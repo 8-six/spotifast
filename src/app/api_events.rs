@@ -1361,7 +1361,10 @@ impl App {
             },
             ApiResponse::HomeEpisodes { generation, .. } if generation != self.home.generation => {}
             ApiResponse::HomeEpisodes { result, .. } => match result {
-                Ok(podcasts) => {
+                Ok(mut podcasts) => {
+                    let account = self.user_id();
+                    let episodes = podcasts.iter_mut().flat_map(|(_, episodes)| episodes);
+                    self.episode_marks.apply(account, episodes);
                     // A show missing from the answer failed to load: keep
                     // what did, and ask again on the next refresh.
                     let complete = self.home.podcasts_asked.as_ref().is_some_and(|(_, asked)| {
@@ -1816,7 +1819,15 @@ impl App {
                     }
                 }
             }
-            ApiResponse::ShowEpisodes { id, offset, result } => {
+            ApiResponse::ShowEpisodes {
+                id,
+                offset,
+                mut result,
+            } => {
+                if let Ok(episodes) = &mut result {
+                    self.episode_marks
+                        .apply(self.user_id(), &mut episodes.items);
+                }
                 if let Some(page) = self.show_pages.get_mut(&id) {
                     match result {
                         Ok(episodes) => page.episodes.absorb(offset, episodes),

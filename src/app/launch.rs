@@ -280,6 +280,7 @@ impl App {
             devices: Vec::new(),
             receivers: Vec::new(),
             device_history: session.device_history.clone(),
+            episode_marks: session.episode_marks.clone(),
             activating_receiver: None,
             activating_play: false,
             devices_loading: false,

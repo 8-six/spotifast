@@ -93,6 +93,11 @@ open the podcast, or use its play button to play the episode. An episode you
 have started continues from where you left it. The same is true of Play on a
 podcast page, a saved episode, or a search result.
 
+**Mark as played** in an episode's menu ticks it off, and **Mark as unplayed**
+starts it afresh. Spotify has no request for this, so a mark stays on this
+computer and does not reach your other devices. Playing the episode here
+removes the mark.
+
 ## Dragging beyond the visible list
 
 Since 0.8.0, hold a dragged song near the top or

@@ -1157,3 +1157,51 @@ fn a_receiver_takes_over_by_its_own_id_when_names_clash() {
     );
     app.backend.shutdown();
 }
+
+/// Marking an episode shows at once wherever it is listed, and a later
+/// answer from Spotify, which knows nothing of the mark, does not undo it.
+#[test]
+fn a_marked_episode_stays_marked_when_spotify_answers_again() {
+    use crate::api::models::{Episode, Page as ApiPage};
+    let ctx = egui::Context::default();
+    let mut app = headless_app();
+    app.user = Some(User {
+        id: "ana".into(),
+        ..Default::default()
+    });
+    let id = "sh0".to_string();
+    app.show_pages.insert(id.clone(), Default::default());
+    let answer = vec![Episode {
+        uri: "spotify:episode:a".into(),
+        ..Default::default()
+    }];
+    let page = |items: &[Episode]| {
+        Ok(ApiPage {
+            items: items.to_vec(),
+            ..Default::default()
+        })
+    };
+    app.handle_api(ApiResponse::ShowEpisodes {
+        id: id.clone(),
+        offset: 0,
+        result: page(&answer),
+    });
+    let first = |app: &App| app.show_pages["sh0"].episodes.items[0].clone();
+    let uri = answer[0].uri.clone();
+    let played = true;
+    app.apply(
+        Action::MarkEpisode {
+            uri: uri.clone(),
+            played,
+        },
+        &ctx,
+    );
+    assert_eq!(first(&app).resume_point.unwrap().fully_played, played);
+    app.handle_api(ApiResponse::ShowEpisodes {
+        id,
+        offset: 0,
+        result: page(&answer),
+    });
+    assert_eq!(first(&app).resume_point.unwrap().fully_played, played);
+    app.backend.shutdown();
+}

@@ -693,6 +693,14 @@ msgstr "Spotify URI'sini kopyala"
 msgid "Copy embed code"
 msgstr "Yerleştirme kodunu kopyala"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "Çalındı olarak işaretle"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "Çalınmadı olarak işaretle"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Ayrıntıları kopyala"

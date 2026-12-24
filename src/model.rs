@@ -1484,6 +1484,11 @@ pub enum Action {
     CopyLink(String),
     /// Copy plain text, such as a song title or its artists.
     CopyText(String),
+    /// Count an episode as played or unplayed on this computer.
+    MarkEpisode {
+        uri: String,
+        played: bool,
+    },
     /// Copy picked songs' links, one per line, and remember the songs so a
     /// paste of the same links can show their rows at once.
     CopySongs(Vec<PlayableItem>),

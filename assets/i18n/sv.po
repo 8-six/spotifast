@@ -692,6 +692,14 @@ msgstr "Kopiera Spotify-URI"
 msgid "Copy embed code"
 msgstr "Kopiera inbäddningskod"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "Markera som spelat"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "Markera som ospelat"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Kopiera information"

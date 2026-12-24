@@ -1666,6 +1666,21 @@ fn item_menu_at(
             {
                 app.actions.push(Action::Open(Page::Show(show.id.clone())));
             }
+            let played = episode
+                .resume_point
+                .as_ref()
+                .is_some_and(|resume| resume.fully_played);
+            let label = if played {
+                gettext(locale, "Mark as unplayed")
+            } else {
+                gettext(locale, "Mark as played")
+            };
+            if menu_item(ui, &palette, Some(Icon::CircleCheck), &label) {
+                app.actions.push(Action::MarkEpisode {
+                    uri: episode.uri.clone(),
+                    played: !played,
+                });
+            }
         }
     }
     menu_separator(ui, &palette);

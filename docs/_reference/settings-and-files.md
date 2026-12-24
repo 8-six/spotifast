@@ -247,6 +247,9 @@ no raw network address, adds no
 background request, and is cleared on sign-out. Older session files without
 it remain readable.
 
+Episodes marked as played or unplayed are kept in `session.json` too, the last
+2,000 of them, scoped to the account and cleared by signing out.
+
 The last good playlist folder tree is kept in `session.json`, scoped to the
 account that supplied it. This keeps folders visible when local playback is
 temporarily unavailable. Live session data is still required for edit grants.

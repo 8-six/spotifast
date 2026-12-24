@@ -695,6 +695,14 @@ msgstr ""
 msgid "Copy embed code"
 msgstr ""
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr ""
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr ""
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr ""

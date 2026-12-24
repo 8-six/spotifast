@@ -686,6 +686,14 @@ msgstr "复制 Spotify URI"
 msgid "Copy embed code"
 msgstr "复制嵌入代码"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "标记为已播放"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "标记为未播放"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "复制详情"

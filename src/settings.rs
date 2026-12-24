@@ -1760,6 +1760,8 @@ pub struct SessionState {
     pub soloist_volume: Option<u8>,
     /// Recent explicit output choices, scoped to the verified Spotify account.
     pub device_history: crate::device_history::DeviceHistory,
+    /// Episodes marked as played or unplayed here, scoped the same way.
+    pub episode_marks: crate::episode_marks::EpisodeMarks,
     pub last_page: Option<String>,
     /// Context URIs most recently played, newest first.
     pub recent_contexts: Vec<String>,

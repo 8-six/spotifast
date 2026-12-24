@@ -327,6 +327,10 @@ The Web API and librespot do not provide these features:
 - **Local files from Spotify's Local Files playlist.** librespot cannot play
   that playlist; add the songs to another playlist first. Local files on other
   computers or phones are not shared either: Spotify keeps only their names.
+- **Marking an episode as played on every device.** The Web API only reads the
+  place in an episode. Spotifast keeps its own mark on this computer instead.
+- **Leaving music out of your taste profile, and concerts.** The Web API
+  documents no request for either.
 - **Audiobooks.** librespot does not play them. Spotify lists some
   audiobooks among saved shows; since 0.10.0, Spotifast asks the
   librespot session which ones and leaves them out of the Podcasts shelf.

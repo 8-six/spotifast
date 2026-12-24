@@ -472,6 +472,7 @@ impl App {
                 self.last_account = None;
                 self.preview_account = None;
                 self.device_history = Default::default();
+                self.episode_marks = Default::default();
                 self.editable_by_grant.clear();
                 self.account_caches_due = false;
                 self.session_dirty = true;

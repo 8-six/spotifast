@@ -225,6 +225,7 @@ impl App {
                 // A started episode continues from the place the row or card
                 // showed as time left. The playing episode is left where it
                 // is playing, not sent back to a saved position older than it.
+                self.forget_episode_mark(&uri);
                 let mut request = PlayRequest::tracks(vec![uri.clone()]).starting_at_index(0);
                 if self.now_playing().is_none_or(|now| now.uri != uri)
                     && let Some(position_ms) = resume_ms
@@ -859,6 +860,7 @@ impl App {
                     self.toast(gettext(self.locale, "Link copied"));
                 }
             }
+            Action::MarkEpisode { uri, played } => self.mark_episode(&uri, played),
             Action::CopyText(text) => {
                 if !text.is_empty() {
                     ctx.copy_text(text);

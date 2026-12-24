@@ -700,6 +700,14 @@ msgstr "Kopiuj URI Spotify"
 msgid "Copy embed code"
 msgstr "Kopiuj kod do osadzenia"
 
+#: src/ui/widgets.rs:1676
+msgid "Mark as played"
+msgstr "Oznacz jako odsłuchany"
+
+#: src/ui/widgets.rs:1674
+msgid "Mark as unplayed"
+msgstr "Oznacz jako nieodsłuchany"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Kopiuj szczegóły"
