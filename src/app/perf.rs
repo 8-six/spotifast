@@ -163,6 +163,15 @@ fn frame_cost_with_a_large_library() {
     );
 }
 
+#[test]
+#[ignore = "a benchmark"]
+fn frame_cost_of_full_screen_lyrics() {
+    let mut app = large_app();
+    crate::demo::apply_flags(&mut app, None, Some("lyrics-fullscreen-view,lyrics-art"));
+    let page = app.page().clone();
+    frames(&mut app, "full-screen lyrics", page, 0.0);
+}
+
 #[tokio::test]
 #[ignore = "a benchmark"]
 async fn cache_reads_with_a_large_library() {
