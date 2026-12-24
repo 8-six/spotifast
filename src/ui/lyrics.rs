@@ -531,6 +531,13 @@ pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
         .frame(Frame::new().fill(theme::Palette::dark().window))
         .show(ui, |ui| {
             let rect = ui.max_rect();
+            // Fades in over the plain dark, as Now Playing arrives.
+            let arrived = crate::motion::appear(
+                ui.ctx(),
+                egui::Id::unique("lyrics-fullscreen-in"),
+                crate::motion::STANDARD,
+            );
+            ui.multiply_opacity(arrived);
             background(app, ui, rect);
             // The empty space is the backdrop's switch, as the player bar's
             // is its visualizer's. Everything drawn after this takes its own
