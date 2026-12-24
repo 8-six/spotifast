@@ -44,8 +44,9 @@ Spotifast uses separate credentials for Web API access and local playback:
    [librespot](https://github.com/librespot-org/librespot). It needs one more
    browser approval and keeps an independent reusable credential. Spotify Premium
    is required. While it is signed in, its session also reads the playlists
-   a personal app cannot: other people's, Spotify's own among them, and the
-   account's own when there is no personal app. A playlist opened before the
+   a personal app is not asked for: other people's (the Web API serves those
+   the account can see again since December 2026) and Spotify's own, which it
+   cannot read, and the account's own when there is no personal app. A playlist opened before the
    session is up, such as Discover Weekly right after starting, goes to the
    Web API; if that fails, what failed is read again over the session once it
    connects. The personalized Made for you
@@ -173,7 +174,7 @@ rejects a saved refresh grant, Spotifast removes that grant and asks for a new
 browser approval. Upgrading to protected storage does not itself require
 signing in again.
 
-Each personal app has its own Development Mode quota; a shared grant shares
+Each personal app has its own quota; a shared grant shares
 its app's quota with everyone still signed in through it. Playback state is
 checked every 15
 seconds, every 30 while the
@@ -203,7 +204,7 @@ with an error for the failed part. A new query starts a fresh result set; old
 songs never appear under its name. The loading indicator remains until both
 parts finish. A personal app answers
 with ten results for each type where the shared app answers with twenty, because
-Development Mode rejects the larger page. With only one grant, one request
+the Personal tier rejects the larger page. With only one grant, one request
 asks for all six types. A search page filtered to one type asks
 for the next page of that type, from the next offset, as it scrolls near the
 end, one page at a time and only once both halves have answered, up to
