@@ -794,7 +794,8 @@ list, spreads each artist's songs across it, keeps songs played on this
 computer in the last three days for the end, and mixes in about one
 song for every four from the list's [radio](#radio) station. The mixed-in songs
 are marked **Added** and can be removed; on this computer a removed song also
-leaves the queue. **Shuffle again** makes a new mix.
+leaves the queue. While the mix plays on another device, Soloist included,
+Remove is not offered, as that device's queue cannot be changed. **Shuffle again** makes a new mix.
 
 It plays as a list of songs with Spotify's shuffle off. Without playback on
 this computer there is no station, so the mix holds only the list's own songs.
