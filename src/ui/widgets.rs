@@ -3438,7 +3438,7 @@ pub fn sanitize_error_message<'a>(message: &'a str, locale: Locale) -> std::borr
 pub fn error_row(ui: &mut Ui, app: &mut App, message: &str, retry: Option<Page>) {
     let palette = app.palette;
     let sanitized = sanitize_error_message(message, app.locale);
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.add_space(8.0);
         theme::icon(ui, Icon::CircleAlert, 16.0, palette.danger);
         theme::text(
