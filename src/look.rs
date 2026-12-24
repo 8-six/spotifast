@@ -218,7 +218,9 @@ impl fastframe_ui::ToggleStyle for SwitchStyle {
                 tint.fill(&theme).background
             })
         } else {
-            theme.controls.switch
+            // The theme's own switch colour is a surface, which a dialog
+            // on the same surface swallows: the off track must still show.
+            theme.muted_foreground.gamma_multiply(0.55)
         };
         let on = if toggle.state.enabled {
             on
