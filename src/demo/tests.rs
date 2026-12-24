@@ -12114,7 +12114,7 @@ fn a_header_band_reaches_the_panel_top_and_holds_play() {
     app.open(Page::Playlist("pl1".into()));
     for width in [800.0, 1280.0] {
         let size = egui::vec2(width, 700.0);
-        let top = crate::theme::TOP_BAR_HEIGHT;
+        let top = crate::theme::top_bar_height() + crate::theme::titlebar_inset(&ctx);
         let mut output = ctx.run_ui(
             egui::RawInput {
                 screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
