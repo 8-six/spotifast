@@ -481,7 +481,7 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
     let gap = f32::from(theme::PANEL_GAP);
     let bar = theme::top_bar_height() + theme::titlebar_inset(ui.ctx());
     let player = window.bottom() - theme::PLAYER_BAR_HEIGHT;
-    // The bars sit on the window itself, where a light palette's soft fill
+    // The top bar sits on the window itself, where a light palette's soft fill
     // would not show.
     let mut chrome = *palette;
     if !palette.dark {
@@ -496,49 +496,67 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
         );
     };
 
-    // The top bar: back and forward, the tabs, then search, settings and the
-    // account at its end. A narrow window shows the tabs as icons.
+    // The top bar: back and forward, the search field from the page's edge,
+    // then settings and the account at its end.
     let square = Vec2::splat(36.0);
-    let mut x = window.left() + 16.0;
-    for _ in 0..2 {
-        block(x, top, square);
-        x += 44.0;
-    }
-    x += 16.0;
-    let tabs: [f32; 3] = if window.width() >= 900.0 {
-        [86.0, 92.0, 118.0]
-    } else {
-        [38.0; 3]
-    };
-    for width in tabs {
-        block(x, top, vec2(width, 36.0));
-        x += width + 4.0;
-    }
+    block(window.left() + 16.0, top, square);
+    block(window.left() + 60.0, top, square);
     let right = window.right();
     block(right - 52.0, top, square);
     block(right - 100.0, top, square);
-    let search = (window.width() * 0.24).clamp(160.0, 270.0);
-    block(right - 108.0 - search, top, vec2(search, 34.0));
+    let left = (window.left() + library + gap).max(window.left() + 104.0);
+    let room = right - 108.0 - left;
+    block(left, top, vec2((room * 0.6).clamp(80.0, 400.0), 34.0));
 
     let panel = |rect: Rect| {
         ui.painter()
             .rect_filled(rect, CornerRadius::same(theme::PANEL_RADIUS), palette.panel);
     };
-    let side = Rect::from_min_max(
+    let places = Rect::from_min_max(
         pos2(window.left() + gap, window.top() + bar),
-        pos2(window.left() + library, player - gap),
+        pos2(
+            window.left() + library,
+            window.top() + bar + super::navigation::HEIGHT,
+        ),
+    );
+    let side = Rect::from_min_max(
+        pos2(places.left(), places.bottom() + gap),
+        pos2(places.right(), player - gap),
     );
     let page = Rect::from_min_max(
-        pos2(side.right() + gap, side.top()),
+        pos2(side.right() + gap, places.top()),
         pos2(window.right() - gap, player - gap),
     );
-    panel(side);
-    panel(page);
+    let bottom = Rect::from_min_max(
+        pos2(window.left() + gap, player),
+        pos2(window.right() - gap, window.bottom() - gap),
+    );
+    for rect in [places, side, page, bottom] {
+        panel(rect);
+        theme::round_panel(ui, rect, egui::Margin::ZERO, palette);
+    }
     let wave = Wave::new(ui, palette, window);
+
+    // Home, Downloads and the statistics.
+    let rail = library <= super::sidebar::RAIL_WIDTH;
+    for (index, width) in [44.0, 82.0, 96.0].into_iter().enumerate() {
+        let middle = places.top() + 24.0 + index as f32 * 38.0;
+        let x = if rail {
+            places.center().x - 9.0
+        } else {
+            places.left() + 18.0
+        };
+        wave.block(
+            Rect::from_min_size(pos2(x, middle - 9.0), Vec2::splat(18.0)),
+            4,
+        );
+        if !rail {
+            wave.line(pos2(x + 30.0, middle - 5.0), width, 11.0);
+        }
+    }
 
     // The library: heading, pills, the find row and its rows; a rail keeps
     // only the covers.
-    let rail = library <= super::sidebar::RAIL_WIDTH;
     let mut y = side.top() + 16.0;
     if !rail {
         wave.line(pos2(side.left() + 18.0, y + 3.0), 72.0, 15.0);
@@ -632,30 +650,23 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
         x += size + 31.0;
     }
 
-    // The player bar: the flush cover, the song, the transport and the seek
-    // line along the window's foot.
-    let wave = Wave::new(ui, &chrome, window);
-    let middle = player + theme::PLAYER_BAR_HEIGHT / 2.0 - 2.0;
-    let art = Rect::from_min_size(pos2(window.left(), player), Vec2::splat(72.0));
-    wave.block(art, 0);
+    // The player bar: the cover, the song, the transport and the tools.
+    let wave = Wave::new(ui, palette, window);
+    let middle = bottom.center().y - 1.0;
+    let art = Rect::from_center_size(pos2(bottom.left() + 33.0, middle), Vec2::splat(50.0));
+    wave.block(art, theme::CONTROL_RADIUS);
     wave.line(pos2(art.right() + 12.0, middle - 13.0), 92.0, 11.0);
     wave.line(pos2(art.right() + 12.0, middle + 5.0), 120.0, 9.0);
-    for (offset, side) in [
-        (-86.0, 24.0),
-        (-46.0, 24.0),
-        (46.0, 24.0),
-        (86.0, 24.0),
-        (0.0, 44.0),
+    for (offset, size) in [
+        (0.0, vec2(186.0, 42.0)),
+        (bottom.width() / 2.0 - 54.0, vec2(94.0, 38.0)),
+        (bottom.width() / 2.0 - 162.0, vec2(106.0, 38.0)),
     ] {
         wave.block(
-            Rect::from_center_size(pos2(window.center().x + offset, middle), Vec2::splat(side)),
+            Rect::from_center_size(pos2(bottom.center().x + offset, middle), size),
             theme::BUTTON_RADIUS,
         );
     }
-    wave.block(
-        Rect::from_min_max(pos2(window.left(), window.bottom() - 4.0), window.max),
-        0,
-    );
 
     // What is awaited, centred over the window.
     let galley = crate::bidi::layout(

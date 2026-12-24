@@ -718,9 +718,16 @@ pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
     }
 }
 
+/// The fine line round panels, fields and groups of controls: a trace of the
+/// text's colour, so it shows on every palette without drawing the eye.
+pub fn hairline(palette: &Palette) -> Stroke {
+    Stroke::new(1.0, palette.text.gamma_multiply(0.12))
+}
+
 /// Rounds the corners of a panel drawn with [`panel_frame`] over whatever
 /// its contents drew there, such as a cover's wash or a scrolled row, by
-/// painting the window's colour just outside the curve. `rect` is the
+/// painting the window's colour just outside the curve, and draws its
+/// fine border. `rect` is the
 /// panel's whole rect, gaps included.
 pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Palette) {
     let ctx = ui.ctx();
@@ -730,6 +737,12 @@ pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Pale
         PANEL_RADIUS,
         Stroke::new(f32::from(PANEL_RADIUS) * 0.5, palette.window),
         egui::StrokeKind::Outside,
+    );
+    painter.rect_stroke(
+        rect - gaps,
+        PANEL_RADIUS,
+        hairline(palette),
+        egui::StrokeKind::Inside,
     );
 }
 

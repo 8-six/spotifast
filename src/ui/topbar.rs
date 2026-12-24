@@ -1,13 +1,12 @@
 //! Navigation arrows, search, and the account menu above every page.
 
-use std::borrow::Cow;
 use std::sync::Arc;
 
 use egui::{Align, CornerRadius, Galley, Layout, Sense, Vec2, pos2, vec2};
 
 use crate::api::models::pick_image;
 use crate::app::App;
-use crate::i18n::{Locale, gettext};
+use crate::i18n::gettext;
 use crate::model::{Action, BackgroundActivity, Page};
 use crate::theme::{self, Icon, Palette};
 
@@ -24,14 +23,14 @@ const SPINNER_SIZE: f32 = 15.0;
 /// A badge is as tall as its text plus this, and as wide as its text plus
 /// the padding its own label needs.
 const BADGE_PADDING_Y: f32 = 12.0;
-const DEVICE_BADGE_PADDING: f32 = 28.0;
+const DEVICE_BADGE_PADDING: f32 = 37.0;
 /// The text starts 24 px in; leave 8 px after it to match the space before
 /// the icon.
-const UPDATE_BADGE_PADDING: f32 = 32.0;
+const UPDATE_BADGE_PADDING: f32 = 37.0;
 /// The width the search field aims for, the most it ever takes, and the
 /// least it shrinks to before the badges give up their labels instead.
 const SEARCH_IDEAL: f32 = 200.0;
-const SEARCH_MAX: f32 = 270.0;
+const SEARCH_MAX: f32 = 400.0;
 const SEARCH_FLOOR: f32 = 130.0;
 // After the badges collapse, a right panel can leave less than 130 points.
 // Keep the original 80-point minimum inside the page's own toolbar.
@@ -42,24 +41,37 @@ const SEARCH_MIN: f32 = 80.0;
 /// top of it because they come and go.
 const RIGHT_CONTROLS_WIDTH: f32 = BAR_PADDING + AVATAR_SIZE + 4.0 + NAV_SIDE + 3.0 * ITEM_SPACING;
 
-/// What precedes the field until the bar has drawn once: the page padding,
-/// the back, forward and Home buttons and the gaps after them.
-const LEAD_GUESS: f32 =
-    BAR_PADDING + 2.0 * NAV_SIDE + 3.0 * TAB_ICON_WIDTH + 3.0 * ITEM_SPACING + 3.0 * TAB_GAP;
-/// The space between two tabs.
-const TAB_GAP: f32 = 4.0;
+/// What precedes the field until the bar has drawn once: the page padding
+/// and the back and forward buttons with the gaps after them.
+const LEAD_GUESS: f32 = BAR_PADDING + 2.0 * NAV_SIDE + 2.0 * ITEM_SPACING;
 /// The side of the back and forward squares.
 const NAV_SIDE: f32 = 36.0;
-/// The tabs' height, and the width of one showing its icon alone.
-const TAB_HEIGHT: f32 = 38.0;
-const TAB_ICON_WIDTH: f32 = 38.0;
-/// A labelled tab's room beside its word: padding, icon and gap.
-const TAB_CHROME: f32 = 12.0 + 17.0 + 8.0 + 14.0;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
 fn lead_id() -> egui::Id {
     egui::Id::unique("topbar-lead")
+}
+
+fn page_left_id() -> egui::Id {
+    egui::Id::unique("topbar-page-left")
+}
+
+/// Tells the bar where the page's panel starts, for the search field to
+/// start there too. The bar is drawn first, so it follows a frame behind.
+pub fn set_page_left(ctx: &egui::Context, left: f32) {
+    let before = ctx.data_mut(|data| data.get_temp::<f32>(page_left_id()));
+    if before != Some(left) {
+        ctx.data_mut(|data| data.insert_temp(page_left_id(), left));
+        ctx.request_repaint();
+    }
+}
+
+/// The room between the arrows and the search field that starts the field at
+/// `left`, the page's edge. It gives way before the field has to shrink:
+/// `spare` is what the bar holds beyond its narrowest readable form.
+fn field_gap(at: f32, left: Option<f32>, spare: f32) -> f32 {
+    left.map_or(0.0, |left| (left - at).min(spare).max(0.0))
 }
 
 /// The narrowest the bar, and so the page under it, can be before its
@@ -104,111 +116,6 @@ fn topbar_fit(room: f32, controls: f32, labelled: f32, icons: f32) -> TopbarFit 
     TopbarFit {
         search: (room - controls - badges).clamp(SEARCH_MIN, ideal),
         labels,
-    }
-}
-
-/// The places the top bar's tabs lead to.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Tab {
-    Home,
-    Library,
-    Downloads,
-}
-
-impl Tab {
-    /// The tab a page sits under; search, the queue and settings sit under
-    /// none.
-    fn of(page: &Page) -> Option<Self> {
-        Some(match page {
-            Page::Home | Page::TopSongs | Page::NewReleases => Self::Home,
-            Page::LikedSongs
-            | Page::Playlists
-            | Page::Albums
-            | Page::Artists
-            | Page::Podcasts
-            | Page::Episodes
-            | Page::Playlist(_)
-            | Page::Album(_)
-            | Page::Artist(_)
-            | Page::ArtistLikedSongs(_)
-            | Page::Show(_)
-            | Page::Radio(_)
-            | Page::Stats
-            | Page::SmartShuffle
-            | Page::LocalFiles => Self::Library,
-            Page::Downloads => Self::Downloads,
-            Page::Search | Page::Queue | Page::Settings => return None,
-        })
-    }
-
-    fn page(self) -> Page {
-        match self {
-            Self::Home => Page::Home,
-            Self::Library => Page::Playlists,
-            Self::Downloads => Page::Downloads,
-        }
-    }
-}
-
-fn tab_list(locale: Locale) -> [(Tab, Icon, Cow<'static, str>); 3] {
-    [
-        (Tab::Home, Icon::House, gettext(locale, "Home")),
-        (Tab::Library, Icon::Library, gettext(locale, "Library")),
-        (Tab::Downloads, Icon::Download, gettext(locale, "Downloads")),
-    ]
-}
-
-/// A tab: its icon, and its word while there is room; filled while the page
-/// shown is under it.
-fn tab_button(
-    ui: &mut egui::Ui,
-    palette: &Palette,
-    icon: Icon,
-    label: &str,
-    named: bool,
-    lit: bool,
-) -> egui::Response {
-    let color = if lit { palette.text } else { palette.secondary };
-    let galley = named.then(|| {
-        ui.painter()
-            .layout_no_wrap(label.to_string(), theme::medium(13.5), color)
-    });
-    let width = galley
-        .as_ref()
-        .map_or(TAB_ICON_WIDTH, |galley| galley.size().x + TAB_CHROME);
-    let (rect, response) = ui.allocate_exact_size(vec2(width, TAB_HEIGHT), Sense::click());
-    response.widget_info(|| {
-        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), lit, label)
-    });
-    if ui.is_rect_visible(rect) {
-        if lit || response.hovered() || response.has_focus() {
-            let fill = if lit {
-                palette.surface
-            } else {
-                palette.surface_hover
-            };
-            ui.painter()
-                .rect_filled(rect, CornerRadius::same(theme::BUTTON_RADIUS), fill);
-        }
-        let glyph = if named {
-            egui::Rect::from_min_size(
-                pos2(rect.left() + 12.0, rect.center().y - 8.5),
-                Vec2::splat(17.0),
-            )
-        } else {
-            egui::Rect::from_center_size(rect.center(), Vec2::splat(17.0))
-        };
-        theme::paint_icon(ui, icon, glyph, 17.0, color);
-        if let Some(galley) = galley {
-            let at = pos2(glyph.right() + 8.0, rect.center().y - galley.size().y / 2.0);
-            ui.painter().galley(at, galley, color);
-        }
-    }
-    theme::focus_ring(ui, &response);
-    if named {
-        response
-    } else {
-        response.on_hover_text(label)
     }
 }
 
@@ -339,15 +246,18 @@ fn badge(
     response.widget_info(|| {
         egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), galley.text())
     });
-    if response.hovered() || response.has_focus() {
-        ui.painter().rect_filled(
-            rect,
-            CornerRadius::same(theme::RADIUS),
-            palette.accent.gamma_multiply(0.16),
-        );
-    }
+    let lifted = response.hovered() || response.has_focus();
+    ui.painter().rect(
+        rect,
+        CornerRadius::same(theme::RADIUS),
+        palette
+            .accent
+            .gamma_multiply(if lifted { 0.18 } else { 0.08 }),
+        egui::Stroke::new(1.0, palette.accent.gamma_multiply(0.3)),
+        egui::StrokeKind::Inside,
+    );
     let icon_center = if labels {
-        pos2(rect.left() + 14.0, rect.center().y)
+        pos2(rect.left() + 16.0, rect.center().y)
     } else {
         rect.center()
     };
@@ -357,7 +267,7 @@ fn badge(
     );
     if labels {
         ui.painter().galley(
-            pos2(rect.left() + 24.0, rect.center().y - galley.size().y / 2.0),
+            pos2(rect.left() + 27.0, rect.center().y - galley.size().y / 2.0),
             galley,
             palette.accent,
         );
@@ -388,7 +298,13 @@ fn nav_button(
         } else {
             palette.surface
         };
-        ui.painter().rect_filled(rect, radius, fill);
+        ui.painter().rect(
+            rect,
+            radius,
+            fill,
+            theme::hairline(palette),
+            egui::StrokeKind::Inside,
+        );
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {
@@ -470,8 +386,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             {
                 app.actions.push(Action::Forward);
             }
-            let (line, _) = ui.allocate_exact_size(vec2(1.0, 24.0), Sense::hover());
-            ui.painter().rect_filled(line, 0.0, palette.outline);
             // The badges sit at the right end but grow with their text, so
             // measure them here, before the search field takes its share.
             let remote_now = app
@@ -529,69 +443,23 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     0.0
                 };
 
-            let tabs = tab_list(locale);
-            let words: f32 = tabs
-                .iter()
-                .map(|(_, _, label)| {
-                    ui.painter()
-                        .layout_no_wrap(label.to_string(), theme::medium(13.5), palette.text)
-                        .size()
-                        .x
-                })
-                .sum();
-            ui.spacing_mut().item_spacing.x = TAB_GAP;
-            let gaps = tabs.len() as f32 * TAB_GAP;
             let room = (ui.available_width() - window_controls.topbar_width).max(0.0);
-            // The tabs lose their words first, then the badges theirs.
-            let named_width = words + tabs.len() as f32 * TAB_CHROME + gaps;
-            let named = room - controls - badges(true) - named_width >= SEARCH_FLOOR;
-            for (tab, icon, label) in &tabs {
-                let lit = Tab::of(app.page()) == Some(*tab);
-                if tab_button(ui, &palette, *icon, label, named, lit).clicked() {
-                    app.actions.push(Action::Open(tab.page()));
-                }
+            let gap = field_gap(
+                ui.cursor().left(),
+                ui.data(|data| data.get_temp(page_left_id())),
+                room - controls - badges(false) - SEARCH_FLOOR,
+            );
+            if gap > 0.0 {
+                ui.add_space(gap);
             }
-            // What sits before the search field: the padding, the arrows and
-            // the tabs as icons, and any window buttons. The window keeps
-            // room for it (`least_width`).
-            let drawn = width - ui.available_width() + window_controls.topbar_width;
-            let spare_words = if named {
-                named_width - (tabs.len() as f32 * TAB_ICON_WIDTH + gaps)
-            } else {
-                0.0
-            };
-            ui.ctx()
-                .data_mut(|data| data.insert_temp(lead_id(), drawn - spare_words));
-            let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
-            let fit = topbar_fit(search_room, controls, badges(true), badges(false));
-            ui.spacing_mut().item_spacing.x = ITEM_SPACING;
-
-            // The search field sits between the badges and Settings, and is
-            // drawn first so Tab goes from the tabs to it.
-            let offline = if app.network_reachable {
-                0.0
-            } else {
-                ICON_BUTTON_SIZE + 4.0 + ITEM_SPACING
-            };
-            let after = window_controls.topbar_width
-                + BAR_PADDING
-                + AVATAR_SIZE
-                + offline
-                + 4.0
-                + ITEM_SPACING
-                + NAV_SIDE
-                + ITEM_SPACING;
-            let bar = ui.max_rect();
-            let field = egui::Rect::from_min_size(
-                pos2(bar.right() - after - fit.search, bar.top()),
-                vec2(fit.search, bar.height()),
-            );
-            let mut field_ui = ui.new_child(
-                egui::UiBuilder::new()
-                    .max_rect(field)
-                    .layout(Layout::left_to_right(Align::Center)),
-            );
-            search_box(app, &mut field_ui, fit.search);
+            // What sits before the field: the padding, the arrows and any
+            // window buttons. The window keeps room for it (`least_width`).
+            let drawn = width - ui.available_width() - gap;
+            ui.ctx().data_mut(|data| data.insert_temp(lead_id(), drawn));
+            let fit = topbar_fit(room - gap, controls, badges(true), badges(false));
+            // In a Ui of its own: what the field adds while it has focus must
+            // not move the ids of the buttons after it, or Tab loses them.
+            ui.scope(|ui| search_box(app, ui, fit.search));
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(window_controls.topbar_width);
@@ -775,8 +643,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                 {
                     app.actions.push(Action::Open(Page::Settings));
                 }
-                // Its field is already drawn here.
-                ui.add_space(fit.search + ITEM_SPACING);
                 // A quiet spinner once the app has been at something in the
                 // background for a while, long enough that fast requests
                 // never flash it.

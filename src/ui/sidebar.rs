@@ -581,7 +581,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let expanded_art = has_expanded_art(app);
     let floating_art = app.settings.sidebar_grid && expanded_art;
-    let top = 12;
+    let top = 12.0;
     let open = app.show_queue_panel || app.show_lyrics_panel || app.show_friends_panel;
     let beside = if open && super::right_panel_fits(ui.ctx()) {
         theme::SIDE_PANEL_MIN_WIDTH
@@ -608,16 +608,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let width =
         RAIL_WIDTH + (app.settings.sidebar_width.min(*fit.range.end()) - RAIL_WIDTH) * moving;
     let rail = !settled && width < RAIL_BELOW;
+    // Two blocks share the column, so the panel itself has no fill and
+    // carries their gaps and padding as one margin.
     let gaps = theme::panel_gaps(true, false);
-    let margin = Margin {
+    let padding = Margin {
         left: 8,
         right: 8,
-        top,
+        top: 0,
         bottom: if expanded_art && !rail { 0 } else { 8 },
     };
+    let margin = gaps + padding;
+    let mut blocks = [Rect::NOTHING; 2];
     let panel = egui::Panel::left(if settled { "sidebar" } else { "sidebar-rail" })
         .show_separator_line(false)
-        .frame(theme::panel_frame(&palette, gaps).inner_margin(margin));
+        .frame(Frame::new().inner_margin(margin));
     let panel = if settled {
         panel
             .resizable(true)
@@ -627,6 +631,22 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         panel.resizable(false).exact_size(width)
     };
     let response = panel.show(ui, |ui| {
+        let column = ui.max_rect() + padding;
+        let places = Rect::from_min_size(
+            column.min,
+            egui::vec2(column.width(), super::navigation::HEIGHT),
+        );
+        let library = Rect::from_min_max(
+            pos2(column.left(), places.bottom() + f32::from(theme::PANEL_GAP)),
+            column.max,
+        );
+        blocks = [places, library];
+        for block in blocks {
+            ui.painter()
+                .rect_filled(block, theme::PANEL_RADIUS, palette.panel);
+        }
+        super::navigation::show(app, ui, places, rail);
+        ui.add_space(library.top() + top - ui.cursor().top());
         if rail {
             contents(app, ui, None, true);
             return;
@@ -643,7 +663,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             paint_expanded_art(app, ui, rect);
         }
     });
-    theme::round_panel(ui, response.response.rect, gaps, &palette);
+    for block in blocks {
+        theme::round_panel(ui, block, Margin::ZERO, &palette);
+    }
+    super::topbar::set_page_left(
+        ui.ctx(),
+        response.response.rect.right() + f32::from(theme::PANEL_GAP),
+    );
     let width = response.response.rect.width();
     if settled
         && (width - app.settings.sidebar_width).abs() > 1.0
@@ -1301,8 +1327,10 @@ fn library_header(app: &mut App, ui: &mut egui::Ui) {
                         .x
                         <= room
                 });
-                if let Some(size) = fits {
-                    theme::text(ui, heading, theme::bold(size), palette.text);
+                if let Some(size) = fits
+                    && theme::link(ui, &*heading, theme::bold(size), palette.text).clicked()
+                {
+                    app.actions.push(Action::Open(Page::Playlists));
                 }
             });
         });

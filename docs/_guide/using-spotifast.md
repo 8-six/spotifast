@@ -708,8 +708,12 @@ Spotifast back in the Dock. The choice survives restarts, and Spotifast
 starts without the Dock icon; the Dock may show it for a moment as the app
 launches. This option is only on macOS.
 
-Since 0.8.0, the top bar reserves room for the device and update
-badges beside Search. In narrow windows those badges show only their icons.
+Home, Downloads and Your listening sit above the Library in the sidebar;
+the Library's heading opens it as a page. Collapsed, the sidebar keeps their
+icons.
+
+The top bar holds Search and reserves room for the device and update badges
+beside it. In narrow windows those badges show only their icons.
 The bar stays above the page. Library, Queue and Lyrics keep their full height.
 When the window narrows, Library, Queue and Lyrics give up width before the
 top bar runs out of room, and return to the widths you chose once it widens.

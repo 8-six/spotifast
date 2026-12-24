@@ -55,6 +55,7 @@ src/ui/radio.rs
 src/ui/search.rs
 src/ui/show.rs
 src/ui/topbar.rs
+src/ui/navigation.rs
 src/ui/update.rs
 src/util.rs
 src/vis.rs

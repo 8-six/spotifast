@@ -3924,7 +3924,7 @@ pub fn thin_slider_at(
 
 /// The height of the edge slider's line at rest and under the pointer, and
 /// of the strip above the window's edge that takes the pointer.
-const EDGE_LINE: (f32, f32) = (4.0, 6.0);
+const EDGE_LINE: (f32, f32) = (3.0, 5.0);
 pub const EDGE_HIT: f32 = 12.0;
 
 /// The seek line glued to the bottom of `rect`, across its whole width: it
@@ -4206,6 +4206,13 @@ pub fn search_field(
             rect,
             theme::BUTTON_RADIUS,
             Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        ui.painter().rect_stroke(
+            rect,
+            theme::BUTTON_RADIUS,
+            theme::hairline(palette),
             egui::StrokeKind::Inside,
         );
     }

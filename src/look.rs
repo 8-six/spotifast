@@ -191,7 +191,8 @@ impl ButtonStyle for SoftStyle {
         } else {
             f32::from(RADIUS)
         };
-        button.paint_frame(radius, fill, None);
+        let border = (!state.selected).then(|| theme.foreground.gamma_multiply(0.1));
+        button.paint_frame(radius, fill, border);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }

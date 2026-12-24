@@ -111,7 +111,6 @@ fn the_library_heading_never_overlaps_its_buttons() {
             let label = drawn
                 .iter()
                 .find(|(text, rect)| {
-                    // The top bar's Library tab is another "Library".
                     *text == heading
                         && rect.top() > crate::theme::TOP_BAR_HEIGHT
                         && rect.top() < 300.0
@@ -844,9 +843,10 @@ fn translated_sidebar_keeps_keyboard_navigation_and_accessible_names() {
             &mut app,
             vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
         );
-        // The search field follows the last tab, so Tab goes on to
-        // the field. The library's panel toggle names the
-        // platform's shortcut, as the drawn one does.
+        let label = gettext(locale, "Your listening");
+        let listening = accessible_node(&tree, &label, Role::Button);
+        // The library's panel toggle names the platform's shortcut, as the
+        // drawn one does.
         accessible_node(
             &tree,
             &gettext(
@@ -859,11 +859,7 @@ fn translated_sidebar_keeps_keyboard_navigation_and_accessible_names() {
             ),
             Role::Button,
         );
-        assert_eq!(
-            ctx.memory(|memory| memory.focused()),
-            Some(egui::Id::unique("global-search")),
-            "Tab order must survive translation"
-        );
+        assert_eq!(tree.focus, listening, "Tab order must survive translation");
         accessible_frame(
             &ctx,
             &mut app,
@@ -11204,8 +11200,8 @@ fn the_top_bar_badges_never_cover_the_search_field() {
     use crate::updates::{DownloadState, Installation, Kind, Prepared};
     use egui::accesskit::{Action as AccessibleAction, Role};
     // `widgets::search_field` insets its text this far from the pill's
-    // left edge, so the pill reaches past the rect the field reports.
-    const FIELD_LEFT_INSET: f32 = 34.0;
+    // right edge, so the pill reaches past the rect the field reports.
+    const FIELD_RIGHT_INSET: f32 = 30.0;
     let (ctx, mut app) = accessible_app("topbar-badges");
     app.open(Page::Playlist("pl1".into()));
     for panel in [None, Some("queue"), Some("lyrics")] {
@@ -11279,28 +11275,28 @@ fn the_top_bar_badges_never_cover_the_search_field() {
                                 && node.label().is_some_and(|name| name.starts_with(label))
                         })
                         .and_then(|(_, node)| node.bounds())
-                        .map(|bounds| bounds.x1 as f32)
+                        .map(|bounds| bounds.x0 as f32)
                 };
                 let field = ctx
                     .read_response(egui::Id::unique("global-search"))
                     .expect("the search field")
                     .rect
-                    .left()
-                    - FIELD_LEFT_INSET;
+                    .right()
+                    + FIELD_RIGHT_INSET;
                 // Collapsed to an icon a badge keeps its label for a screen
                 // reader, so it is found at every width.
                 let device = badge("Playing on").expect("the device badge");
                 assert!(
-                    device <= field,
+                    device >= field,
                     "the device badge covers {} px of the search field at {width} px",
-                    device - field
+                    field - device
                 );
                 if let Some(label) = label {
                     let release = badge(label).expect("the update badge");
                     assert!(
-                        release <= field,
+                        release >= field,
                         "the update badge covers {} px of the search field at {width} px",
-                        release - field
+                        field - release
                     );
                     if narrowest {
                         let button = accessible_node(&tree, label, Role::Button);
@@ -12262,9 +12258,8 @@ fn the_player_bar_keeps_play_centred_and_nothing_overlapping() {
             .expect("play/pause")
             .1;
         let middle = (play.x0 + play.x1) / 2.0;
-        // The bar keeps 16 points at its right.
         assert!(
-            (middle - f64::from(width - 16.0) / 2.0).abs() <= 1.0,
+            (middle - f64::from(width) / 2.0).abs() <= 1.0,
             "Play is at {middle} in {width}"
         );
         assert!(
@@ -12430,8 +12425,48 @@ fn tab_goes_past_the_search_field_into_the_library() {
             reached.push(name.to_string());
         }
     }
-    for name in ["Settings", "Liked Songs", "Play, Liked Songs"] {
+    for name in ["Settings", "Home", "Liked Songs", "Play, Liked Songs"] {
         assert!(reached.iter().any(|at| at == name), "{name}: {reached:?}");
     }
+    app.backend.shutdown();
+}
+
+/// The search field starts where the page's panel starts, whatever the
+/// Library's width, and keeps clear of the arrows beside the collapsed one.
+#[test]
+fn the_search_field_starts_at_the_page_panel() {
+    let (ctx, mut app) = accessible_app("search-at-page");
+    app.open(Page::Settings);
+    let size = egui::vec2(1280.0, 800.0);
+    let search_left = |ctx: &egui::Context| {
+        ctx.read_response(egui::Id::unique("global-search"))
+            .expect("the search field")
+            .rect
+            .left()
+            - 34.0
+    };
+    for width in [240.0, 320.0] {
+        app.settings.sidebar_width = width;
+        app.settings.sidebar_visible = true;
+        ctx.memory_mut(|memory| memory.data.clear());
+        bounds_in(&ctx, &mut app, size, "Forward");
+        bounds_in(&ctx, &mut app, size, "Forward");
+        let field = search_left(&ctx);
+        let sidebar =
+            egui::containers::panel::PanelState::load(&ctx, crate::ui::root_panel_id("sidebar"))
+                .expect("the Library")
+                .outer_rect;
+        let page = sidebar.right() + f32::from(crate::theme::PANEL_GAP);
+        assert!(
+            (field - page).abs() < 1.0,
+            "the field at {field} beside a page at {page}"
+        );
+    }
+    app.settings.sidebar_visible = false;
+    ctx.memory_mut(|memory| memory.data.clear());
+    bounds_in(&ctx, &mut app, size, "Forward");
+    let forward = bounds_in(&ctx, &mut app, size, "Forward").expect("the arrow");
+    let (field, arrow) = (search_left(&ctx), forward.x1 as f32);
+    assert!(field >= arrow && field < arrow + 24.0);
     app.backend.shutdown();
 }
