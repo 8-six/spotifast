@@ -3003,37 +3003,49 @@ pub(crate) fn row_clicks(
             });
         }
     }
-    fastframe_ui::Menu::new().show_context(response, |ui| {
-        // Right-clicking one of several picked rows acts on all of
-        // them; on anything else it is the ordinary single-song menu,
-        // including a picked row that is the only one picked.
-        if row.picked && row.picked_songs.len() > 1 {
-            // Every picked row shares this table's context, so one
-            // editable playlist covers the whole selection, including
-            // a sorted or filtered view where removal stays URI-based.
-            let editable = match row.context {
-                RowContext::Context {
-                    editable_playlist: Some(playlist),
-                    ..
-                }
-                | RowContext::View {
-                    editable_playlist: Some(playlist),
-                    ..
-                } => Some(playlist),
-                _ => None,
-            };
-            picked_menu(ui, app, row.picked_songs, row.picked_positions, editable);
-        } else {
-            item_menu_at(
-                ui,
-                app,
-                row.item,
-                Some(row.context),
-                Some(row.index),
-                row.position,
-            );
-        }
-    });
+    // A right click on the song's artist or album lands on the link, not
+    // the row: the row's menu answers it too.
+    let menu = response.id.with("fastframe-context-menu");
+    if ui.is_enabled()
+        && ui.input(|input| input.pointer.secondary_clicked())
+        && ui.rect_contains_pointer(response.rect)
+        && let Some(at) = ui.input(|input| input.pointer.interact_pos())
+    {
+        fastframe_ui::Menu::open_at(ui.ctx(), menu, at);
+    }
+    fastframe_ui::Menu::new()
+        .id(menu)
+        .show_context(response, |ui| {
+            // Right-clicking one of several picked rows acts on all of
+            // them; on anything else it is the ordinary single-song menu,
+            // including a picked row that is the only one picked.
+            if row.picked && row.picked_songs.len() > 1 {
+                // Every picked row shares this table's context, so one
+                // editable playlist covers the whole selection, including
+                // a sorted or filtered view where removal stays URI-based.
+                let editable = match row.context {
+                    RowContext::Context {
+                        editable_playlist: Some(playlist),
+                        ..
+                    }
+                    | RowContext::View {
+                        editable_playlist: Some(playlist),
+                        ..
+                    } => Some(playlist),
+                    _ => None,
+                };
+                picked_menu(ui, app, row.picked_songs, row.picked_positions, editable);
+            } else {
+                item_menu_at(
+                    ui,
+                    app,
+                    row.item,
+                    Some(row.context),
+                    Some(row.index),
+                    row.position,
+                );
+            }
+        });
     pick
 }
 

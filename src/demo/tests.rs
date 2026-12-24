@@ -12615,3 +12615,41 @@ fn spotifys_home_sections_take_the_place_of_todays_shelves() {
     assert!(!shows(&mut app, "Your top mixes"));
     app.backend.shutdown();
 }
+
+/// A right click on a row's album name opens the row's menu, though the
+/// name is a link that takes the click.
+#[test]
+fn a_right_click_on_a_rows_link_opens_the_rows_menu() {
+    let (ctx, mut app) = accessible_app("link-menu");
+    app.open(Page::Playlist("pl1".into()));
+    let size = egui::vec2(1280.0, 800.0);
+    let link = bounds_in(&ctx, &mut app, size, "Mordechai").expect("the album link");
+    let at = egui::pos2(
+        (link.x0 + link.x1) as f32 / 2.0,
+        (link.y0 + link.y1) as f32 / 2.0,
+    );
+    let button = |pressed| {
+        vec![
+            egui::Event::PointerMoved(at),
+            egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Secondary,
+                pressed,
+                modifiers: Default::default(),
+            },
+        ]
+    };
+    for events in [button(true), button(false), Vec::new()] {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+    }
+    assert!(egui::Popup::is_any_open(&ctx));
+    app.backend.shutdown();
+}
