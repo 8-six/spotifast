@@ -356,8 +356,9 @@ fn text_field(
     hint: &str,
     focus: bool,
 ) -> egui::Response {
+    // A step above the dialog, which is filled with the soft surface itself.
     let response = Frame::new()
-        .fill(palette.surface)
+        .fill(palette.surface_hover)
         .corner_radius(CornerRadius::same(6))
         .inner_margin(Margin::symmetric(12, 8))
         .show(ui, |ui| {
@@ -578,7 +579,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                 palette.secondary,
             );
             Frame::new()
-                .fill(palette.surface)
+                .fill(palette.surface_hover)
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(Margin::symmetric(12, 8))
                 .show(ui, |ui| {
