@@ -228,7 +228,19 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                     theme::regular(13.5),
                     palette.secondary,
                 );
-                theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                // The kind's dot follows the same rule as the ones between
+                // entries: it goes only when what comes next fits beside it.
+                let next = hero.byline.first().map_or(0.0, |(text, _)| {
+                    ui.painter()
+                        .layout_no_wrap(text.clone(), theme::semibold(13.5), palette.text)
+                        .size()
+                        .x
+                }) + if hero.avatar.is_some() { 22.0 } else { 0.0 };
+                if ui.available_size_before_wrap().x < next + 24.0 {
+                    ui.end_row();
+                } else {
+                    theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                }
                 if let Some(avatar) = &hero.avatar {
                     let size = 18.0;
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(size), Sense::hover());
