@@ -348,7 +348,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
     match &app.queue {
         Loadable::Loaded(_) => {}
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::loading_row(ui, &palette, app.locale);
+            super::skeleton::list(ui, &palette, app.locale, 8);
             return;
         }
         Loadable::Failed(error) => {
@@ -619,7 +619,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
 
     if items.is_empty() {
         if loading {
-            widgets::loading_row(ui, &palette, app.locale);
+            super::skeleton::list(ui, &palette, app.locale, 8);
             return;
         }
         if let Some(err) = error {
@@ -650,7 +650,7 @@ fn recents_contents(app: &mut App, ui: &mut egui::Ui) {
                 &gettext(app.locale, "Played songs appear here."),
             );
         } else {
-            widgets::loading_row(ui, &palette, app.locale);
+            super::skeleton::list(ui, &palette, app.locale, 8);
         }
         return;
     }

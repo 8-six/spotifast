@@ -146,7 +146,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     match &app.friends {
-        Loadable::NotLoaded | Loadable::Loading => widgets::loading_row(ui, &palette, locale),
+        Loadable::NotLoaded | Loadable::Loading => {
+            super::skeleton::compact_rows(ui, &palette, locale, 6);
+        }
         Loadable::Failed(error) => {
             ui.horizontal_wrapped(|ui| {
                 ui.add_space(8.0);

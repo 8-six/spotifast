@@ -44,7 +44,7 @@ fn show_steps(app: &App, ctx: &egui::Context) -> bool {
 
 const STEPS_OPEN: &str = "login-steps-open";
 
-pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
+pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let soloist = app.is_connected() && app.soloist_waiting();
     let palette = app.palette;
     let ctx = ui.ctx().clone();
@@ -67,7 +67,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
             fastframe_titlebar::drag(ui, drag_rect);
             let top = super::blend(palette.window, palette.accent, 0.10);
             super::widgets::paint_vertical_gradient(ui, rect, top, palette.window);
-            let waiting = connecting || matches!(app.auth, AuthStatus::WaitingForBrowser { .. });
+            let waiting = matches!(app.auth, AuthStatus::WaitingForBrowser { .. });
             let steps = !waiting && show_steps(app, &ctx);
             // Two columns share what the window has beside the card's
             // margins, down to the smallest main window.
@@ -127,7 +127,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                                     ui.allocate_ui_with_layout(
                                         Vec2::new(column, 0.0),
                                         Layout::top_down(Align::Center),
-                                        |ui| sign_in_column(app, ui, connecting, Some(column)),
+                                        |ui| sign_in_column(app, ui, Some(column)),
                                     );
                                     ui.add_space(GUTTER);
                                     ui.allocate_ui_with_layout(
@@ -137,7 +137,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, connecting: bool) {
                                     );
                                 });
                             } else {
-                                sign_in_column(app, ui, connecting, None);
+                                sign_in_column(app, ui, None);
                             }
                         });
                     let measured = scroll.content_size.y;
@@ -194,7 +194,7 @@ fn wrapped(ui: &mut egui::Ui, text: impl Into<String>, font: egui::FontId, color
 
 /// The logo, the Client ID and the button: everything that signs in. Beside
 /// the steps, `beside` is the column's width.
-fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Option<f32>) {
+fn sign_in_column(app: &mut App, ui: &mut egui::Ui, beside: Option<f32>) {
     let palette = app.palette;
     let locale = app.locale;
     let ctx = ui.ctx().clone();
@@ -264,29 +264,6 @@ fn sign_in_column(app: &mut App, ui: &mut egui::Ui, connecting: bool, beside: Op
             if theme::pill_button(ui, &palette, &gettext(locale, "Cancel"), false).clicked() {
                 app.actions.push(Action::CancelSignIn);
             }
-        }
-        _ if connecting => {
-            ui.horizontal(|ui| {
-                let message = if app.soloist_waiting() && app.is_connected() {
-                    app.soloist_wait_message()
-                } else {
-                    gettext(locale, "Connecting to Spotify…")
-                };
-                let gap = ui.spacing().item_spacing.x;
-                let galley = crate::bidi::layout(
-                    ui.painter(),
-                    &message,
-                    theme::medium(14.0),
-                    palette.text,
-                    (ui.available_width() - 18.0 - gap).max(0.0),
-                    1,
-                    Some(crate::bidi::ELLIPSIS),
-                );
-                let width = 18.0 + gap + galley.size().x;
-                ui.add_space((ui.available_width() - width).max(0.0) / 2.0);
-                theme::spinner(ui, 18.0, palette.accent);
-                ui.add(egui::Label::new(galley).selectable(false));
-            });
         }
         status => {
             let problem = match status {
@@ -704,7 +681,7 @@ mod tests {
                     events,
                     ..Default::default()
                 },
-                |ui| show(&mut app, ui, false),
+                |ui| show(&mut app, ui),
             );
             output.textures_delta.clear();
             output.platform_output.accesskit_update.unwrap()

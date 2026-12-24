@@ -3208,6 +3208,20 @@ mod tests {
                     app.lyrics_following = false;
                     view_frame(&ctx, &mut app, vec![], view);
                     let painted = view_frame(&ctx, &mut app, vec![], view);
+                    // A skeleton stands for loading; only screen readers
+                    // hear the word.
+                    if matches!(app.lyrics, Loadable::Loading) && !fullscreen {
+                        let tree = accessible_frame(&ctx, &mut app, vec![]);
+                        let loading = gettext(locale, "Loading…");
+                        assert!(
+                            tree.nodes.iter().any(|(_, node)| {
+                                node.label() == Some(loading.as_ref())
+                                    || node.value() == Some(loading.as_ref())
+                            }),
+                            "{locale:?}: unnamed skeleton"
+                        );
+                        continue;
+                    }
                     for message in messages {
                         assert!(
                             painted.iter().any(|(text, _)| text == &message),
@@ -3239,6 +3253,11 @@ mod tests {
                 app.queue = state;
                 view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
                 let painted = view_frame(&ctx, &mut app, vec![], crate::ui::queue::page);
+                // A skeleton stands for loading, named only for screen
+                // readers.
+                if matches!(app.queue, Loadable::Loading) {
+                    continue;
+                }
                 for message in messages {
                     assert!(
                         painted.iter().any(|(text, _)| text == &message),
@@ -3257,7 +3276,8 @@ mod tests {
                     None,
                     vec!["No recent plays", "Played songs appear here."],
                 ),
-                (true, None, vec!["Loading…"]),
+                // A skeleton, which paints no words.
+                (true, None, vec![]),
                 (false, Some("fixture failure".into()), vec!["Retry"]),
             ] {
                 app.recents.loading = loading;
@@ -8144,7 +8164,6 @@ mod tests {
             AuthStatus::WaitingForBrowser {
                 url: "https://accounts.spotify.com/authorize".into(),
             },
-            AuthStatus::Connecting,
             // The longest explanations, beside the setup steps.
             AuthStatus::Refused(crate::backend::SignInProblem::SharedRetired),
             AuthStatus::Refused(crate::backend::SignInProblem::AccountNotAllowed),
@@ -9276,7 +9295,7 @@ mod tests {
 
     #[cfg(feature = "demo")]
     #[test]
-    fn soloist_verification_uses_the_sign_in_loading_screen() {
+    fn soloist_verification_shows_the_startup_skeleton() {
         let (ctx, mut app) = accessible_app("soloist-verifying");
         app.backend.set_offline(true);
         apply_flags(&mut app, None, Some("soloist-verifying"));
@@ -9294,7 +9313,8 @@ mod tests {
         assert!(
             texts
                 .iter()
-                .any(|(text, _)| text == "A native Spotify client.")
+                .all(|(text, _)| text != "A native Spotify client."),
+            "no sign-in card while a saved sign-in starts up"
         );
         assert!(
             !tree

@@ -101,6 +101,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
         Loadable::Loading | Loadable::NotLoaded => {
             if let Some(show) = &preview {
                 show_hero(app, ui, show, None);
+            } else if app.network_reachable {
+                super::skeleton::hero(ui, &app.palette, app.locale);
             } else {
                 ui.add_space(40.0);
             }

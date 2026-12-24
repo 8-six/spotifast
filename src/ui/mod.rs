@@ -23,6 +23,7 @@ pub mod search;
 pub mod settings;
 pub mod show;
 pub mod sidebar;
+mod skeleton;
 mod soloist;
 pub mod topbar;
 mod update;
@@ -33,6 +34,7 @@ use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stro
 use crate::api::models::pick_image;
 use crate::app::App;
 use crate::backend::AuthStatus;
+use crate::i18n::gettext;
 use crate::model::{Action, Loadable, Page, ToastKind};
 use crate::theme::{self, Icon};
 
@@ -45,9 +47,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let signed_in = (app.is_connected() && app.user.is_some()) || app.previewing();
     let connecting = matches!(app.auth, AuthStatus::Connecting | AuthStatus::Starting)
         || (app.is_connected() && app.user.is_none());
+    if !signed_in && connecting {
+        // A saved sign-in being restored: the window's shape, never the
+        // sign-in card.
+        player_bar::end_tint_session(ctx);
+        startup_shell(app, ui);
+        toasts(app, ctx, 20.0);
+        caption_buttons(ui, &app.palette, app.locale);
+        fastframe_titlebar::resize(ui);
+        return;
+    }
     if !signed_in {
         player_bar::end_tint_session(ctx);
-        login::show(app, ui, connecting);
+        login::show(app, ui);
         keep_room_for_panels(app, ctx);
         update::show(app, ctx);
         toasts(app, ctx, 20.0);
@@ -59,7 +71,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if soloist_view != crate::app::SoloistView::App {
         player_bar::end_tint_session(ctx);
         if soloist_view == crate::app::SoloistView::Loading {
-            login::show(app, ui, true);
+            startup_shell(app, ui);
         } else {
             soloist::onboarding(app, ui);
         }
@@ -130,6 +142,24 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     caption_buttons(ui, &app.palette, app.locale);
     fastframe_titlebar::resize(ui);
     app.palette = own_palette;
+}
+
+fn startup_shell(app: &App, ui: &mut egui::Ui) {
+    let message = if app.soloist_waiting() && app.is_connected() {
+        app.soloist_wait_message()
+    } else {
+        gettext(app.locale, "Connecting to Spotify…")
+    };
+    let library = if app.settings.sidebar_visible {
+        app.settings.sidebar_width.clamp(
+            SIDEBAR_MIN_WIDTH,
+            (ui.max_rect().width() * 0.3).max(SIDEBAR_MIN_WIDTH),
+        )
+    } else {
+        0.0
+    };
+    let palette = app.palette;
+    skeleton::shell(ui, &palette, library, &message);
 }
 
 /// Prefer room for the library and page without demanding a window wider
@@ -513,7 +543,6 @@ pub const AUDIO_KEY_GUIDE: &str = "https://spotifast.rocks/troubleshooting/#audi
 /// use, that it sent too many requests. It stays put while the
 /// page scrolls, and goes when it is closed.
 fn slow_banner(app: &mut App, ui: &mut egui::Ui) {
-    use crate::i18n::gettext;
     let locale = app.locale;
     banner(
         app,
@@ -544,7 +573,6 @@ fn slow_banner(app: &mut App, ui: &mut egui::Ui) {
 /// song on this computer, offering another Spotify device, which fetches
 /// its own audio, and the guide's explanation.
 fn audio_key_banner(app: &mut App, ui: &mut egui::Ui) {
-    use crate::i18n::gettext;
     let locale = app.locale;
     banner(
         app,
@@ -584,7 +612,6 @@ fn banner(
     buttons: Vec<(std::borrow::Cow<'static, str>, Action)>,
     close: Option<Action>,
 ) {
-    use crate::i18n::gettext;
     let palette = app.palette;
     let locale = app.locale;
     Frame::new()
@@ -756,7 +783,6 @@ pub(super) fn window_controls_reservation(
 /// colours: Windows' glyphs in the secondary text colour, GNOME's round
 /// buttons in the text colour on the hover surface.
 fn caption_buttons(ui: &mut egui::Ui, palette: &theme::Palette, locale: crate::i18n::Locale) {
-    use crate::i18n::gettext;
     let style = fastframe_titlebar::Style {
         icon: if cfg!(target_os = "linux") {
             palette.text
