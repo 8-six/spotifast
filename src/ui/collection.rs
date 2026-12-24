@@ -130,7 +130,7 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, mut hero: Hero<'_>) {
     let room = ui.available_width() - cover_size - 24.0;
     let side = if room - ACTIONS_WIDTH >= 220.0 {
         Some(ACTIONS_WIDTH)
-    } else if room - NARROW_ACTIONS_WIDTH >= 120.0 {
+    } else if room - NARROW_ACTIONS_WIDTH >= 170.0 {
         Some(NARROW_ACTIONS_WIDTH)
     } else {
         None
