@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 24 Dec 2026 10:57:04 +0000
+Subject: playback: list Ogg Vorbis and M4A local files
+
+Without it a folder's .ogg and .m4a files are never found, though the
+decoder plays them.
+---
+ playback/src/local_file.rs | 12 +++++++++++-
+ 1 file changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/playback/src/local_file.rs b/playback/src/local_file.rs
+index e96cbd6b27b9d17f60d94130bf7115a12a154f5c..62f7af73bcda900d8fe3ecaed4d283efd92febb2 100644
+--- a/playback/src/local_file.rs
++++ b/playback/src/local_file.rs
+@@ -21,7 +21,9 @@ use symphonia::core::{
+ // https://community.spotify.com/t5/FAQs/Local-Files/ta-p/5186118
+ //
+ // There are some indications online that FLAC is supported, so check for this as well.
+-const SUPPORTED_FILE_EXTENSIONS: &[&str; 4] = &["mp3", "mp4", "m4p", "flac"];
++// Ogg Vorbis, and unprotected M4A, decode with the symphonia features an
++// application enables.
++const SUPPORTED_FILE_EXTENSIONS: &[&str; 6] = &["mp3", "mp4", "m4p", "flac", "ogg", "m4a"];
+ 
+ /// How much of a file past its leading tags the scan may read. Symphonia's
+ /// probe looks for a format marker in the first MiB, and the duration comes
+@@ -620,6 +622,14 @@ mod tests {
+         Ok(local(contents.trim(), contents.len() as u64))
+     }
+ 
++    #[test]
++    fn ogg_and_m4a_files_are_listed() {
++        for name in ["one.ogg", "one.OGG", "one.m4a"] {
++            let extension = Path::new(name).extension().unwrap().to_str().unwrap();
++            assert!(SUPPORTED_FILE_EXTENSIONS.contains(&extension.to_lowercase().as_str()));
++        }
++    }
++
+     #[test]
+     fn a_second_scan_reads_only_what_changed() {
+         let folder = Folder::new("rescan");

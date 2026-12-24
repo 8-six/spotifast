@@ -249,37 +249,40 @@ pub(crate) mod tests {
         id3_frame(b"APIC", &body)
     }
 
-    /// librespot lists .mp4 files, so their tags must be readable and the
-    /// AAC inside them decodable.
+    /// Every format the local files page names is listed by the player's
+    /// scan with its tags, and its audio decodes to samples.
     #[test]
-    fn an_mp4_file_is_scanned_and_its_audio_decodes() {
-        let dir = folder("mp4");
-        std::fs::write(dir.join("tone.mp4"), include_bytes!("testdata/tone.mp4")).unwrap();
-        let found =
-            librespot_playback::local_file::create_local_file_lookup(std::slice::from_ref(&dir));
-        let uris: Vec<String> = found.iter().map(|(uri, _)| uri.to_uri()).collect();
-        assert_eq!(uris.len(), 1, "{uris:?}");
-        assert!(
-            uris[0].starts_with("spotify:local:Tester:Probe:Tone:"),
-            "{uris:?}"
-        );
-        let file = std::fs::File::open(dir.join("tone.mp4")).unwrap();
-        let stream = MediaSourceStream::new(Box::new(file), Default::default());
-        let probed = symphonia::default::get_probe()
-            .format(
-                &Hint::new(),
-                stream,
-                &FormatOptions::default(),
-                &MetadataOptions::default(),
-            )
-            .unwrap();
-        let track = probed.format.default_track().unwrap();
-        assert!(
-            symphonia::default::get_codecs()
-                .make(&track.codec_params, &Default::default())
-                .is_ok()
-        );
-        std::fs::remove_dir_all(dir).unwrap();
+    fn each_local_format_is_listed_and_decodes() {
+        use librespot_playback::decoder::{AudioDecoder as _, SymphoniaDecoder};
+        for (name, bytes) in [
+            ("tone.mp3", &include_bytes!("testdata/tone.mp3")[..]),
+            ("tone.mp4", &include_bytes!("testdata/tone.mp4")[..]),
+            ("tone.m4a", &include_bytes!("testdata/tone.m4a")[..]),
+            ("tone.ogg", &include_bytes!("testdata/tone.ogg")[..]),
+        ] {
+            let dir = folder(&name.replace('.', "-"));
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            let found = librespot_playback::local_file::create_local_file_lookup(
+                std::slice::from_ref(&dir),
+            );
+            let uris: Vec<String> = found.iter().map(|(uri, _)| uri.to_uri()).collect();
+            assert_eq!(uris.len(), 1, "{name}: {uris:?}");
+            assert!(
+                uris[0].starts_with("spotify:local:Tester:Probe:Tone:"),
+                "{name}: {uris:?}"
+            );
+            let mut hint = Hint::new();
+            hint.with_extension(path.extension().unwrap().to_str().unwrap());
+            let mut decoder = SymphoniaDecoder::new(std::fs::File::open(&path).unwrap(), hint)
+                .unwrap_or_else(|error| panic!("{name}: {error}"));
+            let mut samples = 0;
+            while let Some((_, packet)) = decoder.next_packet().unwrap() {
+                samples += packet.samples().unwrap().len();
+            }
+            assert!(samples > 10_000, "{name}: {samples} samples");
+            std::fs::remove_dir_all(dir).unwrap();
+        }
     }
 
     fn png(side: u32) -> Vec<u8> {

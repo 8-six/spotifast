@@ -4458,10 +4458,6 @@ msgstr "Топ треков"
 msgid "No folders yet"
 msgstr "Папок пока нет"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "Добавьте папку, чтобы просматривать и слушать MP3, MP4 и FLAC из неё."
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Треки не найдены"
@@ -4541,3 +4537,7 @@ msgstr "Spotify не указывает участников этого трек
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "Источник: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "Добавьте папку, чтобы просматривать и слушать музыку из неё."

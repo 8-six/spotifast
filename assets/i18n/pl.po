@@ -4463,10 +4463,6 @@ msgstr "Najczęściej słuchane utwory"
 msgid "No folders yet"
 msgstr "Nie ma jeszcze folderów"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "Dodaj folder, aby przeglądać i odtwarzać znajdujące się w nim pliki MP3, MP4 i FLAC."
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Nie znaleziono utworów"
@@ -4546,3 +4542,7 @@ msgstr "Spotify nie podaje twórców tego utworu."
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "Źródło: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "Dodaj folder, aby przeglądać i odtwarzać znajdujące się w nim pliki muzyczne."

@@ -4444,10 +4444,6 @@ msgstr "Topnummers"
 msgid "No folders yet"
 msgstr "Nog geen mappen"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "Voeg een map toe om de MP3, MP4- en FLAC-bestanden erin te bekijken en af te spelen."
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Geen nummers gevonden"
@@ -4528,3 +4524,7 @@ msgstr "Spotify geeft geen credits voor dit nummer."
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "Bron: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "Voeg een map toe om de muziekbestanden erin te bekijken en af te spelen."
