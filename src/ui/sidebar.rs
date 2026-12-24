@@ -1418,18 +1418,24 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     )
                 });
                 // Animate rows around the current track or entry drop target.
-                let shift = ui.ctx().animate_value_with_time(
+                let shift = crate::motion::spring(
+                    ui.ctx(),
                     ui.scope_id().with(("drop-shift", index)),
                     if let Some(slot) = reorder_slot {
-                        if index < slot { -4.0 } else { 4.0 }
+                        if index < slot {
+                            -crate::motion::RISE_SMALL
+                        } else {
+                            crate::motion::RISE_SMALL
+                        }
                     } else {
                         match drop_target {
-                            Some(target) if index < target => -4.0,
-                            Some(target) if index > target => 4.0,
+                            Some(target) if index < target => -crate::motion::RISE_SMALL,
+                            Some(target) if index > target => crate::motion::RISE_SMALL,
                             _ => 0.0,
                         }
                     },
-                    crate::motion::seconds(ui.ctx(), 0.12),
+                    crate::motion::SPRING_GLIDE,
+                    0.5,
                 );
                 let rect = rect.translate(vec2(0.0, shift));
                 // Set when the cover play button takes a click, so a double

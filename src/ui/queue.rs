@@ -178,14 +178,12 @@ pub fn fullscreen_column(app: &mut App, ui: &mut egui::Ui) {
     let ui = &mut inner;
     // The handle stays invisible until hovered, then fades a slim edge in:
     // the theme text color, so it reads white on dark and black on bright.
-    let show = ui.ctx().animate_value_with_time(
+    let show = crate::motion::transition(
+        ui.ctx(),
         egui::Id::unique("queue-column-edge"),
-        if grip.hovered() || grip.dragged() {
-            1.0
-        } else {
-            0.0
-        },
-        0.15,
+        grip.hovered() || grip.dragged(),
+        crate::motion::QUICK,
+        crate::motion::QUICK,
     );
     if show > 0.0 {
         ui.painter().vline(
@@ -524,14 +522,16 @@ fn contents(app: &mut App, ui: &mut egui::Ui, compact: bool) {
         warm_queue_covers(ui, app, 0, queued_len, row_height + gap, compact);
         widgets::virtual_rows(ui, queued_len, row_height + gap, |ui, index| {
             let width = ui.available_width();
-            let shift = ui.ctx().animate_value_with_time(
+            let shift = crate::motion::spring(
+                ui.ctx(),
                 ui.scope_id().with(("queue-move-shift", index)),
                 match move_slot {
-                    Some(slot) if index < slot => -4.0,
-                    Some(_) => 4.0,
+                    Some(slot) if index < slot => -crate::motion::RISE_SMALL,
+                    Some(_) => crate::motion::RISE_SMALL,
                     None => 0.0,
                 },
-                crate::motion::seconds(ui.ctx(), 0.12),
+                crate::motion::SPRING_GLIDE,
+                0.5,
             );
             queue_row(app, ui, index, compact, shift);
             ui.allocate_space(egui::vec2(width, gap));

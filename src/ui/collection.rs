@@ -1297,14 +1297,16 @@ impl SongRows<'_, '_> {
             return;
         }
         // Shift neighboring rows around the current drop slot.
-        let shift = ui.ctx().animate_value_with_time(
+        let shift = crate::motion::spring(
+            ui.ctx(),
             view.rows_id.with(("table-move-shift", row)),
             match view.move_slot {
-                Some(slot) if row < slot => -4.0,
-                Some(_) => 4.0,
+                Some(slot) if row < slot => -crate::motion::RISE_SMALL,
+                Some(_) => crate::motion::RISE_SMALL,
                 None => 0.0,
             },
-            crate::motion::seconds(ui.ctx(), 0.12),
+            crate::motion::SPRING_GLIDE,
+            0.5,
         );
         let number = if view.sort.is_some() {
             row + 1
