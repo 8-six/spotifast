@@ -438,15 +438,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                 } else {
                     Sense::hover()
                 };
-                let galley = crate::bidi::layout(
-                    ui.painter(),
-                    text,
-                    font,
-                    color,
-                    ui.available_width(),
-                    usize::MAX,
-                    None,
-                );
+                let wrap = balanced_width(ui.painter(), text, &font, ui.available_width());
+                let galley =
+                    crate::bidi::layout(ui.painter(), text, font, color, wrap, usize::MAX, None);
                 let response = ui.add(egui::Label::new(Arc::clone(&galley)).sense(sense));
                 crate::autoscroll::row(ui, &response);
                 let rect = response.rect;
@@ -467,11 +461,17 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                 }
                 last_bottom = rect.bottom();
                 if let Some(words) = translated(&lyrics, app.lyrics_translation_hidden, index) {
+                    // Smaller, and dimmer than the line above it.
+                    let light = if is_active {
+                        PANEL_TRANSLATION_SUNG
+                    } else {
+                        PANEL_TRANSLATION_QUIET
+                    };
                     let galley = crate::bidi::layout(
                         ui.painter(),
                         words,
-                        theme::semibold(LINE_SIZE * TRANSLATION_SIZE),
-                        palette.text.gamma_multiply(TRANSLATION_LIGHT),
+                        theme::semibold(PANEL_TRANSLATION_SIZE),
+                        palette.text.gamma_multiply(light),
                         ui.available_width(),
                         usize::MAX,
                         None,
@@ -555,13 +555,18 @@ pub fn fullscreen(app: &mut App, ui: &mut egui::Ui) {
 }
 
 /// The widest the lyrics get beside the cover, so lines stay easy to read.
-const LYRICS_BESIDE_WIDTH: f32 = 640.0;
+const LYRICS_BESIDE_WIDTH: f32 = 760.0;
 
 /// The narrowest window that shows the cover beside the lyrics; narrower
 /// ones keep a single column with a small cover in the heading.
 const COVER_BESIDE_MIN_WIDTH: f32 = 900.0;
 /// The cover beside the words; alone it grows larger.
 const COVER_BESIDE_WORDS: f32 = 330.0;
+/// The window these sizes are drawn for, and the most a bigger one grows them.
+const SIZED_FOR: egui::Vec2 = vec2(1280.0, 800.0);
+const LARGEST_GROWTH: f32 = 1.4;
+const LARGEST_COVER: f32 = 460.0;
+const LARGEST_WORDS: f32 = 44.0;
 /// The size of the words in full screen, smaller only in a narrow column.
 const FULLSCREEN_WORDS: f32 = 32.0;
 /// A translated line's size and light beside the line it translates, and the
@@ -569,10 +574,58 @@ const FULLSCREEN_WORDS: f32 = 32.0;
 const TRANSLATION_SIZE: f32 = 0.6;
 const TRANSLATION_LIGHT: f32 = 0.6;
 const TRANSLATION_GAP: f32 = 4.0;
+/// The side panel's translation: its size, and its light under the sung line
+/// and under the quiet ones.
+const PANEL_TRANSLATION_SIZE: f32 = 13.0;
+const PANEL_TRANSLATION_SUNG: f32 = 0.6;
+const PANEL_TRANSLATION_QUIET: f32 = 0.32;
 
 /// Full screen with the cover large: beside the lyrics when there are
 /// words to follow, and alone in the middle when there are none, a calm
 /// view of what is playing.
+/// How much the cover and the words grow with the window's free room.
+fn room_scale(ctx: &egui::Context) -> f32 {
+    let room = ctx.content_rect().size();
+    (room.x / SIZED_FOR.x)
+        .min(room.y / SIZED_FOR.y)
+        .clamp(1.0, LARGEST_GROWTH)
+}
+
+/// The width at which `text`, laid out at `font`, takes the rows it takes at
+/// `max` but shares the words out evenly, so no word is left on its own.
+fn balanced_width(painter: &egui::Painter, text: &str, font: &egui::FontId, max: f32) -> f32 {
+    let rows = |width: f32| {
+        crate::bidi::layout(
+            painter,
+            text,
+            font.clone(),
+            Color32::WHITE,
+            width,
+            usize::MAX,
+            None,
+        )
+        .rows
+        .len()
+    };
+    let wanted = rows(max);
+    if wanted < 2 {
+        return max;
+    }
+    // Every layout is kept by egui while it is asked for, so this costs a few
+    // lookups a frame once the line is known.
+    let (mut narrow, mut wide) = (max / wanted as f32 * 0.8, max);
+    for _ in 0..8 {
+        let middle = (narrow + wide) / 2.0;
+        if rows(middle) > wanted {
+            narrow = middle;
+        } else {
+            wide = middle;
+        }
+    }
+    // Room for the rounding of a scaled size.
+    (wide + 2.0).min(max)
+}
+
 fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
     let outer = Rect::from_min_max(
         pos2(rect.left() + 48.0, rect.top() + top),
@@ -591,6 +644,9 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
     // The queue docks right while its flag is on, in both arrangements.
     // Without it the room below is untouched, preserving the stock layout.
     let gap = 64.0;
+    let scale = room_scale(ui.ctx());
+    let cover_largest = (COVER_BESIDE_WORDS * scale).min(LARGEST_COVER);
+    let words_widest = LYRICS_BESIDE_WIDTH * scale;
     let queue_width = if app.show_queue_panel {
         // Shared with the side panel's persisted width; the column's drag
         // strip below writes the same field.
@@ -617,14 +673,14 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
             let room = lyrics_end - below.left();
             let side = (room * 0.42)
                 .min(below.height() - 90.0)
-                .clamp(160.0, COVER_BESIDE_WORDS);
+                .clamp(160.0, cover_largest);
             let column = Rect::from_min_size(
                 pos2(below.left(), below.center().y - (side + 90.0) / 2.0),
                 vec2(side, side + 90.0),
             );
             big_cover(app, ui, column, Align::Min);
             let lyrics_avail = lyrics_end - column.right() - gap;
-            let lyrics_width = lyrics_avail.clamp(80.0, LYRICS_BESIDE_WIDTH);
+            let lyrics_width = lyrics_avail.clamp(80.0, words_widest);
             // Centre the block between the cover and the queue when there is
             // room to spare; it hugs the cover on narrow windows.
             let lyrics_x = column.right() + gap + (lyrics_avail - lyrics_width).max(0.0) / 2.0;
@@ -638,8 +694,8 @@ fn with_cover(app: &mut App, ui: &mut egui::Ui, rect: Rect, top: f32) {
             // The cover and the lyrics are one group, centred in the window.
             let side = (below.width() * 0.38)
                 .min(below.height() - 90.0)
-                .clamp(200.0, COVER_BESIDE_WORDS);
-            let lyrics_width = (below.width() - side - gap).min(LYRICS_BESIDE_WIDTH);
+                .clamp(200.0, cover_largest);
+            let lyrics_width = (below.width() - side - gap).min(words_widest);
             let left = below.center().x - (side + gap + lyrics_width) / 2.0;
             let column = Rect::from_min_size(
                 pos2(left, below.center().y - (side + 90.0) / 2.0),
@@ -1188,7 +1244,8 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
     let follow = following && app.lyrics_line_shown != Some(position);
     // Followed lines jump into place and settle there on their own springs.
     let animation = egui::style::ScrollAnimation::none();
-    let size = (ui.available_width() * 0.05).clamp(24.0, FULLSCREEN_WORDS);
+    let largest = (FULLSCREEN_WORDS * room_scale(ui.ctx())).min(LARGEST_WORDS);
+    let size = (ui.available_width() * 0.05).clamp(24.0, largest);
     // A window too narrow for the cover centres the words.
     let centred = ui.ctx().content_rect().width() < COVER_BESIDE_MIN_WIDTH;
     // White words over the backdrop: the line being sung is bright and grows,
@@ -1253,7 +1310,16 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 // On its way between quiet and sung, a line is the nearer
                 // size's letters scaled, never a size of its own.
                 let (drawn, scale) = drawn_from(grown);
-                let wrap = ui.available_width() / SUNG_LINE_GROWTH * drawn;
+                // Broken as the line breaks when sung, whatever it is now.
+                let sung_font = theme::bold(size * SUNG_LINE_GROWTH);
+                let words = if line.text.is_empty() && lyrics.synced {
+                    "\u{266a}"
+                } else {
+                    line.text.as_str()
+                };
+                let sung_width =
+                    balanced_width(ui.painter(), words, &sung_font, ui.available_width());
+                let wrap = sung_width / SUNG_LINE_GROWTH * drawn;
                 let font = theme::bold(size * drawn);
                 // A timed line with no words is the band playing on.
                 let text = if line.text.is_empty() && lyrics.synced {
@@ -1724,5 +1790,40 @@ mod tests {
             super::unsynced_scroll_center(top, height, viewport, 0, 0),
             None
         );
+    }
+
+    /// A break that would leave one word alone is shared out instead, over
+    /// the same number of rows.
+    #[test]
+    fn a_wrapped_line_leaves_no_word_on_its_own() {
+        let ctx = egui::Context::default();
+        let font = egui::FontId::proportional(20.0);
+        let text = "And there's nowhere I would rather be";
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            let painter = ui.painter();
+            let lay = |width: f32| {
+                crate::bidi::layout(
+                    painter,
+                    text,
+                    font.clone(),
+                    egui::Color32::WHITE,
+                    width,
+                    usize::MAX,
+                    None,
+                )
+            };
+            // Just too narrow for the last word.
+            let whole = lay(f32::INFINITY).size().x;
+            let greedy = lay(whole - 4.0);
+            assert_eq!(greedy.rows.len(), 2);
+            assert!(
+                greedy.rows[1].rect().width() < whole * 0.2,
+                "one word alone"
+            );
+            let balanced = lay(super::balanced_width(painter, text, &font, whole - 4.0));
+            assert_eq!(balanced.rows.len(), 2);
+            assert!(balanced.rows[1].rect().width() > whole * 0.3);
+        });
+        output.textures_delta.clear();
     }
 }
