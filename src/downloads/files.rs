@@ -4,7 +4,7 @@
 //! files are kept under `audio/` in librespot's own two-level layout and hard
 //! linked into the audio cache, so librespot plays them from disk as it plays
 //! anything it cached. The cache never evicts or clears a name that exists
-//! here ([`crate::storage`]).
+//! here (`crate::storage`).
 //!
 //! Every function blocks on the disk; none may run on the UI thread.
 
