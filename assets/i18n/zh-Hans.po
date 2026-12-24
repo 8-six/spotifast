@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:02+0000\n"
+"POT-Creation-Date: 2026-12-24 01:22+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Simplified Chinese\n"
@@ -29,13 +29,13 @@ msgid "Play {name}"
 msgstr "播放 {name}"
 
 #: src/ui/sidebar.rs:309 src/app.rs:4833 src/app.rs:32424
-#: src/ui/collection.rs:3409 src/ui/collection.rs:3670
+#: src/ui/collection.rs:3415 src/ui/collection.rs:3676
 msgid "Playlist"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:319 src/ui/friends.rs:344 src/ui/widgets.rs:1153
+#: src/ui/sidebar.rs:319 src/ui/friends.rs:361 src/ui/widgets.rs:1153
 #: src/app.rs:4807 src/app.rs:32429 src/ui/artist.rs:439 src/ui/artist.rs:460
-#: src/ui/artist.rs:570 src/ui/collection.rs:3663 src/ui/home.rs:156
+#: src/ui/artist.rs:570 src/ui/collection.rs:3669 src/ui/home.rs:156
 #: src/ui/keys.rs:335
 msgid "Liked Songs"
 msgstr "已点赞的歌曲"
@@ -44,8 +44,8 @@ msgstr "已点赞的歌曲"
 msgid "Library order"
 msgstr "音乐库顺序"
 
-#: src/ui/sidebar.rs:363 src/ui/home.rs:576 src/ui/home.rs:586
-#: src/ui/home.rs:613
+#: src/ui/sidebar.rs:363 src/ui/home.rs:600 src/ui/home.rs:610
+#: src/ui/home.rs:637
 msgid "Recently played"
 msgstr "最近播放"
 
@@ -65,108 +65,108 @@ msgstr "本地自定义顺序"
 msgid "Spotify custom order"
 msgstr "Spotify 自定义顺序"
 
-#: src/ui/sidebar.rs:800
+#: src/ui/sidebar.rs:796
 msgid "Folder"
 msgstr "文件夹"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:980 src/ui/search.rs:237
+#: src/ui/sidebar.rs:976 src/ui/search.rs:237
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "歌单 • {owner}"
 
-#: src/ui/sidebar.rs:1024
+#: src/ui/sidebar.rs:1020
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "隐藏侧边栏 (Ctrl+B)"
 
-#: src/ui/sidebar.rs:1025
+#: src/ui/sidebar.rs:1021
 msgid "Hide sidebar (Cmd+B)"
 msgstr "隐藏侧边栏 (Cmd+B)"
 
-#: src/ui/sidebar.rs:1034
+#: src/ui/sidebar.rs:1030
 msgid "Show as list"
 msgstr "显示为列表"
 
-#: src/ui/sidebar.rs:1036
+#: src/ui/sidebar.rs:1032
 msgid "Show as grid"
 msgstr "显示为网格"
 
-#: src/ui/sidebar.rs:1049
+#: src/ui/sidebar.rs:1045
 msgid "Create a playlist"
 msgstr "创建歌单"
 
-#: src/ui/sidebar.rs:1065
+#: src/ui/sidebar.rs:1061
 msgid "Search Your Library"
 msgstr "搜索音乐库"
 
-#: src/ui/sidebar.rs:1081
+#: src/ui/sidebar.rs:1077
 msgid "Library"
 msgstr "音乐库"
 
-#: src/ui/sidebar.rs:1101 src/app.rs:10398 src/model.rs:856
+#: src/ui/sidebar.rs:1097 src/app.rs:10398 src/model.rs:856
 #: src/ui/search.rs:672
 msgid "Playlists"
 msgstr "歌单"
 
-#: src/ui/sidebar.rs:1102 src/model.rs:855 src/model.rs:1026
+#: src/ui/sidebar.rs:1098 src/model.rs:855 src/model.rs:1026
 #: src/ui/library.rs:17 src/ui/search.rs:600
 msgid "Albums"
 msgstr "专辑"
 
-#: src/ui/sidebar.rs:1103 src/model.rs:854 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1099 src/model.rs:854 src/ui/library.rs:22
 #: src/ui/search.rs:533
 msgid "Artists"
 msgstr "艺人"
 
-#: src/ui/sidebar.rs:1104 src/model.rs:857 src/ui/home.rs:111
+#: src/ui/sidebar.rs:1100 src/model.rs:857 src/ui/home.rs:111
 #: src/ui/library.rs:27 src/ui/search.rs:722
 msgid "Podcasts"
 msgstr "播客"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1117
+#: src/ui/sidebar.rs:1108
 msgid "By You"
 msgstr "由你创建"
 
-#: src/ui/sidebar.rs:1140
+#: src/ui/sidebar.rs:1134
 msgid "Search in Your Library"
 msgstr "在音乐库中搜索"
 
-#: src/ui/sidebar.rs:1244 src/ui/widgets.rs:1585 src/app.rs:4868
-#: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:850
+#: src/ui/sidebar.rs:1238 src/ui/widgets.rs:1585 src/app.rs:4868
+#: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:874
 #: src/ui/library.rs:106 src/ui/search.rs:168 src/ui/search.rs:498
 msgid "Artist"
 msgstr "艺人"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1279 src/ui/search.rs:262
+#: src/ui/sidebar.rs:1273 src/ui/search.rs:262
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "播客 • {publisher}"
 
-#: src/ui/sidebar.rs:1336 src/app.rs:11789
+#: src/ui/sidebar.rs:1330 src/app.rs:11789
 msgid "Nothing here yet."
 msgstr "这里还没有内容。"
 
-#: src/ui/sidebar.rs:1338
+#: src/ui/sidebar.rs:1332
 msgid "No matches."
 msgstr "没有匹配项。"
 
-#: src/ui/sidebar.rs:1985
+#: src/ui/sidebar.rs:1979
 msgid "Sort by recently played"
 msgstr "按最近播放排序"
 
-#: src/ui/sidebar.rs:2004 src/ui/player_bar.rs:877 src/ui/widgets.rs:1627
+#: src/ui/sidebar.rs:1998 src/ui/player_bar.rs:877 src/ui/widgets.rs:1627
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:2022
+#: src/ui/sidebar.rs:2016
 msgid "Unpin"
 msgstr "取消置顶"
 
-#: src/ui/sidebar.rs:2024
+#: src/ui/sidebar.rs:2018
 msgid "Pin to top"
 msgstr "置顶"
 
@@ -180,7 +180,7 @@ msgstr[0] "歌单 • {count} 首歌曲"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:829 src/ui/collection.rs:3777
+#: src/i18n.rs:201 src/ui/widgets.rs:829 src/ui/collection.rs:3783
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -247,12 +247,12 @@ msgstr "随机播放"
 msgid "Previous"
 msgstr "上一首"
 
-#: src/ui/player_bar.rs:855 src/ui/lyrics.rs:621 src/ui/widgets.rs:3421
+#: src/ui/player_bar.rs:855 src/ui/lyrics.rs:621 src/ui/widgets.rs:3448
 #: src/app.rs:17169 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "加载中…"
 
-#: src/ui/player_bar.rs:875 src/ui/friends.rs:248 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:875 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "暂停"
 
@@ -404,7 +404,7 @@ msgstr "接下来播放"
 msgid "Next up"
 msgstr "后续曲目"
 
-#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3455
+#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3482
 #: src/ui/collection.rs:2356 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "重试"
@@ -432,9 +432,9 @@ msgstr "播放歌曲以查看歌词。"
 
 #: src/ui/lyrics.rs:288 src/ui/lyrics.rs:305 src/ui/artist.rs:346
 #: src/ui/artist.rs:374 src/ui/collection.rs:786 src/ui/collection.rs:2880
-#: src/ui/collection.rs:3018 src/ui/collection.rs:3044
-#: src/ui/collection.rs:3207 src/ui/collection.rs:3326
-#: src/ui/collection.rs:3352 src/ui/collection.rs:3643 src/ui/home.rs:25
+#: src/ui/collection.rs:3024 src/ui/collection.rs:3050
+#: src/ui/collection.rs:3213 src/ui/collection.rs:3332
+#: src/ui/collection.rs:3358 src/ui/collection.rs:3649 src/ui/home.rs:25
 #: src/ui/library.rs:268 src/ui/search.rs:100 src/ui/show.rs:66
 #: src/ui/show.rs:114 src/ui/show.rs:144
 msgid "You're offline"
@@ -442,9 +442,9 @@ msgstr "当前处于离线状态"
 
 #: src/ui/lyrics.rs:291 src/ui/lyrics.rs:308 src/ui/artist.rs:349
 #: src/ui/artist.rs:377 src/ui/collection.rs:789 src/ui/collection.rs:2883
-#: src/ui/collection.rs:3021 src/ui/collection.rs:3047
-#: src/ui/collection.rs:3210 src/ui/collection.rs:3329
-#: src/ui/collection.rs:3355 src/ui/collection.rs:3646 src/ui/home.rs:34
+#: src/ui/collection.rs:3027 src/ui/collection.rs:3053
+#: src/ui/collection.rs:3216 src/ui/collection.rs:3335
+#: src/ui/collection.rs:3361 src/ui/collection.rs:3652 src/ui/home.rs:34
 #: src/ui/library.rs:271 src/ui/show.rs:69 src/ui/show.rs:117
 #: src/ui/show.rs:147
 msgid "Spotifast will reconnect automatically when your connection returns."
@@ -457,7 +457,7 @@ msgid "Couldn't fetch the lyrics: {error}"
 msgstr "无法获取歌词：{error}"
 
 #: src/ui/lyrics.rs:322 src/ui/lyrics.rs:641 src/ui/lyrics.rs:992
-#: src/ui/settings/account.rs:207 src/ui/settings/playback.rs:56
+#: src/ui/settings/account.rs:215 src/ui/settings/playback.rs:56
 #: src/ui/soloist.rs:482 src/ui/soloist.rs:713 src/ui/soloist.rs:723
 #: src/ui/soloist.rs:767 src/ui/soloist.rs:775 src/ui/soloist.rs:1055
 msgid "Try again"
@@ -479,24 +479,24 @@ msgstr "纯音乐"
 msgid "No timed lyrics for this track."
 msgstr "这首歌没有同步歌词。"
 
-#: src/ui/friends.rs:136
+#: src/ui/friends.rs:153
 msgid "Connect Spotify to see listening activity."
 msgstr "连接 Spotify 以查看收听动态。"
 
-#: src/ui/friends.rs:168
+#: src/ui/friends.rs:185
 msgid "No listening activity"
 msgstr "暂无收听动态"
 
-#: src/ui/friends.rs:171
+#: src/ui/friends.rs:188
 msgid "What the people you follow play on Spotify shows here."
 msgstr "你关注的人在 Spotify 上播放的内容会显示在这里。"
 
-#: src/ui/friends.rs:250
+#: src/ui/friends.rs:267
 #, rust-format
 msgid "Play {song}"
 msgstr "播放 {song}"
 
-#: src/ui/friends.rs:279
+#: src/ui/friends.rs:296
 msgid "Listening now"
 msgstr "正在收听"
 
@@ -606,12 +606,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "关注"
 
-#: src/ui/widgets.rs:1661 src/ui/collection.rs:3459 src/ui/collection.rs:3482
+#: src/ui/widgets.rs:1661 src/ui/collection.rs:3465 src/ui/collection.rs:3488
 #: src/ui/show.rs:244
 msgid "Remove from Your Library"
 msgstr "从音乐库中移除"
 
-#: src/ui/widgets.rs:1662 src/ui/collection.rs:3458
+#: src/ui/widgets.rs:1662 src/ui/collection.rs:3464
 msgid "Add to Your Library"
 msgstr "添加到音乐库"
 
@@ -648,66 +648,66 @@ msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} 及另外 {count} 项"
 
-#: src/ui/widgets.rs:3432 src/app.rs:17494 src/app.rs:17508
+#: src/ui/widgets.rs:3459 src/app.rs:17494 src/app.rs:17508
 msgid "Network connection error. Check your connection."
 msgstr "网络连接错误。请检查连接。"
 
-#: src/ui/widgets.rs:3746
+#: src/ui/widgets.rs:3765
 msgid "Cut"
 msgstr "剪切"
 
-#: src/ui/widgets.rs:3751 src/ui/widgets.rs:4193
+#: src/ui/widgets.rs:3770 src/ui/widgets.rs:4212
 msgid "Copy"
 msgstr "复制"
 
-#: src/ui/widgets.rs:3756
+#: src/ui/widgets.rs:3775
 msgid "Paste"
 msgstr "粘贴"
 
-#: src/ui/widgets.rs:3773
+#: src/ui/widgets.rs:3792
 msgid "Select all"
 msgstr "全选"
 
-#: src/ui/widgets.rs:3880
+#: src/ui/widgets.rs:3899
 msgid "Clear"
 msgstr "清除"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:3908
+#: src/ui/widgets.rs:3927
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "由 {name} 用心打造"
 
-#: src/ui/widgets.rs:4044
+#: src/ui/widgets.rs:4063
 msgid "Host"
 msgstr "主机"
 
-#: src/ui/widgets.rs:4061
+#: src/ui/widgets.rs:4080
 msgid "Port"
 msgstr "端口"
 
-#: src/ui/widgets.rs:4079
+#: src/ui/widgets.rs:4098
 msgid "Username"
 msgstr "用户名"
 
-#: src/ui/widgets.rs:4090
+#: src/ui/widgets.rs:4109
 msgid "Password"
 msgstr "密码"
 
-#: src/ui/widgets.rs:4108
+#: src/ui/widgets.rs:4127
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr "代理登录信息仅用于 Web 请求。本地播放仅在不需要登录时使用此代理。"
 
-#: src/ui/widgets.rs:4112
+#: src/ui/widgets.rs:4131
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr "Spotify 主机名由代理解析。本地播放直接连接。"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4195 src/app.rs:15226
+#: src/ui/widgets.rs:4214 src/app.rs:15226
 msgid "Copied"
 msgstr "已复制"
 
@@ -731,7 +731,7 @@ msgstr "正在从 Spotify 下载 Soloist…"
 msgid "Verifying Soloist…"
 msgstr "正在验证 Soloist…"
 
-#: src/app.rs:2392 src/ui/settings/account.rs:204
+#: src/app.rs:2392 src/ui/settings/account.rs:212
 #: src/ui/settings/playback.rs:42 src/ui/mod.rs:151
 msgid "Connecting to Spotify…"
 msgstr "正在连接 Spotify…"
@@ -1272,7 +1272,7 @@ msgstr "关于"
 msgid "Checking…"
 msgstr "正在检查…"
 
-#: src/ui/settings/account.rs:25 src/ui/settings/account.rs:149
+#: src/ui/settings/account.rs:25 src/ui/settings/account.rs:156
 #: src/ui/topbar.rs:536
 msgid "Sign out"
 msgstr "退出登录"
@@ -1285,7 +1285,7 @@ msgstr "账户"
 msgid "Spotify registration"
 msgstr "Spotify 注册"
 
-#: src/ui/settings/account.rs:39 src/ui/settings/account.rs:164
+#: src/ui/settings/account.rs:39 src/ui/settings/account.rs:171
 #: src/ui/login.rs:363
 msgid "Client ID"
 msgstr "Client ID"
@@ -1336,29 +1336,29 @@ msgstr "授权你的 Client ID"
 msgid "Spotify opens in your browser to verify the account."
 msgstr "Spotify 会在浏览器中打开以验证账户。"
 
-#: src/ui/settings/account.rs:92 src/ui/settings/account.rs:206
+#: src/ui/settings/account.rs:92 src/ui/settings/account.rs:214
 msgid "Authorize"
 msgstr "授权"
 
-#: src/ui/settings/account.rs:130
+#: src/ui/settings/account.rs:129
 msgid "Spotify Free, local playback needs Premium"
 msgstr "Spotify Free，本地播放需要 Premium"
 
 #. Translators: {username} is the Spotify account's user name.
-#: src/ui/settings/account.rs:142
+#: src/ui/settings/account.rs:149
 #, rust-format
 msgid "Connected as {username}"
 msgstr "已连接为 {username}"
 
-#: src/ui/settings/account.rs:198
+#: src/ui/settings/account.rs:206
 msgid "Connected"
 msgstr "已连接"
 
-#: src/ui/settings/account.rs:200 src/ui/settings/playback.rs:37
+#: src/ui/settings/account.rs:208 src/ui/settings/playback.rs:37
 msgid "Finish authorizing in your browser."
 msgstr "请在浏览器中完成授权。"
 
-#: src/ui/settings/account.rs:205
+#: src/ui/settings/account.rs:213
 msgid "Waiting for network…"
 msgstr "正在等待网络…"
 
@@ -2642,24 +2642,24 @@ msgstr "这里还没有内容"
 msgid "Added songs appear here."
 msgstr "添加的歌曲会显示在这里。"
 
-#: src/ui/collection.rs:2762 src/ui/home.rs:963
+#: src/ui/collection.rs:2762 src/ui/home.rs:987
 msgid "Your top songs"
 msgstr "你的热门歌曲"
 
-#: src/ui/collection.rs:3405
+#: src/ui/collection.rs:3411
 msgid "Collaborative Playlist"
 msgstr "协作歌单"
 
-#: src/ui/collection.rs:3407
+#: src/ui/collection.rs:3413
 msgid "Public Playlist"
 msgstr "公开歌单"
 
-#: src/ui/collection.rs:3481
+#: src/ui/collection.rs:3487
 msgid "Save to Your Library"
 msgstr "保存到音乐库"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3789
+#: src/ui/collection.rs:3795
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -2667,26 +2667,26 @@ msgstr[0] "{count} 人收藏"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3802
+#: src/ui/collection.rs:3808
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
 msgstr[0] "{count} 首歌曲，{duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3872
+#: src/ui/collection.rs:3878
 #, rust-format
 msgid "with {name}"
 msgstr "与 {name} 合作"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3876
+#: src/ui/collection.rs:3882
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "与 {first} 和 {second} 合作"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3883
+#: src/ui/collection.rs:3889
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
@@ -2958,49 +2958,49 @@ msgstr "关注的播客会显示在这里。"
 msgid "Music"
 msgstr "音乐"
 
-#: src/ui/home.rs:405
+#: src/ui/home.rs:429
 msgid "Made for you"
 msgstr "为你打造"
 
-#: src/ui/home.rs:434
+#: src/ui/home.rs:458
 msgid "Your top mixes"
 msgstr "你的热门合辑"
 
-#: src/ui/home.rs:455 src/ui/new_releases.rs:25
+#: src/ui/home.rs:479 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "新发行"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:524 src/ui/search.rs:628
+#: src/ui/home.rs:548 src/ui/search.rs:628
 #, rust-format
 msgid "By {owner}"
 msgstr "创建者：{owner}"
 
-#: src/ui/home.rs:750
+#: src/ui/home.rs:774
 msgid "Your podcasts"
 msgstr "你的播客"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:756
+#: src/ui/home.rs:780
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "剩余 {time} • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:765
+#: src/ui/home.rs:789
 #, rust-format
 msgid "New • {show}"
 msgstr "新 • {show}"
 
-#: src/ui/home.rs:813 src/ui/home.rs:823 src/ui/home.rs:838
+#: src/ui/home.rs:837 src/ui/home.rs:847 src/ui/home.rs:862
 msgid "Your top artists"
 msgstr "你的热门艺人"
 
-#: src/ui/home.rs:964
+#: src/ui/home.rs:988
 msgid "Show more top songs"
 msgstr "显示更多热门歌曲"
 
-#: src/ui/home.rs:1041
+#: src/ui/home.rs:1065
 msgid "Recommended for you"
 msgstr "为你推荐"
 
