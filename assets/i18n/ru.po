@@ -4529,3 +4529,15 @@ msgstr "Левый {percent}%"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "Правый {percent}%"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "Участники записи"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify не указывает участников этого трека."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "Источник: {names}"

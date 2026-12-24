@@ -1482,6 +1482,7 @@ impl App {
                 }
                 self.stats_clear_armed = !confirmed && !self.stats_clear_armed;
             }
+            Action::ShowCredits { uri, title } => self.show_credits(uri, title),
             Action::SmartShuffle(source) => self.start_smart_shuffle(source, true),
             Action::SmartShuffleAgain => self.shuffle_again(),
             Action::SmartShufflePlay(index) => self.play_smart_shuffle(index),

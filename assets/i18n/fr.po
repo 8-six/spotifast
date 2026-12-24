@@ -4543,3 +4543,15 @@ msgstr "Gauche {percent} %"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "Droite {percent} %"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "Crédits du titre"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify ne fournit aucun crédit pour ce titre."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "Source : {names}"

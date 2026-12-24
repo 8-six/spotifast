@@ -4334,3 +4334,15 @@ msgstr "左 {percent}%"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "右 {percent}%"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "歌曲製作人員"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify 沒有提供這首歌的製作人員資訊。"
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "來源：{names}"

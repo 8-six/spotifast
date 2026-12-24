@@ -1187,6 +1187,11 @@ pub struct DragEntry {
 
 #[derive(Clone, Debug)]
 pub enum Dialog {
+    /// Who made a song. See [`crate::credits`].
+    SongCredits {
+        uri: String,
+        title: String,
+    },
     /// A page's header cover, enlarged. Clicking anywhere or Esc closes it.
     CoverArt {
         /// The largest artwork Spotify has.
@@ -1275,6 +1280,11 @@ pub enum Action {
     /// Shows another view of the local files.
     ShowLocal(LocalView),
     RemoveLocalFolder(std::path::PathBuf),
+    /// Opens who made the song at `uri`.
+    ShowCredits {
+        uri: String,
+        title: String,
+    },
     /// Mixes a playlist or Liked Songs with Spotifast's smart shuffle and
     /// plays it.
     SmartShuffle(Page),

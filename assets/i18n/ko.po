@@ -4421,3 +4421,15 @@ msgstr "왼쪽 {percent}%"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "오른쪽 {percent}%"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "곡 크레딧"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify에 이 곡의 크레딧이 없습니다."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "출처: {names}"
