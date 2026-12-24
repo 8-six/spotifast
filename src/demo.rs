@@ -1936,6 +1936,32 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 play_here(app);
                 app.local.playback = crate::player::Playback::Playing;
             }
+            // Lyrics with the clock running from just before a line change,
+            // then an instrumental gap, for watching them move.
+            "lyrics-motion" => {
+                let mut lyrics = sample_lyrics();
+                lyrics.lines.truncate(9);
+                let line = |at_ms, text: &str| crate::lyrics::Line {
+                    at_ms: Some(at_ms),
+                    text: text.to_owned(),
+                    words: Vec::new(),
+                };
+                lyrics.lines.push(line(95_000, ""));
+                lyrics
+                    .lines
+                    .push(line(104_000, "The stars come out to see us through"));
+                lyrics.lines.push(line(
+                    110_500,
+                    "Still the night is wide and the road is long",
+                ));
+                app.lyrics_uri = app.now_playing().map(|now| now.uri);
+                app.lyrics = Loadable::Loaded(Some(lyrics));
+                app.lyrics_following = true;
+                play_here(app);
+                app.local.playback = crate::player::Playback::Playing;
+                app.local.position_ms = 83_000;
+                app.local.position_at = Some(std::time::Instant::now());
+            }
             "eq" => {
                 app.settings.eq_on = true;
                 app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;

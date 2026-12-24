@@ -1331,6 +1331,20 @@ impl eframe::App for Shell {
 
     #[cfg(feature = "demo")]
     fn raw_input_hook(&mut self, _ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        // A capture shows the window as it looks in use: focused, wherever
+        // the pointer of a bare X server happens to sit.
+        if self.shot.is_some() {
+            raw_input.focused = true;
+            if let Some(viewport) = raw_input.viewports.get_mut(&raw_input.viewport_id) {
+                viewport.focused = Some(true);
+            }
+            if self.drag.is_none() {
+                raw_input
+                    .events
+                    .retain(|event| !matches!(event, egui::Event::PointerMoved(_)));
+                raw_input.events.push(egui::Event::PointerGone);
+            }
+        }
         if let Some(drag) = self.drag.as_mut() {
             // The script owns the pointer: drop whatever the real one did.
             raw_input.events.retain(|event| {
