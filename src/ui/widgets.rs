@@ -581,6 +581,15 @@ pub fn virtual_wrapped_cards(
     ui: &mut Ui,
     count: usize,
     card_height: f32,
+    card: impl FnMut(&mut Ui, usize),
+) {
+    bleed(ui, |ui| wrapped_cards(ui, count, card_height, card));
+}
+
+fn wrapped_cards(
+    ui: &mut Ui,
+    count: usize,
+    card_height: f32,
     mut card: impl FnMut(&mut Ui, usize),
 ) {
     if count == 0 {
@@ -3366,7 +3375,9 @@ pub fn shelf(
     add_contents: impl FnOnce(&mut Ui),
 ) {
     ui.add_space(8.0);
-    theme::section_title(ui, palette, title);
+    shelf_heading(ui, palette, id, |ui| {
+        theme::section_title(ui, palette, title);
+    });
     shelf_cards(ui, id, add_contents);
 }
 
@@ -3380,13 +3391,120 @@ pub fn linked_shelf(
     add_contents: impl FnOnce(&mut Ui),
 ) -> bool {
     ui.add_space(8.0);
-    let clicked = theme::link(ui, title, theme::bold(17.0), palette.text).clicked();
+    let mut clicked = false;
+    shelf_heading(ui, palette, id, |ui| {
+        clicked = theme::link(ui, title, theme::bold(17.0), palette.text).clicked();
+    });
     shelf_cards(ui, id, add_contents);
     clicked
 }
 
-/// The strip under a shelf that holds its scroll bar.
-const SHELF_BAR: f32 = 10.0;
+/// Where a shelf stood last frame, and where an arrow asked it to go.
+#[derive(Clone, Copy, Default)]
+struct Shelf {
+    offset: f32,
+    max: f32,
+    page: f32,
+    /// The whole shelf, heading included, for the pointer.
+    area: Option<Rect>,
+    target: Option<f32>,
+}
+
+/// Where the interface's language is kept for widgets that are not handed
+/// the app.
+pub(crate) fn locale_id() -> egui::Id {
+    egui::Id::unique("interface-locale")
+}
+
+fn shelf_state_id(id: &str) -> egui::Id {
+    egui::Id::unique(("shelf", id))
+}
+
+/// How wide the strip of its two arrows is.
+const SHELF_ARROWS: f32 = 2.0 * (16.0 + theme::ICON_BUTTON_PAD) + 8.0;
+
+/// The title, with arrows at its right that show while the pointer is on the
+/// shelf or one of them has the keyboard.
+fn shelf_heading(ui: &mut Ui, palette: &Palette, id: &str, title: impl FnOnce(&mut Ui)) {
+    let state_id = shelf_state_id(id);
+    let mut shelf: Shelf = ui.data(|data| data.get_temp(state_id)).unwrap_or_default();
+    let locale = ui
+        .data(|data| data.get_temp::<Locale>(locale_id()))
+        .unwrap_or_default();
+    ui.horizontal(|ui| {
+        title(ui);
+        if shelf.max <= 0.5 {
+            return;
+        }
+        let room = (ui.available_width() - SHELF_ARROWS).max(0.0);
+        ui.add_space(room);
+        let hovered = shelf
+            .area
+            .is_some_and(|area| ui.rect_contains_pointer(area));
+        let focus_id = state_id.with("focus");
+        let focused: bool = ui.data(|data| data.get_temp(focus_id)).unwrap_or(false);
+        let shown = crate::motion::transition(
+            ui.ctx(),
+            state_id.with("arrows"),
+            hovered || focused,
+            crate::motion::QUICK,
+            crate::motion::QUICK,
+        );
+        let mut any_focus = false;
+        for (icon, label, direction) in [
+            (Icon::ChevronLeft, gettext(locale, "Scroll left"), -1.0),
+            (Icon::ChevronRight, gettext(locale, "Scroll right"), 1.0),
+        ] {
+            let at = shelf.target.unwrap_or(shelf.offset);
+            let more = if direction < 0.0 {
+                at > 0.5
+            } else {
+                at < shelf.max - 0.5
+            };
+            let color = if more {
+                palette.secondary
+            } else {
+                palette.dim.gamma_multiply(0.5)
+            };
+            let response = ui
+                .scope(|ui| {
+                    ui.multiply_opacity(shown);
+                    theme::icon_button(ui, icon, 16.0, color, palette.text, &label)
+                })
+                .inner;
+            any_focus |= response.has_focus();
+            if response.clicked() && more {
+                // Seeded from where it stands, so it glides from there.
+                crate::motion::tween(
+                    ui.ctx(),
+                    state_id.with("scroll"),
+                    at,
+                    crate::motion::INSTANT,
+                    crate::motion::MOVE,
+                );
+                shelf.target = Some((at + direction * shelf.page * 0.8).clamp(0.0, shelf.max));
+            }
+        }
+        ui.data_mut(|data| data.insert_temp(focus_id, any_focus));
+    });
+    ui.data_mut(|data| data.insert_temp(state_id, shelf));
+}
+
+/// How far a card's picture sits inside its hover box. Rows of cards start
+/// this much to the left, so the pictures line up with their headings.
+const CARD_INSET: i8 = 12;
+
+/// Lays `add` out from [`CARD_INSET`] left of the column.
+fn bleed<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    egui::Frame::new()
+        .outer_margin(egui::Margin {
+            left: -CARD_INSET,
+            ..egui::Margin::ZERO
+        })
+        .show(ui, add)
+        .inner
+}
+
 /// How wide the fade over a shelf's clipped edge is.
 const SHELF_FADE: f32 = 48.0;
 
@@ -3403,37 +3521,74 @@ fn edge_fade(ui: &Ui, rect: Rect, fill: egui::Color32, width: f32) {
     ui.painter().add(egui::Shape::mesh(mesh));
 }
 
+/// Fades the left `width` of `rect` into `fill`, once something has
+/// scrolled past it.
+fn leading_fade(ui: &Ui, rect: Rect, fill: egui::Color32, width: f32) {
+    let fade = Rect::from_min_size(rect.min, vec2(width, rect.height()));
+    let mut mesh = egui::Mesh::default();
+    mesh.colored_vertex(fade.left_top(), fill);
+    mesh.colored_vertex(fade.right_top(), egui::Color32::TRANSPARENT);
+    mesh.colored_vertex(fade.right_bottom(), egui::Color32::TRANSPARENT);
+    mesh.colored_vertex(fade.left_bottom(), fill);
+    mesh.add_triangle(0, 1, 2);
+    mesh.add_triangle(0, 2, 3);
+    ui.painter().add(egui::Shape::mesh(mesh));
+}
+
 fn shelf_cards(ui: &mut Ui, id: &str, add_contents: impl FnOnce(&mut Ui)) {
+    let state_id = shelf_state_id(id);
+    let mut shelf: Shelf = ui.data(|data| data.get_temp(state_id)).unwrap_or_default();
+    let mut area = egui::ScrollArea::horizontal()
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+    if let Some(target) = shelf.target {
+        let offset = crate::motion::tween(
+            ui.ctx(),
+            state_id.with("scroll"),
+            target,
+            crate::motion::EMPHASIS,
+            crate::motion::MOVE,
+        );
+        area = area.horizontal_scroll_offset(offset);
+        if offset == target {
+            shelf.target = None;
+        }
+    }
+    let top = ui.cursor().top();
     ui.add_space(4.0);
-    // The scroll bar gets a strip of its own under the cards, instead of
-    // lying over their text. Set and put back, as in `chip_row`.
-    let style = std::sync::Arc::clone(ui.style());
-    ui.style_mut().spacing.scroll.floating_allocated_width = SHELF_BAR;
-    let row = crate::autoscroll::show(
-        ui,
-        id,
-        egui::ScrollArea::horizontal(),
-        egui::Vec2b::new(true, false),
-        |ui| {
+    let row = bleed(ui, |ui| {
+        crate::autoscroll::show(ui, id, area, egui::Vec2b::new(true, false), |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = CARD_GAP / 2.0;
                 add_contents(ui);
             });
-        },
-    );
-    ui.set_style(style);
-    let hidden = row.content_size.x - row.state.clamped_offset().x - row.inner_rect.width();
-    if hidden > 0.5 {
+        })
+    });
+    shelf.offset = row.state.clamped_offset().x;
+    shelf.page = row.inner_rect.width();
+    shelf.max = (row.content_size.x - shelf.page).max(0.0);
+    shelf.area = Some(row.inner_rect.with_min_y(top - 32.0));
+    if shelf.max - shelf.offset > 0.5 {
         edge_fade(ui, row.inner_rect, ui.visuals().panel_fill, SHELF_FADE);
     }
-    ui.add_space(4.0);
+    if shelf.offset > 0.5 {
+        leading_fade(
+            ui,
+            row.inner_rect,
+            ui.visuals().panel_fill,
+            SHELF_FADE / 2.0,
+        );
+    }
+    ui.data_mut(|data| data.insert_temp(state_id, shelf));
+    ui.add_space(12.0);
 }
 
 /// A wrapping grid of cards.
 pub fn grid(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(CARD_GAP / 2.0, CARD_GAP);
-        add_contents(ui);
+    bleed(ui, |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(CARD_GAP / 2.0, CARD_GAP);
+            add_contents(ui);
+        });
     });
 }
 

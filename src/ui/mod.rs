@@ -42,6 +42,7 @@ use crate::theme::{self, Icon};
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let ctx = &ctx;
+    ctx.data_mut(|data| data.insert_temp(widgets::locale_id(), app.locale));
     keys::handle(app, ctx);
     // A start that restores a sign-in shows the last account's cached
     // library at once; Spotify's answer replaces it.

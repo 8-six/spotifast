@@ -66,7 +66,7 @@ playlist** brings it back. Spotify keeps the choice, so it carries over to
 its other apps. This needs local playback.
 
 Point at a horizontal shelf, such as Made for you or Recently played on
-Home, and hold `Shift` while turning the mouse wheel. The shelf moves while
+Home, and use the arrows beside its title, or hold `Shift` while turning the mouse wheel. The shelf moves while
 the surrounding page stays put. Release `Shift` to scroll the page normally.
 
 ## Podcasts on Home
