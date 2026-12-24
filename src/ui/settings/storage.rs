@@ -3,7 +3,7 @@
 use super::{Row, Section, Text};
 use crate::app::App;
 use crate::i18n::{Locale, gettext};
-use crate::model::Action;
+use crate::model::{Action, Dialog, Page};
 use crate::storage::Size;
 use crate::theme::{self, Icon};
 
@@ -21,7 +21,9 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
     } else {
         gettext(locale, "Clear audio")
     };
+    let downloads = downloads(app);
     vec![
+        downloads,
         Section::new(
             audio_cache.clone(),
             vec![
@@ -30,7 +32,6 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
                     gettext(locale, "Save downloaded audio for later playback."),
                     |settings| &mut settings.audio_cache,
                 )
-                .restarts_player()
                 .when(built_in),
                 Row::choice(
                     gettext(locale, "Space limit"),
@@ -49,7 +50,6 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
                         true
                     },
                 )
-                .restarts_player()
                 .when(built_in && app.settings.audio_cache),
                 clear_row(
                     sized(locale, audio_cache, audio),
@@ -93,6 +93,64 @@ pub(super) fn sections(app: &App) -> Vec<Section> {
             ],
         ),
     ]
+}
+
+/// What downloads take, and how much they may.
+fn downloads(app: &App) -> Section {
+    let locale = app.locale;
+    let available = app.can_download();
+    let used = app.backend.downloads().read(|library| library.bytes());
+    let title = gettext(locale, "Downloads");
+    let gigabytes = |gb: u64| -> Text { format!("{gb} GB").into() };
+    Section::new(
+        title.clone(),
+        vec![
+            clear_row(
+                sized(locale, title, Size::Bytes(used)),
+                gettext(
+                    locale,
+                    "Downloaded songs play from this computer but need a connection to play. They use the streaming quality set under Playback.",
+                )
+                .into_owned(),
+                gettext(locale, "Remove all"),
+                used > 0,
+                Action::ShowDialog(Dialog::ConfirmRemoveDownloads),
+            )
+            .when(available),
+            Row::choice(
+                gettext(locale, "Download space limit"),
+                gettext(locale, "Downloads stop when this much space is used."),
+                vec![
+                    (0, gettext(locale, "No limit")),
+                    (1024, gigabytes(1)),
+                    (4096, gigabytes(4)),
+                    (16384, gigabytes(16)),
+                    (65536, gigabytes(64)),
+                ],
+                app.settings.download_limit_mb,
+                |app, mb| {
+                    app.settings.download_limit_mb = mb;
+                    true
+                },
+            )
+            .when(available),
+            Row::new(
+                gettext(locale, "Downloaded music and podcasts"),
+                gettext(locale, "See progress, problems and sizes."),
+                |app, ui| {
+                    let palette = app.palette;
+                    let label = gettext(app.locale, "Open Downloads");
+                    if theme::soft_button(ui, &palette, Some(Icon::Download), &label, false)
+                        .clicked()
+                    {
+                        app.actions.push(Action::Open(Page::Downloads));
+                    }
+                    false
+                },
+            )
+            .when(available),
+        ],
+    )
 }
 
 /// A title with the space its files take.
