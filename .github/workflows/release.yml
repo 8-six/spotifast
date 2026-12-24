@@ -54,6 +54,8 @@ jobs:
             echo "::error::tag ${GITHUB_REF_NAME} names $tag, but Cargo.toml says $v; bump the crate's version or retag"
             exit 1
           fi
+      - name: Patched dependencies
+        run: python3 patches/apply.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
@@ -268,6 +270,8 @@ jobs:
       APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
+      - name: Patched dependencies
+        run: python3 patches/apply.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin

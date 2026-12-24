@@ -47,6 +47,7 @@ modules:
   - name: spotifast
     buildsystem: simple
     build-commands:
+      - python3 patches/apply.py --source librespot=.cache/upstream/librespot
       - cargo --offline fetch --manifest-path Cargo.toml --verbose
       - cargo --offline build --release --locked
       - install -Dm755 target/release/spotifast /app/bin/spotifast
@@ -65,3 +66,9 @@ modules:
       # Every crate the lockfile names, for the offline build; flathub.sh
       # writes it with flatpak-cargo-generator.
       - cargo-sources.json
+      # The source patches/ applies to, as patches/upstream.toml pins it;
+      # test-metainfo.py checks that they agree.
+      - type: git
+        url: https://github.com/crmne/librespot
+        commit: 87687cb663a940ed6ae2974a2d8a4466ff7cdf6b
+        dest: .cache/upstream/librespot

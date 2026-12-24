@@ -152,8 +152,12 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull
 request. To look at the interface without a Spotify account, run:
 
 ```sh
+python3 patches/apply.py
 cargo run --features demo -- --demo
 ```
+
+The first line prepares the patched librespot and needs Python 3.11 and Git;
+see [patches/README.md](patches/README.md).
 
 Translations live in `assets/i18n/`; see
 [Translating Spotifast](docs/_reference/translating.md). Release packaging

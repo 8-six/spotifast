@@ -203,11 +203,19 @@ See [proxy options and limits](/how-it-connects/#proxy).
 
 ## Build from source
 
-Build the single binary with Rust 1.98 or newer:
+Build the single binary with Rust 1.98 or newer, Python 3.11 or newer, and
+Git:
 
 ```bash
-cargo install --git https://github.com/crmne/spotifast --locked
+git clone https://github.com/8-six/spotifast
+cd spotifast
+python3 patches/apply.py
+cargo install --path . --locked
 ```
+
+The third line fetches librespot and applies Spotifast's own patches to it.
+Cargo cannot do that by itself, so `cargo install --git` does not work. Run it
+again after updating the checkout.
 
 Native Soloist audio capture on Mac and Windows needs a C compiler; add
 `--no-default-features` to build without it. On Linux, you also need the development packages for

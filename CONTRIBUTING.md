@@ -155,7 +155,8 @@ explicit approval. Never point a dependency at your own fork or any other
 source. If a dependency needs a fix, send it upstream and link it from the pull
 request; the maintainer can carry it in a `crmne` fork until a release
 includes it. CI fails when `Cargo.toml`, `Cargo.lock` or `.cargo/config.toml`
-names any other git source or registry.
+names any other git source or registry. Spotifast's own librespot changes are
+patch files instead: see [patches/README.md](patches/README.md).
 
 ### Settings
 
@@ -218,6 +219,8 @@ ask again only if the resulting scope goes beyond what was approved or requested
 Run the same checks CI runs before submitting:
 
 ```sh
+python3 patches/apply.py
+python3 patches/test_apply.py
 python3 .github/scripts/check-dependency-sources.py
 python3 .github/scripts/check-review-evidence.py
 python3 .github/scripts/check-new-settings.py --base origin/main

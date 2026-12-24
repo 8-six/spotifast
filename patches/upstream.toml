@@ -1,0 +1,7 @@
+# What patches/apply.py prepares. Each table is one dependency: its source is
+# fetched at `rev`, the files listed in <name>/series are applied in order,
+# and the result lands in .patched/<name>, where Cargo.toml's
+# [patch.crates-io] looks for it.
+[librespot]
+url = "https://github.com/crmne/librespot"
+rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b"

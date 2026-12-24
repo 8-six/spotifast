@@ -39,6 +39,9 @@ jobs:
       - name: Policy check regressions
         if: ${{ !cancelled() }}
         run: python3 .github/scripts/test-policy-checks.py
+      - name: Patch tool regressions
+        if: ${{ !cancelled() }}
+        run: python3 patches/test_apply.py
       # Pull requests only: the maintainer's own commits on main are not
       # checked. The label is read when the job runs, so after adding
       # setting-approved, re-run this job.
@@ -90,6 +93,8 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      - name: Patched dependencies
+        run: python3 patches/apply.py
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
@@ -138,6 +143,8 @@ jobs:
         os: ${{ fromJSON(needs.scope.outputs.platforms) }}
     steps:
       - uses: actions/checkout@v7
+      - name: Patched dependencies
+        run: python3 patches/apply.py
       - uses: dtolnay/rust-toolchain@stable
       - name: GUI build dependencies
         if: runner.os == 'Linux'

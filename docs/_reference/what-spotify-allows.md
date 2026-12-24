@@ -177,8 +177,8 @@ Where no public API covers a feature, Spotifast may read the private
 endpoints Spotify's own apps use, through the librespot session. These
 requests only read; the one exception is pre-save on upcoming album pages,
 which writes only when the user presses the button. Requests to Spotify's
-client API go into librespot first: a pull request upstream, carried in
-Spotifast's librespot fork until a librespot release includes it. Pathfinder
+client API go into librespot, carried as a patch in `patches/librespot/`
+until a librespot release includes it. Pathfinder
 queries, which librespot does not make, stay in Spotifast. Spotify can change
 any of these without notice, so a feature that uses one falls back to the Web
 API where it has an answer, and otherwise leaves out what it could not read.
@@ -243,9 +243,11 @@ librespot provides:
 
 Spotify Premium is required. librespot cannot play audio with a free account.
 
-Spotifast uses a small librespot fork: librespot's development branch with a
-few patches that are also proposed upstream, such as normalisation data for the
-visualisers and an event for rejected audio keys. When Spotify refuses an
+Spotifast builds on a small librespot fork by the original Spotifast's author:
+librespot's development branch with a few patches that are also proposed
+upstream, such as normalisation data for the visualisers and an event for
+rejected audio keys. Changes of its own are patch files in
+`patches/librespot/`, applied when it is built. When Spotify refuses an
 audio key, nothing in Spotifast can fix it; see
 [Spotify refused the audio key](/troubleshooting/#audio-key). The patches are listed in
 `Cargo.toml` and dropped as librespot merges them.

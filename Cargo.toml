@@ -386,12 +386,14 @@ hyper-proxy2 = { git = "https://github.com/crmne/hyper-proxy2", rev = "efca48113
 # audio key is refused (#1878), and local files matched when a playlist
 # lists them slightly differently (not sent upstream yet; it needs #1830
 # and #1877 first).
-# Every librespot crate comes from the fork so one copy exists. Drop each
-# patch once upstream merges it.
-librespot-audio = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-connect = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-core = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-metadata = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-oauth = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-playback = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
-librespot-protocol = { git = "https://github.com/crmne/librespot", rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b" }
+# Spotifast's own changes on top of that are patches/librespot/*.patch.
+# patches/upstream.toml pins the commit and patches/apply.py leaves the
+# patched source in .patched/librespot (see patches/README.md). Every
+# librespot crate comes from there so one copy exists.
+librespot-audio = { path = ".patched/librespot/audio" }
+librespot-connect = { path = ".patched/librespot/connect" }
+librespot-core = { path = ".patched/librespot/core" }
+librespot-metadata = { path = ".patched/librespot/metadata" }
+librespot-oauth = { path = ".patched/librespot/oauth" }
+librespot-playback = { path = ".patched/librespot/playback" }
+librespot-protocol = { path = ".patched/librespot/protocol" }

@@ -127,10 +127,30 @@
                 lockFile = ./Cargo.lock;
                 allowBuiltinFetchGit = true;
               };
+              # The dependencies Spotifast changes with patches of its own:
+              # each source by its pinned commit, patched as in a checkout.
+              postPatch = ''
+                python3 patches/apply.py ${
+                  pkgs.lib.concatStringsSep " " (
+                    pkgs.lib.mapAttrsToList (
+                      name: upstream:
+                      "--source ${name}=${
+                        builtins.fetchGit {
+                          inherit (upstream) url rev;
+                          allRefs = true;
+                        }
+                      }"
+                    ) (pkgs.lib.importTOML ./patches/upstream.toml)
+                  )
+                }
+              '';
               nativeBuildInputs =
                 with pkgs;
                 [
                   pkg-config
+                  # patches/apply.py
+                  python3
+                  gitMinimal
                   # The PipeWire bindings come from bindgen, which needs
                   # libclang.
                   rustPlatform.bindgenHook

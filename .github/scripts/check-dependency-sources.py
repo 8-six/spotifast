@@ -3,11 +3,15 @@
 
 Crates come from crates.io. A git dependency or a [patch] entry may only name
 a repository under https://github.com/crmne/, and adding or changing one needs
-the maintainer's approval (CONTRIBUTING.md, "Pull requests"). This reads every
-tracked Cargo.toml, Cargo.lock and .cargo/config.toml.
+the maintainer's approval (CONTRIBUTING.md, "Pull requests"). The one path a
+[patch] entry may name is .patched/<name>/, which patches/apply.py prepares
+from such a repository, listed in patches/upstream.toml, and the patch files
+beside it. This reads every tracked Cargo.toml, Cargo.lock and
+.cargo/config.toml, and patches/upstream.toml.
 """
 
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -18,6 +22,7 @@ CRATES_IO = {
     "registry+https://github.com/rust-lang/crates.io-index",
     "sparse+https://index.crates.io/",
 }
+UPSTREAM = "patches/upstream.toml"
 MANIFESTS = ("/Cargo.toml", "/Cargo.lock", "/.cargo/config.toml", "/.cargo/config")
 
 
@@ -57,11 +62,27 @@ def replacements(data):
         yield "replace", crate, spec
 
 
+def patched(spec, upstreams):
+    """True for {path = ".patched/<name>/..."} with <name> in patches/upstream.toml."""
+    if not isinstance(spec, dict) or set(spec) != {"path"}:
+        return False
+    parts = str(spec["path"]).split("/")
+    return parts[0] == ".patched" and ".." not in parts and len(parts) > 1 and parts[1] in upstreams
+
+
 def problems(files):
     """Returns (path, message) for every disallowed source in {path: TOML text}."""
     found = []
+    upstreams = tomllib.loads(files.get(UPSTREAM, ""))
     for path, text in sorted(files.items()):
         data = tomllib.loads(text)
+        if path == UPSTREAM:
+            for name, spec in data.items():
+                if not owned(spec.get("url", "")):
+                    found.append((path, f"{name} comes from {spec.get('url')}"))
+                if not re.fullmatch("[0-9a-f]{40}", spec.get("rev", "")):
+                    found.append((path, f"{name} must pin a whole commit id"))
+            continue
         if path.endswith("Cargo.lock"):
             for package in data.get("package", []):
                 source = package.get("source")
@@ -72,8 +93,10 @@ def problems(files):
             if not owned(url):
                 found.append((path, f"{table} points at {url}"))
         for section, crate, spec in replacements(data):
-            if not (isinstance(spec, dict) and "git" in spec):
-                found.append((path, f"[{section}] {crate} must name a git repository under https://github.com/crmne/"))
+            if not (isinstance(spec, dict) and "git" in spec) and not (path == "Cargo.toml" and patched(spec, upstreams)):
+                found.append(
+                    (path, f"[{section}] {crate} must name a git repository under https://github.com/crmne/ or .patched/")
+                )
         for section in ("source", "registries"):
             if section in data:
                 found.append((path, f"[{section}] adds a crate source besides crates.io"))
@@ -82,7 +105,7 @@ def problems(files):
 
 def tracked_manifests(root):
     listing = subprocess.run(["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True, text=True).stdout
-    paths = [path for path in listing.split("\0") if f"/{path}".endswith(MANIFESTS)]
+    paths = [path for path in listing.split("\0") if f"/{path}".endswith(MANIFESTS) or path == UPSTREAM]
     return {path: (root / path).read_text() for path in paths if (root / path).is_file()}
 
 

@@ -70,6 +70,7 @@ needs no Spotify account. `--demo-language` takes a tag from the table above
 and overrides both the setting and the system language:
 
 ```sh
+python3 patches/apply.py
 cargo run --features demo -- --demo --demo-language es
 cargo run --features demo -- --demo --demo-language es --demo-show light --demo-size 760x620
 cargo run --features demo -- --demo --demo-language de-DE --demo-show playing-next

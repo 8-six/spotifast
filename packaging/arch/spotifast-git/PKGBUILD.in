@@ -9,7 +9,7 @@ license=('MIT')
 install="${pkgname}.install"
 depends=('dbus' 'alsa-lib' 'libpipewire' 'libglvnd' 'libxkbcommon' 'wayland' 'libx11')
 # clang carries the libclang bindgen reads the PipeWire headers with.
-makedepends=('git' 'cargo' 'clang')
+makedepends=('git' 'cargo' 'clang' 'python')
 # The test suite uses ps where it cannot read a process any other way.
 checkdepends=('procps-ng')
 optdepends=('libxkbcommon-x11: keyboard handling in X11 sessions'
@@ -48,6 +48,8 @@ prepare() {
     plain "With Arch's rust package, update the system: pacman -Syu"
     return 1
   fi
+  # The dependencies Spotifast changes with patches of its own.
+  python3 patches/apply.py
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 

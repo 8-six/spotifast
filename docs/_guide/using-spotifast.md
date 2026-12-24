@@ -460,7 +460,7 @@ Spotifast never runs it for you:
 | A downloaded DEB or RPM package, or the retired Fedora COPR | `curl -fsSL https://spotifast.rocks/install \| sh`, which adds the package repository and updates Spotifast from it |
 | The release's Flatpak | `flatpak install --user` with the new bundle, after **Download from GitHub** |
 | Nix profile | `nix profile upgrade` with its element |
-| Cargo | `cargo install` with the crate, or with its repository address |
+| Cargo | `cargo install`; from a checkout, update it and follow [Build from source](/getting-started/#build-from-source) again |
 
 On NixOS or with Home Manager, update it the way you installed it. Other
 installations use the [Download page](/download/). Portable archives

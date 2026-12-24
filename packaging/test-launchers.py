@@ -98,7 +98,7 @@ class LauncherInstallTest(unittest.TestCase):
                 payload(root / "source")
                 # Exercise installation only. Cargo build coverage belongs to
                 # the app suites; this fixture supplies the completed input.
-                commands_to_run = [c for c in commands if not c.startswith("cargo ")]
+                commands_to_run = [c for c in commands if not c.startswith(("cargo ", "python3 patches/"))]
                 command = "\n".join(c.replace("/app/", str(root / "app") + "/") for c in commands_to_run)
                 subprocess.run(["bash", "-euc", command], check=True, cwd=root / "source")
                 self.check_launcher(root / "app", config["id"], config["id"], config["id"])

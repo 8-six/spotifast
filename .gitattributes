@@ -4,3 +4,6 @@
 # So must the Cast root certificates and the Cast test chain.
 assets/cast/** binary
 src/testdata/cast/** binary
+# Patch files apply only with the line endings they were made with.
+*.patch text eol=lf
+patches/*/series text eol=lf

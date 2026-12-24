@@ -87,6 +87,23 @@ winit = { version = "0.30", registry = "mirror" }
         found = sources.problems({"Cargo.toml": manifest})
         self.assertEqual(len(found), 3)
 
+    def test_a_source_patched_here_passes_only_from_a_listed_repository(self):
+        rev = "87687cb663a940ed6ae2974a2d8a4466ff7cdf6b"
+        manifest = '[patch.crates-io]\nlibrespot-core = { path = ".patched/librespot/core" }\n'
+        upstream = '[librespot]\nurl = "https://github.com/%s/librespot"\nrev = "%s"\n'
+
+        def check(manifest, owner="crmne", rev=rev):
+            return flagged(
+                sources.problems({"Cargo.toml": manifest, "patches/upstream.toml": upstream % (owner, rev)})
+            )
+
+        self.assertEqual(check(manifest), [])
+        self.assertEqual(check(manifest, owner="dennisgr7"), ["patches/upstream.toml"])
+        self.assertEqual(check(manifest, rev="main"), ["patches/upstream.toml"])
+        self.assertEqual(check(manifest.replace("librespot/core", "other/core")), ["Cargo.toml"])
+        self.assertEqual(check(manifest.replace("librespot/core", "librespot/../../x")), ["Cargo.toml"])
+        self.assertEqual(flagged(sources.problems({"Cargo.toml": manifest})), ["Cargo.toml"])
+
     def test_other_registries_and_source_replacement_fail(self):
         lock = LOCK.format(source="registry+https://example.com/index")
         config = '[source.crates-io]\nreplace-with = "mirror"\n\n[source.mirror]\nregistry = "https://example.com/index"\n'

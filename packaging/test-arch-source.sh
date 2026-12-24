@@ -23,6 +23,12 @@ cargo() {
   test "$PWD" = "$expected"
   case "$1" in fetch|build|test) ;; *) return 1 ;; esac
 }
+# Preparing the patched dependencies needs the network; the recipe only has to
+# ask for it, from the source directory.
+python3() {
+  test "$PWD" = "$expected"
+  test "$*" = patches/apply.py
+}
 # shellcheck source=/dev/null
 source "$work/PKGBUILD"
 prepare

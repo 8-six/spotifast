@@ -40,6 +40,10 @@ These instructions add implementation constraints for coding agents.
   dependency source into this repository. Never point a dependency at any other
   fork or source (see Pull requests below):
   `.github/scripts/check-dependency-sources.py` fails CI on one.
+- Our own librespot changes are patch files in `patches/librespot/`, applied
+  over the pinned source by `python3 patches/apply.py` (run it after cloning
+  and whenever `patches/` changes; see `patches/README.md`). Never edit
+  `.patched/` by hand, and do not create a fork for such a change.
 - egui and winit come from forks shared with ZapFast, RekordFlash and TonePush
   (crmne/egui apps-0.38, crmne/winit apps-0.30); move all their crates to a
   new revision together. On Wayland, eframe from that fork paces frames by

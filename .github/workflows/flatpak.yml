@@ -63,6 +63,8 @@ jobs:
       # The repository pins its toolchain; add the target's standard library
       # to the toolchain the pin actually resolves to.
       - run: rustup target add ${{ matrix.arch }}-unknown-linux-gnu
+      - name: Patched dependencies
+        run: python3 patches/apply.py
       - uses: ./.github/actions/linux-build
         with:
           target: ${{ matrix.arch }}-unknown-linux-gnu
