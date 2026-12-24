@@ -1021,6 +1021,60 @@ fn name_made_for(app: &App, entries: &mut [Entry]) {
     }
 }
 
+/// The mixed list wants every saved album, artist and podcast, so asks for
+/// the pages after the first, one at a time, until one fails.
+fn load_the_rest(app: &mut App) {
+    let library = &app.library;
+    let busy = library.albums.loading || library.artists.loading || library.shows.loading;
+    let failed = library.albums.error.is_some()
+        || library.artists.error.is_some()
+        || library.shows.error.is_some();
+    let started =
+        library.albums.loaded_once && library.artists.loaded_once && library.shows.loaded_once;
+    if busy || failed || !started {
+        return;
+    }
+    let next = if library.albums.can_load_more() {
+        Page::Albums
+    } else if library.artists.can_load_more() {
+        Page::Artists
+    } else if library.shows.can_load_more() {
+        Page::Podcasts
+    } else {
+        return;
+    };
+    app.actions.push(Action::LoadMore(next));
+}
+
+/// The row at the top of the mixed list, to hold it there while more arrive.
+#[derive(Clone)]
+struct Anchor {
+    uri: String,
+    index: usize,
+    offset: f32,
+}
+
+impl Anchor {
+    fn at(entries: &[Entry], offset: f32, row_height: f32) -> Option<Self> {
+        if offset <= 0.0 {
+            return None;
+        }
+        let index = (offset / row_height) as usize;
+        entries.get(index).map(|entry| Self {
+            uri: entry.uri.clone(),
+            index,
+            offset,
+        })
+    }
+
+    /// Where to scroll to if the row has moved down or up the list.
+    fn moved(&self, entries: &[Entry], row_height: f32) -> Option<f32> {
+        let index = entries.iter().position(|entry| entry.uri == self.uri)?;
+        (index != self.index)
+            .then(|| (self.offset + (index as f32 - self.index as f32) * row_height).max(0.0))
+    }
+}
+
 /// Draw Library navigation, shelf controls, search, and the visible rows.
 /// Playlist ownership and text filters are applied before ordering and pin placement.
 fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
@@ -1248,6 +1302,10 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         }
     }
 
+    if everything {
+        load_the_rest(app);
+    }
+
     let needle = app.library.filter.trim().to_lowercase();
     let mut entries: Vec<Entry> = Vec::new();
     let art = EntryArt::of(app);
@@ -1395,10 +1453,27 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     let context_playing = app.believed_playing();
     let current_page = app.page().clone();
 
-    crate::autoscroll::show(
+    let row_height = if app.settings.sidebar_compact {
+        COMPACT_ROW_HEIGHT
+    } else {
+        DEFAULT_ROW_HEIGHT
+    };
+    // Pages still arriving may insert rows above what is on screen; the row
+    // at the top keeps its place.
+    let anchor_id = egui::Id::unique("sidebar-anchor");
+    let anchored = everything && !app.settings.sidebar_grid;
+    let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
+    if anchored
+        && let Some(anchor) = ui.data(|data| data.get_temp::<Anchor>(anchor_id))
+        && let Some(offset) = anchor.moved(&entries, row_height)
+    {
+        area = area.vertical_scroll_offset(offset);
+    }
+
+    let scrolled = crate::autoscroll::show(
         ui,
         "sidebar-list",
-        egui::ScrollArea::vertical().auto_shrink([false, false]),
+        area,
         egui::Vec2b::new(false, true),
         |ui| {
             if egui::DragAndDrop::has_payload_of_type::<DragTrack>(ui.ctx())
@@ -1743,6 +1818,15 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             }
         },
     );
+    if anchored {
+        let anchor = Anchor::at(&entries, scrolled.state.clamped_offset().y, row_height);
+        ui.data_mut(|data| match anchor {
+            Some(anchor) => {
+                data.insert_temp(anchor_id, anchor);
+            }
+            None => data.remove::<Anchor>(anchor_id),
+        });
+    }
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;
@@ -2410,6 +2494,76 @@ mod ordering_tests {
 
     /// Verify that ownership filtering composes with search and pins while
     /// retaining source indices, sort selection, and the saved local arrangement.
+    fn blank(name: &str, added_at: Option<i64>) -> Entry {
+        Entry {
+            image: None,
+            grid_image: None,
+            name: name.into(),
+            subtitle: String::new(),
+            grid_subtitle: String::new(),
+            page: Page::Home,
+            uri: format!("spotify:album:{name}"),
+            round: false,
+            liked: false,
+            owned: false,
+            editable: false,
+            playlist_index: None,
+            folder: None,
+            depth: 0,
+            added_at,
+        }
+    }
+
+    /// The row at the top stays put when rows arrive above it.
+    #[test]
+    fn rows_arriving_above_do_not_move_the_list() {
+        let entries = [blank("a", None), blank("b", None), blank("c", None)];
+        let anchor = Anchor::at(&entries, 70.0, 60.0).unwrap();
+        assert_eq!(anchor.moved(&entries, 60.0), None);
+        let grown = [
+            blank("new", None),
+            blank("a", None),
+            blank("b", None),
+            blank("c", None),
+        ];
+        assert_eq!(anchor.moved(&grown, 60.0), Some(130.0));
+        assert!(Anchor::at(&entries, 0.0, 60.0).is_none(), "at the top");
+    }
+
+    /// The mixed list asks for later pages one at a time, and stops at a
+    /// failure.
+    #[test]
+    fn the_mixed_library_asks_for_later_pages_one_at_a_time() {
+        let mut app = app("later-pages");
+        app.library.albums.loaded_once = true;
+        app.library.artists.loaded_once = true;
+        app.library.shows.loaded_once = true;
+        app.library.albums.loading = false;
+        app.library.artists.loading = false;
+        app.library.shows.loading = false;
+        app.library.albums.error = None;
+        app.library.artists.error = None;
+        app.library.shows.error = None;
+        app.library.albums.next_offset = Some(50);
+        app.library.shows.next_offset = Some(50);
+        app.library.artists.complete = true;
+        app.actions.clear();
+        load_the_rest(&mut app);
+        assert!(matches!(
+            app.actions.as_slice(),
+            [Action::LoadMore(Page::Albums)]
+        ));
+        app.actions.clear();
+        app.library.albums.loading = true;
+        load_the_rest(&mut app);
+        assert!(app.actions.is_empty(), "one at a time");
+        app.library.albums.loading = false;
+        app.library.albums.error = Some("failed".into());
+        load_the_rest(&mut app);
+        assert!(app.actions.is_empty());
+        app.backend.shutdown();
+    }
+
     #[test]
     fn by_you_uses_account_ownership_and_composes_with_search_sort_and_pins() {
         let mut app = ownership_app("by-you");
