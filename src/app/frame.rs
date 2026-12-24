@@ -434,7 +434,10 @@ impl App {
                     // The system may stop for good after this: the writes
                     // reach the disk before it is told to go ahead, within
                     // the time the system is held for.
+                    let deadline = std::time::Instant::now() + SUSPEND_FLUSH_TIMEOUT;
                     self.files.flush(SUSPEND_FLUSH_TIMEOUT);
+                    self.stats_disk
+                        .flush(deadline.saturating_duration_since(std::time::Instant::now()));
                     ack.done();
                 }
                 Event::Resumed | _ => {}
