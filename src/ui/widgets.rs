@@ -3321,7 +3321,7 @@ pub fn card(
                     color: Color32::from_black_alpha((100.0 * shown) as u8),
                 };
                 ui.painter()
-                    .add(shadow.as_shape(button_rect, CornerRadius::same(theme::RADIUS)));
+                    .add(shadow.as_shape(button_rect, CornerRadius::same(22)));
             }
             let mut child = ui.new_child(
                 UiBuilder::new()

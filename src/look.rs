@@ -175,7 +175,8 @@ impl ButtonStyle for SoftStyle {
         } else {
             theme.foreground
         };
-        button.paint_frame(f32::from(CONTROL_RADIUS), fill, None);
+        // A pill: filters and choices read as one family.
+        button.paint_frame(button.rect.height() / 2.0, fill, None);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }

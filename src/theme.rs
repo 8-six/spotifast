@@ -277,14 +277,11 @@ pub fn corner_for(side: f32) -> f32 {
     }
 }
 
-/// `radius` for a shape whose shorter side is `side`, with a circle or a
-/// pill brought down to [`corner_for`].
+/// `radius` for a shape whose shorter side is `side`, at most a circle's.
+/// Circles are for artists, people and the play buttons; covers ask for
+/// their small corner.
 pub fn capped_corner(radius: f32, side: f32) -> f32 {
-    if radius >= side / 2.0 - 0.5 {
-        corner_for(side)
-    } else {
-        radius
-    }
+    radius.min(side / 2.0)
 }
 
 /// A filled square `2 * radius` wide around `center`, with the shared
@@ -1026,7 +1023,7 @@ fn paint_circle_button(
         let grow = if hovered { 1.05 } else { 1.0 };
         let radius = diameter / 2.0 * grow;
         let fill = if hovered { fill_hover } else { fill };
-        dot(ui.painter(), rect.center(), radius, fill);
+        ui.painter().circle_filled(rect.center(), radius, fill);
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =
@@ -1055,7 +1052,8 @@ pub fn circle_spinner(
         egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), tooltip)
     });
     if ui.is_rect_visible(rect) {
-        dot(ui.painter(), rect.center(), diameter / 2.0, fill);
+        ui.painter()
+            .circle_filled(rect.center(), diameter / 2.0, fill);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
             egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
         ));

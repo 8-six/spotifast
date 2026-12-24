@@ -225,11 +225,7 @@ fn cards_sized(
         }
         let wave = wave.get_or_insert_with(|| Wave::new(ui, palette, ui.clip_rect()));
         let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(CARD_ART));
-        let radius = if round {
-            theme::corner_for(CARD_ART)
-        } else {
-            6.0
-        };
+        let radius = if round { CARD_ART / 2.0 } else { 6.0 };
         wave.block(art, radius as u8);
         wave.line(
             pos2(art.left(), art.bottom() + 12.0),

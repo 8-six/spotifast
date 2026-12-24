@@ -6865,6 +6865,12 @@ mod tests {
                     {
                         found.push(rect.fill);
                     }
+                    // Play buttons are circles.
+                    egui::epaint::Shape::Circle(circle)
+                        if circle.radius > 17.0 && circle.radius < 30.0 =>
+                    {
+                        found.push(circle.fill);
+                    }
                     egui::epaint::Shape::Vec(shapes) => {
                         shapes.iter().for_each(|shape| discs(shape, found));
                     }

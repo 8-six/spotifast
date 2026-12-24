@@ -450,7 +450,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         palette.surface
                     };
-                    theme::dot(ui.painter(), rect.center(), 18.0, fill);
+                    ui.painter().circle_filled(rect.center(), 18.0, fill);
                     let inner = egui::Rect::from_center_size(rect.center(), Vec2::splat(28.0));
                     match avatar.as_deref() {
                         Some(url) => super::widgets::paint_cover(
@@ -469,7 +469,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                                 .unwrap_or('?')
                                 .to_uppercase()
                                 .to_string();
-                            theme::dot(ui.painter(), inner.center(), 14.0, palette.accent);
+                            ui.painter()
+                                .circle_filled(inner.center(), 14.0, palette.accent);
                             ui.painter().text(
                                 inner.center(),
                                 egui::Align2::CENTER_CENTER,
