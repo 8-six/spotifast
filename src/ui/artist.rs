@@ -365,7 +365,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             if let Some(artist) = &preview {
                 artist_hero(app, ui, artist, None);
             } else if app.network_reachable {
-                super::skeleton::hero(ui, &app.palette, app.locale, true);
+                super::skeleton::hero(ui, &app.palette, app.locale, true, false);
             } else {
                 ui.add_space(40.0);
             }
@@ -384,18 +384,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
                 }
-                super::skeleton::songs(
-                    ui,
-                    &palette,
-                    app.locale,
-                    super::skeleton::TableShape {
-                        cover: true,
-                        plays: true,
-                        popular: true,
-                        thin: app.settings.tracklist_compact,
-                        ..Default::default()
-                    },
-                );
+                loading_popular(app, ui);
             }
         }
         Loadable::Failed(error) => {
@@ -594,6 +583,47 @@ pub fn liked_songs(app: &mut App, ui: &mut egui::Ui, id: &str) {
     );
 }
 
+/// Popular and the latest release, in placeholders where they will stand.
+fn loading_popular(app: &App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let popular = |ui: &mut egui::Ui| {
+        super::skeleton::heading(ui, &palette, locale);
+        ui.add_space(4.0);
+        super::skeleton::songs(
+            ui,
+            &palette,
+            locale,
+            super::skeleton::TableShape {
+                cover: true,
+                plays: true,
+                popular: true,
+                thin: app.settings.tracklist_compact,
+                ..Default::default()
+            },
+        );
+    };
+    let width = ui.available_width();
+    if width < 760.0 {
+        popular(ui);
+        return;
+    }
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 24.0;
+        ui.allocate_ui_with_layout(
+            egui::vec2(width - LATEST_WIDTH - 24.0, 0.0),
+            egui::Layout::top_down(egui::Align::Min),
+            popular,
+        );
+        ui.vertical(|ui| {
+            super::skeleton::heading(ui, &palette, locale);
+            ui.add_space(4.0);
+            let cover = widgets::CARD_ART;
+            super::skeleton::tile(ui, &palette, locale, egui::Vec2::splat(cover));
+        });
+    });
+}
+
 /// The newest of the artist's records among those loaded.
 fn latest_release(page: &crate::model::ArtistPage) -> Option<Album> {
     page.albums
@@ -617,14 +647,24 @@ fn latest_column(app: &mut App, ui: &mut egui::Ui, album: &Album) {
         album.year().unwrap_or(""),
         app.album_kind_label(album)
     );
-    let card = widgets::card(
-        ui,
-        app,
-        pick_image(&album.images, card_art),
-        &album.name,
-        subtitle.trim_start_matches(" • "),
-        widgets::CardCover::square(playing_here),
-    );
+    // The card's padding lies outside the column, so its cover stands
+    // under the heading.
+    let card = egui::Frame::new()
+        .outer_margin(egui::Margin {
+            left: -12,
+            ..egui::Margin::ZERO
+        })
+        .show(ui, |ui| {
+            widgets::card(
+                ui,
+                app,
+                pick_image(&album.images, card_art),
+                &album.name,
+                subtitle.trim_start_matches(" • "),
+                widgets::CardCover::square(playing_here),
+            )
+        })
+        .inner;
     if card.play {
         if context_here {
             app.actions.push(Action::TogglePlay);

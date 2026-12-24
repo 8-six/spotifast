@@ -345,6 +345,16 @@ pub fn large_cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize)
     cards_sized(ui, palette, locale, count, false, art, height);
 }
 
+/// The placeholder of a section's heading.
+pub fn heading(ui: &mut Ui, palette: &Palette, locale: Locale) {
+    let (rect, response) = ui.allocate_exact_size(vec2(140.0, 24.0), Sense::hover());
+    announce(&response, locale);
+    if ui.is_rect_visible(rect) {
+        Wave::new(ui, palette, rect.intersect(ui.clip_rect()))
+            .block(rect.shrink2(vec2(0.0, 3.0)), 4);
+    }
+}
+
 /// One placeholder block the size of a tile that is loading.
 pub fn tile(ui: &mut Ui, palette: &Palette, locale: Locale, size: Vec2) {
     let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
@@ -416,12 +426,13 @@ fn cards_sized(
 /// Placeholder header of a playlist, album, artist or show whose details are
 /// not known yet: cover, label, title, details and the play button, at the
 /// loaded header's sizes.
-pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
+pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool, find: bool) {
     // The loaded header's spaces: the band around a 104-point cover, then the
     // find and order row.
     let cover = 104.0;
+    let under = if find { 36.0 + 36.0 + 10.0 } else { 36.0 };
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), 22.0 + cover + 36.0 + 36.0 + 10.0),
+        vec2(ui.available_width(), 22.0 + cover + under),
         Sense::hover(),
     );
     announce(&response, locale);
@@ -450,11 +461,14 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
     let play = Rect::from_center_size(pos2(rect.right() - 24.0, middle), Vec2::splat(48.0));
     wave.block(play, theme::button_radius(48.0) as u8);
     let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
-    let find = Rect::from_min_size(
+    let find_shown = find;
+    let find_rect = Rect::from_min_size(
         pos2(rect.left(), band.bottom() + 14.0),
         vec2(320.0_f32.min(rect.width()), 36.0),
     );
-    wave.block(find, theme::BUTTON_RADIUS);
+    if find_shown {
+        wave.block(find_rect, theme::BUTTON_RADIUS);
+    }
 }
 
 /// The window's shape while a saved sign-in is being restored and nothing is
