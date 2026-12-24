@@ -12496,3 +12496,65 @@ fn a_filter_with_no_matches_says_so() {
     }));
     app.backend.shutdown();
 }
+
+/// With a real pointer: clicking the resting search field selects the last
+/// query so typing replaces it, and Clear leaves the caret in the field.
+#[test]
+fn a_click_in_the_search_field_replaces_and_clear_keeps_the_caret() {
+    let (ctx, mut app) = accessible_app("search-pointer");
+    let size = egui::vec2(1280.0, 800.0);
+    let run = |app: &mut App, events: Vec<egui::Event>| {
+        let mut output = ctx.run_ui(
+            egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                events,
+                ..Default::default()
+            },
+            |ui| app.frame_ui(ui),
+        );
+        output.textures_delta.clear();
+        for action in std::mem::take(&mut app.actions) {
+            app.apply(action, &ctx);
+        }
+    };
+    let button = |at: egui::Pos2, pressed| {
+        vec![
+            egui::Event::PointerMoved(at),
+            egui::Event::PointerButton {
+                pos: at,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Default::default(),
+            },
+        ]
+    };
+    let click = |app: &mut App, at| {
+        run(app, button(at, true));
+        run(app, button(at, false));
+        run(app, Vec::new());
+        run(app, Vec::new());
+    };
+    app.search.query = "Bonobo".into();
+    app.open(Page::Home);
+    run(&mut app, Vec::new());
+    let field = bounds_in(&ctx, &mut app, size, "What do you want to play?").expect("the field");
+    let centre = egui::pos2(
+        (field.x0 + field.x1) as f32 / 2.0,
+        (field.y0 + field.y1) as f32 / 2.0,
+    );
+    click(&mut app, centre);
+    run(&mut app, vec![egui::Event::Text("x".into())]);
+    assert_eq!(app.search.query, "x", "typing replaces the last query");
+    let clear = bounds_in(&ctx, &mut app, size, "Clear").expect("Clear");
+    let clear = egui::pos2(
+        (clear.x0 + clear.x1) as f32 / 2.0,
+        (clear.y0 + clear.y1) as f32 / 2.0,
+    );
+    click(&mut app, clear);
+    assert_eq!(app.search.query, "");
+    assert!(
+        ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))),
+        "Clear keeps the caret in the field"
+    );
+    app.backend.shutdown();
+}

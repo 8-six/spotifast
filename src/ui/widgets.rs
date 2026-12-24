@@ -4194,6 +4194,13 @@ pub fn search_field(
 ) -> egui::Response {
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    let refocus = id.with("refocus");
+    if ui
+        .data_mut(|data| data.remove_temp::<bool>(refocus))
+        .is_some()
+    {
+        ui.memory_mut(|memory| memory.request_focus(id));
+    }
     let has_focus = ui.memory(|memory| memory.has_focus(id));
     let fill = if has_focus {
         palette.surface_hover
@@ -4284,7 +4291,10 @@ pub fn search_field(
         .clicked()
         {
             text.clear();
-            ui.memory_mut(|memory| memory.request_focus(id));
+            // Asked again next frame: the pointer's release is still a click
+            // outside the text, which drops a focus given now.
+            ui.data_mut(|data| data.insert_temp(refocus, true));
+            ui.ctx().request_repaint();
         }
     }
     response

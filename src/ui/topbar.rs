@@ -157,6 +157,7 @@ fn search_box(app: &mut App, ui: &mut egui::Ui, width: f32) {
         || ui.memory(|memory| memory.has_focus(id))
         || ui.data(|data| data.get_temp::<bool>(active).unwrap_or(false));
     let mut resting = String::new();
+    let rested = !showing;
     let response = super::widgets::search_field(
         ui,
         &palette,
@@ -189,6 +190,20 @@ fn search_box(app: &mut App, ui: &mut egui::Ui, width: f32) {
     // Tabbing past the field must not leave the page: a click, the
     // search shortcut and typing do.
     let tabbed = ui.input(|input| input.key_pressed(egui::Key::Tab));
+    // A click on the resting field brings the last query back: selected, so
+    // typing replaces it rather than landing in front of it.
+    if response.gained_focus() && rested && !app.search.query.is_empty() {
+        let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+        let end = egui::text::CCursor::new(app.search.query.chars().count());
+        state
+            .cursor
+            .set_char_range(Some(egui::text::CCursorRange::two(
+                egui::text::CCursor::new(0),
+                end,
+            )));
+        state.store(ui.ctx(), id);
+        ui.ctx().request_repaint();
+    }
     if response.gained_focus() && !tabbed && !cleared && !matches!(app.page(), Page::Search) {
         app.actions.push(Action::Open(Page::Search));
     }
