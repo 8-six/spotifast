@@ -5280,9 +5280,10 @@ mod tests {
     fn the_linux_autoscroll_switch_starts_off_and_is_saved() {
         use egui::accesskit::{Role, Toggled};
         let (ctx, mut app) = accessible_app("autoscroll-setting");
-        let text = settings_text(&ctx, &mut app, "Middle-click autoscroll");
+        // Less than the row's name, which the search field shows too.
+        let text = settings_text(&ctx, &mut app, "autoscroll");
         assert_eq!(
-            text.iter().any(|text| text == "Appearance"),
+            text.iter().any(|text| text == "Middle-click autoscroll"),
             cfg!(target_os = "linux")
         );
         if !cfg!(target_os = "linux") {
@@ -13745,7 +13746,8 @@ mod tests {
         let mut at = None;
         let mut before = 0.0;
         let mut direction = 1.0;
-        for _ in 0..20 {
+        // A notch scrolls less far on macOS.
+        for _ in 0..80 {
             let (offset, tree) = draw(&mut app, Vec::new());
             let Some(bounds) = chip_bounds(&tree) else {
                 draw(&mut app, wheel(direction));
