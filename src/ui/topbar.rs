@@ -532,6 +532,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                         if super::widgets::menu_item(
                             ui,
                             &palette,
+                            Some(Icon::Disc),
+                            &gettext(locale, "Local files"),
+                        ) {
+                            app.actions
+                                .push(Action::OpenLocalLibrary(Default::default()));
+                        }
+                        if super::widgets::menu_item(
+                            ui,
+                            &palette,
                             Some(Icon::Settings),
                             &gettext(locale, "Settings"),
                         ) {

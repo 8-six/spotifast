@@ -4271,3 +4271,43 @@ msgstr "O Spotify não enviou a lista inteira a tempo."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Esta lista não tem músicas para tocar."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Nenhuma pasta ainda"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Adicione uma pasta para navegar e tocar os arquivos MP3 e FLAC dela."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Nenhuma música encontrada"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Essas pastas não têm arquivos que o Spotifast possa tocar."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Arquivos locais só tocam no player integrado deste computador."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Remover pasta"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Adicionar pasta"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Buscar arquivos locais"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Artista desconhecido"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Álbum desconhecido"

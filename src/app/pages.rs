@@ -105,6 +105,7 @@ impl App {
                 }
             }
             Page::Search | Page::Stats | Page::SmartShuffle => {}
+            Page::LocalFiles => self.load_local_library(),
             Page::LikedSongs => self.ensure_liked_songs(),
             Page::Albums => {
                 if self.network_reachable && !self.library.albums.loaded_once {

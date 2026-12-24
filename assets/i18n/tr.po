@@ -4256,3 +4256,43 @@ msgstr "Spotify listenin tamamını zamanında göndermedi."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Bu listede çalınacak şarkı yok."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Henüz klasör yok"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "İçindeki MP3 ve FLAC dosyalarına göz atıp çalmak için bir klasör ekleyin."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Şarkı bulunamadı"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Bu klasörlerde Spotifast’ın çalabileceği dosya yok."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Yerel dosyalar yalnızca bu bilgisayarın yerleşik oynatıcısında çalar."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Klasörü kaldır"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Klasör ekle"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Yerel dosyalarda ara"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Bilinmeyen sanatçı"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Bilinmeyen albüm"

@@ -4083,3 +4083,43 @@ msgstr ""
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr ""
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr ""
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr ""

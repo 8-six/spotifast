@@ -14,6 +14,7 @@ pub mod home;
 mod keys;
 pub mod library;
 mod line;
+pub mod local_files;
 pub mod login;
 mod lyrics;
 pub mod new_releases;
@@ -514,6 +515,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                                 Page::TopSongs => collection::top_songs(app, ui),
                                 Page::Stats => stats::page(app, ui),
                                 Page::SmartShuffle => smart_shuffle::page(app, ui),
+                                Page::LocalFiles => local_files::page(app, ui),
                                 Page::NewReleases => new_releases::page(app, ui),
                                 Page::Search => search::show(app, ui),
                                 Page::LikedSongs => collection::liked(app, ui),

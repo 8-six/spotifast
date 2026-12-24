@@ -622,14 +622,14 @@ fn changing_the_local_files_folder_restarts_playback() {
     let mut app = headless_app();
     app.backend.set_offline(true);
     app.handle_backend_events(vec![Event::LocalFilesFolderChosen(Some("/music".into()))]);
-    assert_eq!(app.settings.local_files_folder.as_deref(), Some("/music"));
+    assert_eq!(app.settings.local_folders, ["/music"]);
     assert!(matches!(app.actions.as_slice(), [Action::RestartEngine]));
     app.actions.clear();
     app.handle_backend_events(vec![Event::LocalFilesFolderChosen(None)]);
-    assert_eq!(app.settings.local_files_folder.as_deref(), Some("/music"));
+    assert_eq!(app.settings.local_folders, ["/music"]);
     assert!(app.actions.is_empty());
     app.apply(Action::ForgetLocalFilesFolder, &egui::Context::default());
-    assert_eq!(app.settings.local_files_folder, None);
+    assert!(app.settings.local_folders.is_empty());
     assert!(app.local_files.is_none());
     assert!(matches!(app.actions.as_slice(), [Action::RestartEngine]));
 }
@@ -696,4 +696,25 @@ fn returning_to_the_window_reads_the_playlist_tree_again() {
     app.window_focus(Some(false));
     assert_eq!(reads(&mut app, true), (false, None), "signed out");
     app.backend.shutdown();
+}
+
+/// Folders add up: each new one restarts playback once, and one goes alone.
+#[test]
+fn local_folders_are_added_and_removed_one_at_a_time() {
+    let mut app = headless_app();
+    app.backend.set_offline(true);
+    for folder in ["/music", "/more", "/music"] {
+        app.handle_backend_events(vec![Event::LocalFilesFolderChosen(Some(folder.into()))]);
+    }
+    assert_eq!(app.settings.local_folders, ["/music", "/more"]);
+    assert_eq!(
+        app.actions.len(),
+        2,
+        "a folder already held changes nothing"
+    );
+    app.apply(
+        Action::RemoveLocalFolder("/music".into()),
+        &egui::Context::default(),
+    );
+    assert_eq!(app.settings.local_folders, ["/more"]);
 }

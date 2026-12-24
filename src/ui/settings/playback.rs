@@ -168,7 +168,7 @@ fn local_files(app: &App) -> Row {
     let choose = gettext(locale, "Choose folder");
     let remove = gettext(locale, "Remove");
     let open = gettext(locale, "Open folder");
-    let has_folder = app.settings.local_files_folder().is_some();
+    let has_folder = !app.settings.local_folders().is_empty();
     let labels = (choose.clone(), remove.clone(), open.clone());
     let measure = move |ui: &Ui| {
         // Pill buttons are a little wider than soft ones; the open button
@@ -208,14 +208,19 @@ fn local_files(app: &App) -> Row {
 /// or what a folder is for.
 fn local_files_detail(app: &App) -> String {
     let locale = app.locale;
-    let Some(folder) = app.settings.local_files_folder() else {
+    let folders = app.settings.local_folders();
+    if folders.is_empty() {
         return gettext(
             locale,
             "Play the local files your playlists list from a folder on this computer.",
         )
         .into_owned();
     };
-    let folder = folder.display().to_string();
+    let folder = folders
+        .iter()
+        .map(|folder| folder.display().to_string())
+        .collect::<Vec<_>>()
+        .join(", ");
     match &app.local_files {
         Some((_, uris)) => ngettext(
             locale,

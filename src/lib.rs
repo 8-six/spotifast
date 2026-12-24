@@ -27,6 +27,7 @@ pub mod images;
 pub mod liked;
 pub mod limiter;
 pub mod link;
+pub mod local_library;
 pub mod local_tags;
 pub mod look;
 pub mod lyrics;

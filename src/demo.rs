@@ -1228,6 +1228,33 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
     for surface in show.unwrap_or("").split(',').map(str::trim) {
         match surface {
             "stats-empty" => app.stats.clear(),
+            "local-library" | "local-library-empty" => {
+                app.settings.local_folders = vec!["/home/you/Music".into()];
+                let songs = (0..30)
+                    .map(|i| {
+                        let track = track(i);
+                        let artist = track.artists.first().map(|a| a.name.clone());
+                        let album = track.album.map(|a| a.name);
+                        let artist = artist.unwrap_or_default();
+                        crate::local_library::Song {
+                            uri: format!("spotify:local:{i}:::{i}"),
+                            title: track.name,
+                            album: album.unwrap_or_default(),
+                            album_artist: artist.clone(),
+                            artist,
+                            number: i as u32 + 1,
+                            disc: 1,
+                            year: Some(2000 + i as u32 % 20),
+                            duration_ms: track.duration_ms,
+                            ..Default::default()
+                        }
+                    })
+                    .filter(|_| surface == "local-library")
+                    .collect();
+                app.local_index =
+                    Loadable::Loaded(std::sync::Arc::new(crate::local_library::index(songs)));
+                app.open(Page::LocalFiles);
+            }
             "smart-shuffle" => {
                 let entries = (0..24)
                     .map(|index| crate::smart_shuffle::Entry {
@@ -1642,7 +1669,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
             // the third row's file but not the fifth's.
             "local-files" => {
                 demo_local_rows(app);
-                app.settings.local_files_folder = Some("/home/you/Music".into());
+                app.settings.local_folders = vec!["/home/you/Music".into()];
                 let mut uris: std::collections::HashMap<String, std::path::PathBuf> = (0..127)
                     .map(|n| {
                         (
@@ -1655,8 +1682,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     crate::app::local_file_key(DEMO_LOCAL_FOUND),
                     "/home/you/Music/Kitchen Demo.mp3".into(),
                 );
-                app.local_files =
-                    Some(("/home/you/Music".into(), std::sync::Arc::new(uris.into())));
+                app.local_files = Some((
+                    vec!["/home/you/Music".into()],
+                    std::sync::Arc::new(uris.into()),
+                ));
             }
             "rtl" => {
                 if let Some(page) = app.playlist_pages.get_mut("pl1") {

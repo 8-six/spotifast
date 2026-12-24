@@ -4245,3 +4245,43 @@ msgstr "Spotifyはリスト全体を時間内に送信しませんでした。"
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "このリストには再生できる曲がありません。"
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "フォルダーはまだありません"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "フォルダーを追加すると、中のMP3とFLACファイルを閲覧して再生できます。"
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "曲が見つかりません"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "これらのフォルダーにはSpotifastで再生できるファイルがありません。"
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "ローカルファイルはこのコンピューターの内蔵プレーヤーでのみ再生できます。"
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "フォルダーを削除"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "フォルダーを追加"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "ローカルファイルを検索"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "不明なアーティスト"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "不明なアルバム"

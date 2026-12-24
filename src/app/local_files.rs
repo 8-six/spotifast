@@ -63,17 +63,38 @@ pub(crate) fn local_file_key(uri: &str) -> String {
 }
 
 impl App {
-    /// Plays a playlist's `spotify:local:` songs from `folder`, or none.
-    /// The player reads the folder when it starts, so it restarts.
-    pub(crate) fn set_local_files_folder(&mut self, folder: Option<std::path::PathBuf>) {
-        self.settings.local_files_folder = folder
-            .as_ref()
-            .map(|folder| folder.to_string_lossy().into_owned());
-        self.local_files = None;
-        if let Some(folder) = folder {
-            self.backend.send(Command::ScanLocalFiles(folder));
+    /// Plays local files from `folder` as well.
+    pub(crate) fn add_local_folder(&mut self, folder: &std::path::Path) {
+        if self.settings.add_local_folder(folder) {
+            self.local_folders_changed();
         }
+    }
+
+    /// Stops playing local files from `folder`; from all of them for `None`.
+    pub(crate) fn remove_local_folder(&mut self, folder: Option<&std::path::Path>) {
+        let before = self.settings.local_folders.len();
+        self.settings
+            .local_folders
+            .retain(|held| folder.is_some_and(|folder| std::path::Path::new(held) != folder));
+        if self.settings.local_folders.len() != before {
+            self.local_folders_changed();
+        }
+    }
+
+    /// The player reads the folders when it starts, so it restarts.
+    fn local_folders_changed(&mut self) {
+        self.settings_dirty = true;
+        self.local_files = None;
+        self.forget_local_library();
+        self.scan_local_files();
         self.actions.push(Action::RestartEngine);
+    }
+
+    pub(super) fn scan_local_files(&self) {
+        let folders = self.settings.local_folders();
+        if !folders.is_empty() {
+            self.backend.send(Command::ScanLocalFiles(folders));
+        }
     }
 
     /// The file in the local files folder that `uri` plays from.

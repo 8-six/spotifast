@@ -4239,3 +4239,43 @@ msgstr "Spotify skickade inte hela listan i tid."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Den här listan har inga låtar att spela."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Inga mappar än"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Lägg till en mapp för att bläddra i och spela dess MP3- och FLAC-filer."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Inga låtar hittades"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Mapparna innehåller inga filer som Spotifast kan spela."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Lokala filer spelas bara i den här datorns inbyggda spelare."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Ta bort mappen"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Lägg till mapp"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Sök i lokala filer"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Okänd artist"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Okänt album"

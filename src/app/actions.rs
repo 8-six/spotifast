@@ -1600,12 +1600,19 @@ impl App {
                 self.settings_dirty = true;
             }
             Action::ChooseLocalFilesFolder => self.backend.choose_local_files_folder(),
-            Action::ForgetLocalFilesFolder => self.set_local_files_folder(None),
+            Action::ForgetLocalFilesFolder => self.remove_local_folder(None),
+            Action::RemoveLocalFolder(folder) => self.remove_local_folder(Some(&folder)),
             Action::OpenLocalFilesFolder => {
-                if let Some(folder) = self.settings.local_files_folder() {
+                if let Some(folder) = self.settings.local_folders().into_iter().next() {
                     self.open_folder(folder);
                 }
             }
+            Action::OpenLocalLibrary(view) => {
+                self.local_view = view;
+                self.load_local_library();
+                self.open(Page::LocalFiles);
+            }
+            Action::ShowLocal(view) => self.local_view = view,
             Action::Quit => {
                 self.quit_requested = true;
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);

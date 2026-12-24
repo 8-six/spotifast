@@ -4280,3 +4280,43 @@ msgstr "Spotify non ha inviato tutto l’elenco in tempo."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Questo elenco non ha brani da riprodurre."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Ancora nessuna cartella"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Aggiungi una cartella per sfogliare e riprodurre i suoi file MP3 e FLAC."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Nessun brano trovato"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Queste cartelle non contengono file che Spotifast può riprodurre."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "I file locali si riproducono solo nel player integrato di questo computer."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Rimuovi cartella"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Aggiungi cartella"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Cerca file locali"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Artista sconosciuto"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Album sconosciuto"

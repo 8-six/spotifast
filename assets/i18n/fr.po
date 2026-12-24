@@ -4307,3 +4307,43 @@ msgstr "Spotify n’a pas envoyé la liste complète à temps."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Cette liste ne contient aucun titre à lire."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Aucun dossier pour l’instant"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Ajoutez un dossier pour parcourir et lire ses fichiers MP3 et FLAC."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Aucun titre trouvé"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Ces dossiers ne contiennent aucun fichier que Spotifast puisse lire."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Les fichiers locaux ne sont lus que par le lecteur intégré de cet ordinateur."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Retirer le dossier"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Ajouter un dossier"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Rechercher des fichiers locaux"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Artiste inconnu"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Album inconnu"

@@ -127,6 +127,8 @@ pub enum Page {
     Artist(String),
     ArtistLikedSongs(String),
     Show(String),
+    /// The songs in the local folders.
+    LocalFiles,
     /// Spotify's radio seeded by a song, playlist, album, or artist, by the
     /// seed's URI.
     Radio(String),
@@ -142,6 +144,7 @@ impl Page {
             Page::TopSongs => "top-songs".into(),
             Page::Stats => "stats".into(),
             Page::SmartShuffle => "smart-shuffle".into(),
+            Page::LocalFiles => "local-files".into(),
             Page::NewReleases => "new-releases".into(),
             Page::Search => "search".into(),
             Page::LikedSongs => "liked".into(),
@@ -167,6 +170,7 @@ impl Page {
             "top-songs" => Page::TopSongs,
             "stats" => Page::Stats,
             "smart-shuffle" => Page::SmartShuffle,
+            "local-files" => Page::LocalFiles,
             "new-releases" => Page::NewReleases,
             "search" => Page::Search,
             "liked" => Page::LikedSongs,
@@ -1238,10 +1242,28 @@ pub enum LyricsPosition {
 }
 
 /// Actions emitted while drawing and applied afterward to avoid borrow conflicts.
+/// What the local files page shows.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum LocalView {
+    #[default]
+    Albums,
+    Artists,
+    Songs,
+    /// One album, by its artist and name.
+    Album(String, String),
+    /// One artist, by name.
+    Artist(String),
+}
+
 #[derive(Clone, Debug)]
 pub enum Action {
     Open(Page),
     Downloads(crate::downloads::DownloadAction),
+    /// Opens the local files at this view.
+    OpenLocalLibrary(LocalView),
+    /// Shows another view of the local files.
+    ShowLocal(LocalView),
+    RemoveLocalFolder(std::path::PathBuf),
     /// Mixes a playlist or Liked Songs with Spotifast's smart shuffle and
     /// plays it.
     SmartShuffle(Page),

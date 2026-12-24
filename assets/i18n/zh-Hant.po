@@ -4114,3 +4114,43 @@ msgstr "Spotify 未能及時傳送完整清單。"
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "此清單中沒有可播放的歌曲。"
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "還沒有資料夾"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "加入資料夾即可瀏覽並播放其中的 MP3 和 FLAC 檔案。"
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "找不到歌曲"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "這些資料夾中沒有 Spotifast 能播放的檔案。"
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "本機檔案只能在這台電腦的內建播放器上播放。"
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "移除資料夾"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "加入資料夾"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "搜尋本機檔案"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "未知藝人"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "未知專輯"

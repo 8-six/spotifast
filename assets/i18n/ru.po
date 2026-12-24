@@ -4295,3 +4295,43 @@ msgstr "Spotify не прислал весь список вовремя."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "В этом списке нет треков для воспроизведения."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Папок пока нет"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Добавьте папку, чтобы просматривать и слушать MP3 и FLAC из неё."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Треки не найдены"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "В этих папках нет файлов, которые Spotifast может воспроизвести."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Локальные файлы играют только во встроенном плеере этого компьютера."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Убрать папку"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Добавить папку"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Поиск по локальным файлам"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Неизвестный исполнитель"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Неизвестный альбом"

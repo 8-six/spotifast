@@ -4280,3 +4280,43 @@ msgstr "Spotify heeft niet op tijd de hele lijst gestuurd."
 #: src/app/smart.rs
 msgid "This list has no songs to play."
 msgstr "Deze lijst heeft geen nummers om af te spelen."
+
+#: src/ui/local_files.rs
+msgid "No folders yet"
+msgstr "Nog geen mappen"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgstr "Voeg een map toe om de MP3- en FLAC-bestanden erin te bekijken en af te spelen."
+
+#: src/ui/local_files.rs
+msgid "No songs found"
+msgstr "Geen nummers gevonden"
+
+#: src/ui/local_files.rs
+msgid "These folders hold no files Spotifast can play."
+msgstr "Deze mappen bevatten geen bestanden die Spotifast kan afspelen."
+
+#: src/ui/local_files.rs
+msgid "Local files play only on this computer's built-in player."
+msgstr "Lokale bestanden spelen alleen af in de ingebouwde speler van deze computer."
+
+#: src/ui/local_files.rs
+msgid "Remove folder"
+msgstr "Map verwijderen"
+
+#: src/ui/local_files.rs
+msgid "Add folder"
+msgstr "Map toevoegen"
+
+#: src/ui/local_files.rs
+msgid "Search local files"
+msgstr "Lokale bestanden zoeken"
+
+#: src/ui/local_files.rs
+msgid "Unknown artist"
+msgstr "Onbekende artiest"
+
+#: src/ui/local_files.rs
+msgid "Unknown album"
+msgstr "Onbekend album"
