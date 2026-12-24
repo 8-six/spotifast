@@ -701,6 +701,10 @@ msgstr "Çalındı olarak işaretle"
 msgid "Mark as unplayed"
 msgstr "Çalınmadı olarak işaretle"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Daha fazla göster"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Ayrıntıları kopyala"

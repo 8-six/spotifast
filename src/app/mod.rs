@@ -694,6 +694,8 @@ pub struct App {
     artist_metadata_reads: HashMap<String, ArtistMetadataRead>,
     /// Upcoming releases read with artist play counts, kept only for this account.
     pub artist_prereleases: HashMap<String, crate::prerelease::UpcomingRelease>,
+    /// Artists' own words about themselves, by artist URI, as plain text.
+    pub artist_biographies: HashMap<String, String>,
     play_count_generation: u64,
     /// User ids resolved to avatar picture urls, asked for alongside the
     /// names; `None` while unknown or when Spotify gives no picture.

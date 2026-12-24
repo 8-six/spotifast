@@ -708,6 +708,10 @@ msgstr "Отметить как прослушанный"
 msgid "Mark as unplayed"
 msgstr "Отметить как непрослушанный"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Показать ещё"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Скопировать сведения"

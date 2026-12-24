@@ -707,6 +707,10 @@ msgstr "Позначити як прослуханий"
 msgid "Mark as unplayed"
 msgstr "Позначити як непрослуханий"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Показати більше"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Копіювати дані"

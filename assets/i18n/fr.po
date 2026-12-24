@@ -703,6 +703,10 @@ msgstr "Marquer comme écouté"
 msgid "Mark as unplayed"
 msgstr "Marquer comme non écouté"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Afficher plus"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Copier les détails"

@@ -702,6 +702,10 @@ msgstr "Marcar como reproduzido"
 msgid "Mark as unplayed"
 msgstr "Marcar como não reproduzido"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Mostrar mais"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Copiar detalhes"

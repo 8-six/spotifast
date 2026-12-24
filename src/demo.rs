@@ -1328,6 +1328,12 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     app.receive_recommendations(Err(error));
                 }
             }
+            "artist-about" => {
+                app.artist_biographies.insert(
+                    artist(0).uri,
+                    "Simon Green has made music as Bonobo since 1999, first in Brighton and later in Los Angeles, mixing slow drums, strings and field recordings with the pulse of the dance floor. ".repeat(5),
+                );
+            }
             "artist-upcoming" => {
                 app.artist_prereleases.insert(
                     artist(0).uri,

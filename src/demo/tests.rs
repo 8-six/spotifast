@@ -12800,3 +12800,39 @@ fn a_local_file_offers_nothing_spotify_would_refuse() {
     app.apply(Action::ToggleSaved(local.uri().to_string()), &ctx);
     assert_eq!(app.is_saved(local.uri()), None);
 }
+
+/// A biography shows a few lines, and all of it once asked.
+#[test]
+fn an_artists_biography_opens_and_closes() {
+    let (ctx, mut app) = accessible_app("artist-about");
+    let artist = artist(0);
+    app.open(Page::Artist(artist.id.clone()));
+    let size = egui::vec2(1280.0, 4000.0);
+    assert!(bounds_in(&ctx, &mut app, size, "Show more").is_none());
+    app.artist_biographies
+        .insert(artist.uri, "Slow drums and strings. ".repeat(60));
+    let more = bounds_in(&ctx, &mut app, size, "Show more").expect("the rest");
+    let at = egui::pos2(
+        (more.x0 + more.x1) as f32 / 2.0,
+        (more.y0 + more.y1) as f32 / 2.0,
+    );
+    for pressed in [true, false] {
+        let input = egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+            events: vec![
+                egui::Event::PointerMoved(at),
+                egui::Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: Default::default(),
+                },
+            ],
+            ..Default::default()
+        };
+        let mut output = ctx.run_ui(input, |ui| app.frame_ui(ui));
+        output.textures_delta.clear();
+    }
+    bounds_in(&ctx, &mut app, size, "Show less").expect("all of it");
+    app.backend.shutdown();
+}

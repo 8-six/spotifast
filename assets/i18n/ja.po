@@ -694,6 +694,10 @@ msgstr "再生済みにする"
 msgid "Mark as unplayed"
 msgstr "未再生にする"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "もっと見る"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "詳細をコピー"

@@ -407,6 +407,10 @@ impl App {
                     has_counts: songs,
                 },
             );
+            if let Some(biography) = &data.biography {
+                self.artist_biographies
+                    .insert(uri.clone(), biography.clone());
+            }
             if let Some(upcoming) = &data.upcoming {
                 self.artist_prereleases
                     .insert(uri.clone(), upcoming.clone());

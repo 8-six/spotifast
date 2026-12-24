@@ -694,6 +694,10 @@ msgstr "標示為已播放"
 msgid "Mark as unplayed"
 msgstr "標示為未播放"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "顯示更多"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "複製詳細資料"

@@ -944,7 +944,8 @@ counts out. The column needs a window wide enough for it. Click the
 for least to most, and a third time to return to album order. Songs without a
 count sort last.
 
-The same answer gives an artist's monthly listeners, which the top of the
+The same answer gives an artist's biography, shown under **About** at the end of
+the artist's page, and their monthly listeners, which the top of the
 artist page then shows first.
 
 When your Liked Songs include at least one song crediting an artist (as

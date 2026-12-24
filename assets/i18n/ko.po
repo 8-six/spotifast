@@ -694,6 +694,10 @@ msgstr "재생한 항목으로 표시"
 msgid "Mark as unplayed"
 msgstr "재생하지 않은 항목으로 표시"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "더 보기"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "세부 정보 복사"

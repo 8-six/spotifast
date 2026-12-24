@@ -182,6 +182,8 @@ clients. Spotifast uses its session for:
   request tied to one market, which replaces a relinked song's ID. The
   `linked_from` field that names the album's own song is deprecated, and
   Spotify's February 2026 changes removed it for what are now Personal apps.
+- **An artist's biography**, from the same artist query. It is shown only when
+  the answer has one.
 - **Monthly listeners** on an artist page, from the same artist query. The
   Web API has no such number.
 - **Listening activity**: what the people the account follows are playing,

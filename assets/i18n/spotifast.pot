@@ -703,6 +703,10 @@ msgstr ""
 msgid "Mark as unplayed"
 msgstr ""
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr ""
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr ""

@@ -746,6 +746,7 @@ impl App {
         self.prerelease_request = None;
         self.artist_pages.clear();
         self.artist_prereleases.clear();
+        self.artist_biographies.clear();
         self.artist_metadata_reads.clear();
         self.play_counts.clear();
         self.album_unplayable.clear();

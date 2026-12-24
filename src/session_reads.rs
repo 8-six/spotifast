@@ -391,6 +391,8 @@ pub struct PageMetadata {
     /// album's own track URI. The Web API's album answer carries no market,
     /// so it never says.
     pub unplayable: HashSet<String>,
+    /// What an artist says of itself, as plain text.
+    pub biography: Option<String>,
     pub upcoming: Option<crate::prerelease::UpcomingRelease>,
 }
 
@@ -407,6 +409,7 @@ pub async fn page_metadata(
     let mut counts = HashMap::new();
     let mut unplayable = HashSet::new();
     let mut upcoming = None;
+    let mut biography = None;
     match crate::util::uri_kind(uri) {
         Some("album") => {
             let mut offset = 0;
@@ -463,6 +466,7 @@ pub async fn page_metadata(
                 .pointer("/data/artistUnion/discography/topTracks")
                 .ok_or_else(|| anyhow::anyhow!("Spotify answered without the popular songs"))?;
             play_counts_from(top, &mut counts);
+            biography = artist_biography(&body);
             if let Some(listeners) = monthly_listeners(&body) {
                 counts.insert(uri.to_string(), listeners);
             }
@@ -470,6 +474,7 @@ pub async fn page_metadata(
         _ => anyhow::bail!("Spotify counts plays only for album and artist songs"),
     }
     Ok(PageMetadata {
+        biography,
         play_counts: counts,
         unplayable,
         upcoming,
@@ -538,6 +543,16 @@ fn unplayable_from(list: &serde_json::Value, unplayable: &mut HashSet<String>) {
 fn monthly_listeners(body: &serde_json::Value) -> Option<u64> {
     body.pointer("/data/artistUnion/stats/monthlyListeners")
         .and_then(pathfinder_count)
+}
+
+/// What an artist says of itself in its `queryArtistOverview` answer, as
+/// plain text. An answer without it, or with it elsewhere, gives nothing.
+fn artist_biography(body: &serde_json::Value) -> Option<String> {
+    let html = body
+        .pointer("/data/artistUnion/profile/biography/text")?
+        .as_str()?;
+    let text = crate::util::strip_html(html).trim().to_owned();
+    (!text.is_empty()).then_some(text)
 }
 
 /// A Pathfinder count, a string of digits or a number.
@@ -2547,6 +2562,24 @@ mod tests {
         }}});
         assert_eq!(super::monthly_listeners(&body), Some(8_123_456));
         assert_eq!(super::monthly_listeners(&serde_json::json!({})), None);
+    }
+
+    #[test]
+    fn an_artist_overview_may_carry_a_biography() {
+        let body = |biography: serde_json::Value| serde_json::json!({"data": {"artistUnion": {"profile": {"biography": biography}}}});
+        let text =
+            body(serde_json::json!({"text": "Born in <a href=\"x\">Brighton</a> &amp; loud. "}));
+        assert_eq!(
+            super::artist_biography(&text).as_deref(),
+            Some("Born in Brighton & loud.")
+        );
+        for missing in [
+            serde_json::json!(null),
+            serde_json::json!({"text": ""}),
+            serde_json::json!([1]),
+        ] {
+            assert_eq!(super::artist_biography(&body(missing)), None);
+        }
     }
 
     /// A lost reply is uncertain, including when the server accepted the write.

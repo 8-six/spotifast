@@ -700,6 +700,10 @@ msgstr "Markera som spelat"
 msgid "Mark as unplayed"
 msgstr "Markera som ospelat"
 
+#: src/ui/artist.rs:747
+msgid "Show more"
+msgstr "Visa mer"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Kopiera information"

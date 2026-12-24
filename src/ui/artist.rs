@@ -360,6 +360,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     }
                 });
             }
+            if let Some(uri) = page.artist.get().map(|artist| artist.uri.clone()) {
+                about(app, ui, &uri);
+            }
         }
         Loadable::Loading | Loadable::NotLoaded => {
             if let Some(artist) = &preview {
@@ -708,6 +711,46 @@ fn artist_liked_count_label(locale: Locale, count: usize) -> String {
         n,
     )
     .replace("{count}", &util::format_count(count as u64))
+}
+
+/// The artist's biography, a few lines of it until more is asked for.
+fn about(app: &mut App, ui: &mut egui::Ui, uri: &str) {
+    const LINES: usize = 4;
+    const WIDTH: f32 = 720.0;
+    let Some(text) = app.artist_biographies.get(uri) else {
+        return;
+    };
+    let palette = app.palette;
+    let locale = app.locale;
+    ui.add_space(12.0);
+    theme::section_title(ui, &palette, &gettext(locale, "About"));
+    let id = ui.make_persistent_id(("artist-about", uri));
+    let whole = ui.data(|data| data.get_temp::<bool>(id)).unwrap_or(false);
+    let mut job = egui::text::LayoutJob::simple(
+        text.clone(),
+        theme::regular(14.0),
+        palette.secondary,
+        ui.available_width().min(WIDTH),
+    );
+    if !whole {
+        job.wrap.max_rows = LINES;
+    }
+    job.wrap.overflow_character = Some('…');
+    let galley = ui.fonts_mut(|fonts| fonts.layout_job(job));
+    let longer = whole || galley.elided;
+    ui.add(egui::Label::new(galley));
+    if longer {
+        ui.add_space(6.0);
+        let label = if whole {
+            gettext(locale, "Show less")
+        } else {
+            gettext(locale, "Show more")
+        };
+        if theme::soft_button(ui, &palette, None, &label, false).clicked() {
+            ui.data_mut(|data| data.insert_temp(id, !whole));
+        }
+    }
+    ui.add_space(20.0);
 }
 
 fn liked_songs_row(app: &mut App, ui: &mut egui::Ui, artist: &Artist, count: usize) {
