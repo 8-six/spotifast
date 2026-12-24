@@ -110,6 +110,8 @@ pub struct App {
     pub dirs: AppDirs,
     pub(crate) storage_usage: crate::storage::Usage,
     pub(crate) clearing_audio_cache: bool,
+    /// The page whose download, if any, was last asked to catch up.
+    pub(crate) downloads_page_seen: Option<Page>,
     pub settings: Settings,
     /// Proxy policy actually handed to network workers. Manual form edits are
     /// drafts until Apply (or Sign in), so unrelated downloads and engine

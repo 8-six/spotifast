@@ -53,8 +53,8 @@ pub fn engine_config(
             .filter(|device| !device.trim().is_empty()),
         initial_volume: settings.volume,
         volume_dir: dirs.volume_dir(),
-        audio_cache_dir: settings.audio_cache.then(|| dirs.audio_cache_dir()),
-        audio_cache_limit: Some(settings.audio_cache_mb.max(64) * 1024 * 1024),
+        // Always set, so downloads play whether or not streaming is cached.
+        audio_cache_dir: Some(dirs.audio_cache_dir()),
         proxy,
         local_files: settings.local_files_folder(),
     }
@@ -173,6 +173,7 @@ impl App {
             custom_themes: theme::Catalog::default(),
             storage_usage: crate::storage::Usage::default(),
             clearing_audio_cache: false,
+            downloads_page_seen: None,
             dirs,
             settings,
             applied_proxy,

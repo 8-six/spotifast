@@ -45,7 +45,7 @@ impl Default for Pace {
             rest: Duration::from_millis(100),
             backoff: Duration::from_secs(2),
             attempts: 5,
-            follow: Duration::from_secs(30 * 60),
+            follow: Duration::from_secs(10 * 60),
             tick: Duration::from_secs(30),
         }
     }
@@ -70,6 +70,8 @@ struct Data {
     /// Another account's index could not be read, so no file is safe to
     /// sweep away.
     unreadable: bool,
+    /// Where the engine keeps the files.
+    files: Option<Files>,
     /// Files something let go of.
     trash: BTreeSet<String>,
     changed: bool,
@@ -102,6 +104,8 @@ struct Shared {
     limit: AtomicU64,
     /// Bytes the audio cache may take.
     cache_limit: AtomicU64,
+    /// Held while the index is written, so writes land in order.
+    writing: tokio::sync::Mutex<()>,
     /// Collections to read again now.
     refresh: Mutex<BTreeSet<String>>,
     changed: Box<dyn Fn() + Send + Sync>,
@@ -128,6 +132,7 @@ impl Downloads {
                 quality: AtomicU16::new(320),
                 limit: AtomicU64::new(u64::MAX),
                 cache_limit: AtomicU64::new(u64::MAX),
+                writing: tokio::sync::Mutex::default(),
                 refresh: Mutex::default(),
                 changed: Box::new(changed),
             }),
@@ -239,16 +244,17 @@ impl Downloads {
 
     /// Bytes downloads may take; `None` for no limit but the disk's.
     pub fn set_limit(&self, limit: Option<u64>) {
-        self.shared
-            .limit
-            .store(limit.unwrap_or(u64::MAX), Ordering::Relaxed);
-        self.shared.wake.notify_one();
+        let limit = limit.unwrap_or(u64::MAX);
+        if self.shared.limit.swap(limit, Ordering::Relaxed) != limit {
+            self.shared.wake.notify_one();
+        }
     }
 
     /// Bytes the audio cache may take, 0 to keep nothing.
     pub fn set_cache_limit(&self, limit: u64) {
-        self.shared.cache_limit.store(limit, Ordering::Relaxed);
-        self.shared.wake.notify_one();
+        if self.shared.cache_limit.swap(limit, Ordering::Relaxed) != limit {
+            self.shared.wake.notify_one();
+        }
     }
 
     /// Call when the source becomes able to answer.
@@ -256,14 +262,23 @@ impl Downloads {
         self.shared.wake.notify_one();
     }
 
-    /// The queue's own task, to spawn once on the runtime. It ends when every
-    /// handle is gone.
+    /// Writes what has not been saved yet, before the app exits.
+    pub async fn flush(&self) {
+        let root = lock(&self.shared.data).files.clone();
+        if let Some(files) = root {
+            save(&self.shared, &files).await;
+        }
+    }
+
+    /// The queue's own task, to spawn once on the runtime, which ends it at
+    /// shutdown.
     pub fn engine<S: Source>(
         &self,
         source: Arc<S>,
         files: Files,
         pace: Pace,
     ) -> impl Future<Output = ()> + Send + 'static {
+        lock(&self.shared.data).files = Some(files.clone());
         drive(self.shared.clone(), source, files, pace)
     }
 }
@@ -716,6 +731,7 @@ async fn trim(files: &Files, limit: u64) {
 }
 
 async fn save(shared: &Arc<Shared>, files: &Files) {
+    let _writing = shared.writing.lock().await;
     let changed = {
         let mut data = lock(&shared.data);
         std::mem::take(&mut data.changed)
