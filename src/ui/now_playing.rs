@@ -285,13 +285,14 @@ fn wash(app: &mut App, ui: &Ui, region: Rect, progress: f32, now: &NowPlaying) {
     // In the dark theme the cover itself flows behind the view. The light
     // theme's dark words need the still wash.
     if palette.dark
-        && let Some(cover) = app
+        && app
             .lyrics_backdrop
             .texture(ui.ctx(), app.backend.art(), url)
-            .cloned()
+            .is_some()
     {
         let pace = super::lyrics::backdrop_pace(app, ui.ctx());
-        if app.flow.paint(ui, region, &cover, progress, pace) {
+        let colors = super::flow::colors(app.lyrics_backdrop.palette());
+        if app.flow.paint(ui, region, 10.0, colors, progress, pace) {
             return;
         }
     }

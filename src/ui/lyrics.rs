@@ -834,9 +834,10 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         .lyrics_backdrop
         .texture(ui.ctx(), app.backend.art(), art.as_deref())
         .cloned();
-    if let Some(cover) = &cover {
+    if cover.is_some() {
         let pace = backdrop_pace(app, ui.ctx());
-        if app.flow.paint(ui, rect, cover, 1.0, pace) {
+        let colors = super::flow::colors(app.lyrics_backdrop.palette());
+        if app.flow.paint(ui, rect, 0.0, colors, 1.0, pace) {
             return;
         }
     }
@@ -975,8 +976,7 @@ fn shaded_image(
     egui::Shape::mesh(mesh)
 }
 
-/// The part of an `image` that fills `view` without stretching.
-pub(crate) fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
+fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
     let ratio = (view.x / view.y.max(1.0)) / (image.x / image.y.max(1.0));
     let size = if ratio > 1.0 {
         vec2(1.0, 1.0 / ratio)
