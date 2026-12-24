@@ -260,6 +260,10 @@ fn quick_access(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     let columns = ((available / 300.0).floor() as usize).clamp(2, 4);
     let gap = 10.0;
     let tile_width = (available - gap * (columns as f32 - 1.0)) / columns as f32;
+    // Only whole rows: a short last row reads as a hole.
+    if tiles.len() > columns {
+        tiles.truncate(tiles.len() / columns * columns);
+    }
     let rows = tiles.len().div_ceil(columns);
     for row in 0..rows {
         ui.horizontal(|ui| {
