@@ -224,36 +224,45 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, mut hero: Hero<'_>) {
                 hero_description(app, ui, &palette, description);
             }
             let mut spare = std::mem::take(&mut hero.spare);
-            while !spare.is_empty() && byline_lines(ui, &hero, width) > 2 {
+            while !spare.is_empty() && byline_lines(ui, &hero, width, true) > 2 {
                 let dropped = spare.remove(0);
                 if dropped >= hero.byline.len() {
                     continue;
                 }
                 hero.byline.remove(dropped);
+                hero.byline_tooltip = hero.byline_tooltip.take().and_then(|(at, tip)| {
+                    (at != dropped).then(|| (at - usize::from(at > dropped), tip))
+                });
                 for later in &mut spare {
                     *later -= usize::from(*later > dropped);
                 }
             }
+            // With the spare entries gone and still a third line, the kind
+            // of page goes too: the cover and title say enough.
+            let show_kind = byline_lines(ui, &hero, width, true) <= 2;
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                theme::text(
-                    ui,
-                    hero.kind.as_ref(),
-                    theme::regular(13.5),
-                    palette.secondary,
-                );
-                // The kind's dot follows the same rule as the ones between
-                // entries: it goes only when what comes next fits beside it.
-                let next = hero.byline.first().map_or(0.0, |(text, _)| {
-                    ui.painter()
-                        .layout_no_wrap(text.clone(), theme::semibold(13.5), palette.text)
-                        .size()
-                        .x
-                }) + if hero.avatar.is_some() { 22.0 } else { 0.0 };
-                if ui.available_size_before_wrap().x < next + 24.0 {
-                    ui.end_row();
-                } else {
-                    theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                if show_kind {
+                    theme::text(
+                        ui,
+                        hero.kind.as_ref(),
+                        theme::regular(13.5),
+                        palette.secondary,
+                    );
+
+                    // The kind's dot follows the same rule as the ones between
+                    // entries: it goes only when what comes next fits beside it.
+                    let next = hero.byline.first().map_or(0.0, |(text, _)| {
+                        ui.painter()
+                            .layout_no_wrap(text.clone(), theme::semibold(13.5), palette.text)
+                            .size()
+                            .x
+                    }) + if hero.avatar.is_some() { 22.0 } else { 0.0 };
+                    if ui.available_size_before_wrap().x < next + 24.0 {
+                        ui.end_row();
+                    } else {
+                        theme::text(ui, "•", theme::regular(13.5), palette.secondary);
+                    }
                 }
                 if let Some(avatar) = &hero.avatar {
                     let size = 18.0;
@@ -399,7 +408,7 @@ pub(super) fn band_clip_id() -> egui::Id {
 
 /// How many lines a header's kind and byline take at `width`, by the rule
 /// they are laid out with: an entry that does not fit starts the next line.
-fn byline_lines(ui: &egui::Ui, hero: &Hero<'_>, width: f32) -> usize {
+fn byline_lines(ui: &egui::Ui, hero: &Hero<'_>, width: f32, kind: bool) -> usize {
     let measure = |text: &str| {
         ui.painter()
             .layout_no_wrap(
@@ -411,7 +420,7 @@ fn byline_lines(ui: &egui::Ui, hero: &Hero<'_>, width: f32) -> usize {
             .x
     };
     let mut lines = 1;
-    let mut used = measure(&hero.kind);
+    let mut used = if kind { measure(&hero.kind) } else { 0.0 };
     for (index, (text, _)) in hero.byline.iter().enumerate() {
         let avatar = if index == 0 && hero.avatar.is_some() {
             22.0
@@ -419,7 +428,7 @@ fn byline_lines(ui: &egui::Ui, hero: &Hero<'_>, width: f32) -> usize {
             0.0
         };
         let entry = measure(text) + avatar;
-        if width - used < entry + 24.0 {
+        if used > 0.0 && width - used < entry + 24.0 {
             lines += 1;
             used = entry;
         } else {
@@ -3863,6 +3872,7 @@ fn album_hero(
         .map(|artist| (artist.name.clone(), artist.id.clone().map(Page::Artist)))
         .collect();
     let mut byline_tooltip = None;
+    let mut spare = Vec::new();
     if let Some(year) = album.year() {
         // Populate tooltip: If we know the full release
         // date, YYYY-MM-DD (10 chars/bytes), show formatted date,
@@ -3873,6 +3883,7 @@ fn album_hero(
             .filter(|date| date.len() >= 10)
             .unwrap_or(year);
         byline_tooltip = Some((byline.len(), util::format_date(app.locale, date)));
+        spare.push(byline.len());
         byline.push((year.to_string(), None));
     }
     let count = album.total_tracks.unwrap_or(tracks.items.len() as u32);
@@ -3906,7 +3917,7 @@ fn album_hero(
             byline_tooltip,
             avatar: None,
             round: false,
-            spare: Vec::new(),
+            spare,
         },
     );
 }

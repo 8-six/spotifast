@@ -12398,6 +12398,9 @@ fn a_narrow_header_drops_the_saves_count_first() {
     };
     assert!(shows(1400.0), "the saves in a wide window");
     assert!(!shows(820.0), "the saves in a narrow one");
+    // Narrower still, the header's details keep to two lines: the song
+    // count stays.
+    assert!(!shows(760.0), "the saves at the least width");
     app.backend.shutdown();
 }
 

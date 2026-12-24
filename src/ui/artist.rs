@@ -861,6 +861,11 @@ fn upcoming_release(
 fn artist_hero(app: &mut App, ui: &mut egui::Ui, artist: &Artist, preview: Option<&Artist>) {
     let locale = app.locale;
     let byline = artist_byline(locale, artist, app.play_counts.get(&artist.uri).copied());
+    // Short of room, the genres go first and then the followers.
+    let listeners = usize::from(app.play_counts.contains_key(&artist.uri));
+    let followers = artist.followers.is_some().then_some(listeners);
+    let genres = (!artist.genres.is_empty()).then(|| listeners + usize::from(followers.is_some()));
+    let spare = genres.into_iter().chain(followers).collect();
     let images = hero_images(
         &artist.images,
         preview.map(|artist| artist.images.as_slice()),
@@ -880,7 +885,7 @@ fn artist_hero(app: &mut App, ui: &mut egui::Ui, artist: &Artist, preview: Optio
             byline_tooltip: None,
             avatar: None,
             round: true,
-            spare: Vec::new(),
+            spare,
         },
     );
 }
