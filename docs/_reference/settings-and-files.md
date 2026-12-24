@@ -22,6 +22,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Legacy proxy password | `~/.local/state/spotifast/proxy_password` | Removed after protected migration |
 | Last session | `~/.local/state/spotifast/session.json` | Yes |
 | Play history | `~/.local/state/spotifast/history.json` | Yes |
+| Listening statistics | `~/.local/state/spotifast/stats.json` | Yes |
 | Audio cache | `~/.cache/spotifast/audio/` | Always |
 | Downloads | `~/.local/state/spotifast/downloads/` | To drop every download; prefer Remove all |
 | Artwork cache | `~/.cache/spotifast/art/` | Always |
@@ -55,8 +56,9 @@ can still have a size when its metadata is accessible. Artwork counts the files
 its Clear artwork button removes; audio includes nested cache folders.
 Symbolic links are skipped. These are file sizes, so filesystem allocation,
 compression and files still open during playback can affect the disk space
-actually freed. Clear history saves an empty history file rather than deleting
-the file. Sign-in credentials are managed by the system and have no file-size
+actually freed. Clear
+history saves an empty history file and empty statistics rather than deleting
+the files. Sign-in credentials are managed by the system and have no file-size
 estimate here.
 
 **Downloads** are kept in the state folder, not the caches, so clearing

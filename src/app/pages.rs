@@ -104,7 +104,7 @@ impl App {
                     self.load_new_release_page(false);
                 }
             }
-            Page::Search => {}
+            Page::Search | Page::Stats => {}
             Page::LikedSongs => self.ensure_liked_songs(),
             Page::Albums => {
                 if self.network_reachable && !self.library.albums.loaded_once {

@@ -123,6 +123,7 @@ impl App {
         if state.track_sequence != self.local.track_sequence
             && matches!(self.target(), Target::Local)
         {
+            self.finish_listening();
             self.listening = None;
         }
         let track_changed =

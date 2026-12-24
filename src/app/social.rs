@@ -14,6 +14,23 @@ pub(super) struct Listening {
     pub(super) listened: std::time::Duration,
     pub(super) playing_since: Option<Instant>,
     pub(super) recorded: bool,
+    /// The play in the statistics, once it counted.
+    pub(super) stat: Option<crate::stats::PlayId>,
+}
+
+impl Listening {
+    /// How long the song has been heard so far.
+    fn heard(&self) -> std::time::Duration {
+        self.listened
+            + self
+                .playing_since
+                .map(|since| since.elapsed())
+                .unwrap_or_default()
+    }
+
+    fn heard_ms(&self) -> u32 {
+        u32::try_from(self.heard().as_millis()).unwrap_or(u32::MAX)
+    }
 }
 
 /// How long to wait before each new try at lyrics that failed.
@@ -131,9 +148,17 @@ impl App {
     /// Paused time and seeking do not count. Each track is recorded once.
     pub(super) fn note_listening(&mut self) {
         let Some(now) = self.now_playing_live() else {
+            self.finish_listening();
             self.listening = None;
             return;
         };
+        if self
+            .listening
+            .as_ref()
+            .is_some_and(|held| held.uri != now.uri)
+        {
+            self.finish_listening();
+        }
         let listening = match &mut self.listening {
             Some(held) if held.uri == now.uri => held,
             _ => {
@@ -142,6 +167,7 @@ impl App {
                     listened: std::time::Duration::ZERO,
                     playing_since: now.playing.then(Instant::now),
                     recorded: false,
+                    stat: None,
                 });
                 return;
             }
@@ -158,19 +184,29 @@ impl App {
         if listening.recorded {
             return;
         }
-        let listened = listening.listened
-            + listening
-                .playing_since
-                .map(|since| since.elapsed())
-                .unwrap_or_default();
-        if listened < crate::history::counts_after(now.duration_ms) {
+        if listening.heard() < crate::history::counts_after(now.duration_ms) {
             return;
         }
         listening.recorded = true;
-        self.plays
-            .record(crate::history::played_track(&now), jiff::Timestamp::now());
+        let track = crate::history::played_track(&now);
+        let at = jiff::Timestamp::now();
+        listening.stat = self
+            .stats
+            .record(&track, at.as_second(), listening.heard_ms());
+        self.plays.record(track, at);
         self.plays.save(&self.files, &self.dirs.history_file());
+        self.stats.save(&self.files, &self.dirs.stats_file());
         self.rebuild_recents();
+    }
+
+    /// Gives the statistics the whole time the song in hand was heard.
+    pub(super) fn finish_listening(&mut self) {
+        if let Some(listening) = &self.listening
+            && let Some(id) = listening.stat
+        {
+            self.stats.finish(id, listening.heard_ms());
+            self.stats.save(&self.files, &self.dirs.stats_file());
+        }
     }
 }
 

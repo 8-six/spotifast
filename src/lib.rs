@@ -55,6 +55,7 @@ pub mod sink;
 pub mod soloist;
 pub mod sonos;
 pub mod startup;
+pub mod stats;
 mod storage;
 pub mod stretch;
 pub mod terminate;

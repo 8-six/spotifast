@@ -358,6 +358,10 @@ pub struct App {
     pub home: HomeData,
     /// Local play history. See [`crate::history`].
     pub plays: crate::history::History,
+    /// Listening statistics, on this computer only. See [`crate::stats`].
+    pub stats: crate::stats::Stats,
+    /// The period the statistics page shows.
+    pub stats_period: crate::stats::Period,
     /// Writes settings, session and history off the UI thread.
     files: fastframe_file::Writer,
     /// Current track timing used to decide when a play counts.
