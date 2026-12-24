@@ -12196,3 +12196,82 @@ fn large_card_placeholders_are_the_cards_size() {
     assert_eq!(taken.y, height);
     assert_eq!(taken.x, crate::ui::widgets::LARGE_CARD_ART + 24.0);
 }
+
+/// The player bar at every width: its buttons never overlap, Play stays in
+/// the middle of the bar, and what a narrow window drops comes back.
+#[test]
+fn the_player_bar_keeps_play_centred_and_nothing_overlapping() {
+    let (ctx, mut app) = accessible_app("player-bar-widths");
+    let labels = [
+        "Shuffle",
+        "Previous",
+        "Pause",
+        "Next",
+        "Repeat",
+        "Mute",
+        "Connect to a device",
+        "Queue",
+        "Lyrics",
+        "Full screen lyrics",
+        "Listening activity",
+        "More",
+        "Save to Liked Songs",
+        "Add to playlist",
+    ];
+    let mut shown_before = 0;
+    for width in [760.0_f32, 820.0, 900.0, 1000.0, 1280.0, 1920.0] {
+        let size = egui::vec2(width, 700.0);
+        let mut draw = || {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| crate::ui::player_bar::show(&mut app, ui),
+            );
+            output.textures_delta.clear();
+            output.platform_output.accesskit_update.unwrap()
+        };
+        draw();
+        let tree = draw();
+        let buttons: Vec<(String, egui::accesskit::Rect)> = tree
+            .nodes
+            .iter()
+            .filter_map(|(_, node)| {
+                let label = node.label()?;
+                labels.contains(&label).then_some(())?;
+                Some((label.to_string(), node.bounds()?))
+            })
+            .collect();
+        for (index, (name, one)) in buttons.iter().enumerate() {
+            assert!(
+                one.x1 <= f64::from(width),
+                "{name} leaves the bar at {width}"
+            );
+            for (other, two) in &buttons[index + 1..] {
+                let apart = one.x1 <= two.x0 + 0.5
+                    || two.x1 <= one.x0 + 0.5
+                    || one.y1 <= two.y0 + 0.5
+                    || two.y1 <= one.y0 + 0.5;
+                assert!(apart, "{name} overlaps {other} at {width}");
+            }
+        }
+        let play = buttons
+            .iter()
+            .find(|(name, _)| name == "Pause")
+            .expect("play/pause")
+            .1;
+        let middle = (play.x0 + play.x1) / 2.0;
+        // The bar keeps 16 points at its right.
+        assert!(
+            (middle - f64::from(width - 16.0) / 2.0).abs() <= 1.0,
+            "Play is at {middle} in {width}"
+        );
+        assert!(
+            buttons.len() >= shown_before,
+            "a wider bar lost a button at {width}"
+        );
+        shown_before = buttons.len();
+    }
+    app.backend.shutdown();
+}

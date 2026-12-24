@@ -1063,6 +1063,8 @@ fn seek_line(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, bar: Re
     };
     // The id a child Ui once took stays taken, so the bar's later ids keep.
     ui.skip_ahead_auto_ids(1);
+    // Narrow, the bar drops the times: the pointer says both.
+    let short = ui.ctx().content_rect().width() < 800.0;
     match edge_slider(
         ui,
         &palette,
@@ -1070,7 +1072,14 @@ fn seek_line(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, bar: Re
         &gettext(app.locale, "Playback position (%)"),
         fraction,
         bar,
-        |at| util::format_duration_ms((at * duration as f32) as u32),
+        |at| {
+            let time = util::format_duration_ms((at * duration as f32) as u32);
+            if short {
+                format!("{time} / {}", util::format_duration_ms(duration))
+            } else {
+                time
+            }
+        },
     ) {
         SliderEvent::Dragging(value) => app.seek_preview = Some(value),
         SliderEvent::Committed(value) => {
