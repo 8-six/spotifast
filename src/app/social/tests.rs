@@ -550,6 +550,7 @@ fn paused_unsynced_lyrics_do_not_repaint_continuously() {
                 .collect(),
             synced: false,
             instrumental: false,
+            translation: None,
         }))
     };
 
@@ -696,6 +697,7 @@ fn paused_synced_lyrics_do_not_repaint_continuously() {
                     .collect(),
                 synced: true,
                 instrumental: false,
+                translation: None,
             }));
             app.lyrics_following = true;
             app.lyrics_line_shown = None;
