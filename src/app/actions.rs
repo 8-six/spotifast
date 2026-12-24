@@ -847,7 +847,6 @@ impl App {
                 track_uri,
                 hidden,
             } => self.set_hidden_in_playlist(playlist_uri, track_uri, hidden),
-            Action::RefreshQueue => self.refresh_queue(true),
             Action::CopyLink(uri) => {
                 if let Some(url) = util::open_spotify_url(&uri) {
                     ctx.copy_text(url);
