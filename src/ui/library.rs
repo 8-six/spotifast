@@ -35,12 +35,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
             gettext(locale, "Saved episodes appear here."),
         ),
     };
-    theme::text(
-        ui,
-        gettext(locale, "Library"),
-        theme::bold(28.0),
-        palette.text,
-    );
+    ui.horizontal(|ui| {
+        theme::text(
+            ui,
+            gettext(locale, "Library"),
+            theme::bold(28.0),
+            palette.text,
+        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let label = gettext(locale, "Your listening");
+            if theme::soft_button(ui, &palette, Some(Icon::Music), &label, false).clicked() {
+                app.actions.push(Action::Open(Page::Stats));
+            }
+        });
+    });
     ui.add_space(12.0);
     kind_pills(app, ui, &page);
     ui.add_space(14.0);

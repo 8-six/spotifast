@@ -585,7 +585,10 @@ pub fn virtual_wrapped_cards(
     card_height: f32,
     card: impl FnMut(&mut Ui, usize),
 ) {
-    bleed(ui, |ui| wrapped_cards(ui, count, card_height, card));
+    // Both ways: a card's padding lies outside the column on each side.
+    egui::Frame::new()
+        .outer_margin(egui::Margin::symmetric(-CARD_INSET, 0))
+        .show(ui, |ui| wrapped_cards(ui, count, card_height, card));
 }
 
 fn wrapped_cards(
@@ -601,6 +604,12 @@ fn wrapped_cards(
     let row_width = ui.available_width().max(CARD_WIDTH);
     let cards_per_row = grid_columns(row_width);
     let row_count = count.div_ceil(cards_per_row);
+    // The cards share the whole row, so no strip is left at its right.
+    let shared = (row_width - spacing * (cards_per_row - 1) as f32) / cards_per_row as f32;
+    let art = (shared - 2.0 * f32::from(CARD_INSET)).max(CARD_ART);
+    let card_height = card_height + art - CARD_ART;
+    let art_id = card_art_id();
+    ui.data_mut(|data| data.insert_temp(art_id, art));
     // CARD_GAP is already in the row height. Do not also inherit item_spacing.y.
     let previous_spacing = ui.spacing().item_spacing;
     ui.spacing_mut().item_spacing.y = 0.0;
@@ -618,7 +627,13 @@ fn wrapped_cards(
         });
         ui.allocate_space(vec2(row_width, CARD_GAP));
     });
+    ui.data_mut(|data| data.remove::<f32>(art_id));
     ui.spacing_mut().item_spacing = previous_spacing;
+}
+
+/// The cover side the grid being drawn asks its cards to take.
+fn card_art_id() -> egui::Id {
+    egui::Id::unique("grid-card-art")
 }
 
 /// How many cards a row of [`virtual_wrapped_cards`] `width` points wide
@@ -3247,7 +3262,12 @@ pub fn card(
     const TITLE_GAP: f32 = 10.0;
     const SUBTITLE_GAP: f32 = 2.0;
     const BOTTOM_PAD: f32 = 8.0;
-    let image_size = if large { LARGE_CARD_ART } else { CARD_ART };
+    let image_size = if large {
+        LARGE_CARD_ART
+    } else {
+        ui.data(|data| data.get_temp::<f32>(card_art_id()))
+            .unwrap_or(CARD_ART)
+    };
     let text_width = image_size;
     let title_font = theme::semibold(14.0);
     let subtitle_font = theme::regular(12.5);
@@ -3286,15 +3306,6 @@ pub fn card(
             crate::motion::QUICK,
             crate::motion::QUICK,
         );
-        if lit > 0.0 {
-            ui.painter().rect_filled(
-                rect,
-                CornerRadius::same(theme::RADIUS),
-                palette
-                    .surface_hover
-                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 } * lit),
-            );
-        }
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
         let radius = if circular { image_size / 2.0 } else { 6.0 };
         paint_shadow(ui, &palette, image_rect, radius);
@@ -3307,6 +3318,13 @@ pub fn card(
             if circular { Icon::User } else { Icon::Music },
             Some(app.backend.art()),
         );
+        if lit > 0.0 {
+            ui.painter().rect_filled(
+                image_rect,
+                CornerRadius::same(radius.min(127.0) as u8),
+                Color32::from_white_alpha((22.0 * lit) as u8),
+            );
+        }
         let text_left = rect.left() + PAD;
         let title_galley = ellipsized(ui, title, title_font, palette.text, text_width, 1);
         let title_rect = Rect::from_min_size(
