@@ -381,6 +381,8 @@ pub struct Settings {
     /// Explicit order per Library shelf. Missing shelves keep their previous
     /// behaviour; selecting another order never deletes the local arrangement.
     pub library_sort: std::collections::BTreeMap<LibraryShelf, LibrarySort>,
+    /// The order of the Library with no filter, which mixes every shelf.
+    pub library_mixed_sort: LibrarySort,
     /// Show only playlists owned by the signed-in account in the playlist shelf.
     pub library_by_you: bool,
     /// The library shows only what is downloaded.
@@ -482,7 +484,7 @@ impl Default for Settings {
             art_expanded: false,
             sidebar_compact: false,
             sidebar_grid: false,
-            sidebar_width: 250.0,
+            sidebar_width: 248.0,
             lyrics_width: 360.0,
             queue_width: 360.0,
             tracklist_compact: false,
@@ -505,6 +507,7 @@ impl Default for Settings {
             liked_songs_pinned: true,
             sidebar_order: Vec::new(),
             library_sort: std::collections::BTreeMap::new(),
+            library_mixed_sort: LibrarySort::RecentlyPlayed,
             library_by_you: false,
             library_downloaded: false,
             zoom: 1.0,
@@ -1288,6 +1291,23 @@ mod tests {
         let json = serde_json::to_string(&settings).unwrap();
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert!(restored.sidebar_compact);
+    }
+
+    /// Settings from before the mixed Library could be sorted keep its order
+    /// by what was played, and a chosen order is remembered.
+    #[test]
+    fn the_mixed_library_order_defaults_to_recently_played_and_round_trips() {
+        use crate::settings::LibrarySort;
+
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(older.library_mixed_sort, LibrarySort::RecentlyPlayed);
+        let chosen = Settings {
+            library_mixed_sort: LibrarySort::Name,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_string(&chosen).unwrap();
+        let read: Settings = serde_json::from_str(&saved).unwrap();
+        assert_eq!(read.library_mixed_sort, LibrarySort::Name);
     }
 
     #[test]

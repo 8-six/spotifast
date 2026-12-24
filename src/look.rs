@@ -236,6 +236,37 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 }
 
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
+/// A button with no box until it is pointed at, for a list's own row of
+/// controls.
+pub struct QuietStyle;
+pub static QUIET: QuietStyle = QuietStyle;
+
+impl ButtonStyle for QuietStyle {
+    fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
+        let theme = button.tokens();
+        let state = button.state;
+        if state.hovered || state.pressed {
+            button.paint_frame(
+                f32::from(RADIUS),
+                theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH),
+                None,
+            );
+        }
+        button.paint_content(ui, theme.muted_foreground, false);
+        focus_ring(ui, button);
+    }
+
+    fn font(
+        &self,
+        _ctx: &egui::Context,
+        _theme: &Tokens,
+        _size: Size,
+        _tint: Option<fastframe_ui::Tint>,
+    ) -> egui::FontId {
+        crate::theme::medium(12.5)
+    }
+}
+
 pub static SOFT: SoftStyle = SoftStyle { pill: false };
 pub static CHIP: SoftStyle = SoftStyle { pill: true };
 

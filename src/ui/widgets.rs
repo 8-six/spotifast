@@ -3987,20 +3987,63 @@ pub fn chip_row(
     // setting.
     let style = std::sync::Arc::clone(ui.style());
     ui.style_mut().always_scroll_the_only_direction = true;
-    let row = egui::ScrollArea::horizontal()
+    let mut area = egui::ScrollArea::horizontal()
         .id_salt(id)
         .animated(false)
         .auto_shrink([false, true])
-        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-        .show(ui, |ui| {
-            ui.horizontal(add_contents);
-        });
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+    // Where an arrow asked to go last frame.
+    let asked = id.with("asked");
+    if let Some(x) = ui.data_mut(|data| data.remove_temp::<f32>(asked)) {
+        area = area.horizontal_scroll_offset(x);
+    }
+    let row = area.show(ui, |ui| {
+        ui.horizontal(add_contents);
+    });
     ui.set_style(style);
-    let rect = row.inner_rect;
-    let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
+    // The area's rect can reach past the chips; the row is as tall as they are.
+    let rect = Rect::from_min_size(
+        row.inner_rect.min,
+        vec2(row.inner_rect.width(), row.content_size.y),
+    );
+    let at = row.state.clamped_offset().x;
+    let hidden = row.content_size.x - at - rect.width();
+    let step = rect.width() * 0.6;
+    let mut moved = None;
     if hidden > 0.5 {
         edge_fade(ui, rect, fill, CHIP_FADE);
+        if chip_arrow(ui, rect, fill, id.with("onward"), Icon::ChevronRight, true) {
+            moved = Some(at + step.min(hidden));
+        }
     }
+    if at > 0.5 && chip_arrow(ui, rect, fill, id.with("back"), Icon::ChevronLeft, false) {
+        moved = Some((at - step).max(0.0));
+    }
+    if let Some(x) = moved {
+        ui.data_mut(|data| data.insert_temp(asked, x));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// The small square arrow at a chip row's end while there is more that way.
+/// Gives whether it was clicked.
+fn chip_arrow(
+    ui: &mut Ui,
+    row: Rect,
+    fill: egui::Color32,
+    id: egui::Id,
+    icon: Icon,
+    right: bool,
+) -> bool {
+    let x = if right {
+        row.right() - 11.0
+    } else {
+        row.left() + 11.0
+    };
+    let rect = Rect::from_center_size(pos2(x, row.center().y), Vec2::splat(22.0));
+    ui.painter().rect_filled(rect, theme::RADIUS_SMALL, fill);
+    let text = ui.visuals().text_color();
+    theme::row_icon_button_in_cell(ui, id, rect, icon, 14.0, text, text, false, "").clicked()
 }
 
 /// A text input with the native clipboard actions and a selection-aware menu.
