@@ -11,7 +11,10 @@ use crate::model::{Action, Loadable, Page, RowContext};
 use crate::theme::{self, Icon};
 use crate::util;
 
-use super::collection::{Hero, HeroArt, hero, hero_images, refresh_menu_item};
+use super::collection::{
+    Hero, HeroArt, NARROW_ACTIONS_WIDTH, PLAY_SIDE, hero, hero_actions_id, hero_images,
+    refresh_menu_item,
+};
 use super::widgets;
 
 pub const EPISODE_ROW_HEIGHT: f32 = 128.0;
@@ -210,13 +213,21 @@ fn show_actions(
     let palette = app.palette;
     let locale = app.locale;
     let saved = app.is_saved(&show.uri).unwrap_or(false);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 18.0;
+    // A header that left room at its right takes the buttons there, as the
+    // song lists' do; otherwise they stand under it.
+    let beside = ui.data_mut(|data| {
+        let rect = data.get_temp::<Rect>(hero_actions_id());
+        data.remove::<Rect>(hero_actions_id());
+        rect
+    });
+    let narrow = beside.is_some_and(|rect| rect.width() <= NARROW_ACTIONS_WIDTH + 1.0);
+    let buttons = |app: &mut App, ui: &mut egui::Ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
         if let Some(latest) = latest {
             if app.play_pending(&latest.uri) {
                 theme::button_spinner(
                     ui,
-                    56.0,
+                    PLAY_SIDE,
                     palette.accent,
                     palette.on_accent,
                     &gettext(locale, "Starting…"),
@@ -224,7 +235,7 @@ fn show_actions(
             } else if theme::filled_button(
                 ui,
                 Icon::PlayFilled,
-                56.0,
+                PLAY_SIDE,
                 palette.accent,
                 palette.accent_hover,
                 palette.on_accent,
@@ -238,23 +249,26 @@ fn show_actions(
                 });
             }
         }
-        let (icon, color, tooltip) = if saved {
-            (
-                Icon::CircleCheck,
-                palette.accent,
-                gettext(locale, "Remove from Your Library"),
-            )
-        } else {
-            (
-                Icon::CirclePlus,
-                palette.secondary,
-                gettext(locale, "Follow podcast"),
-            )
-        };
-        if theme::icon_button(ui, icon, 26.0, color, palette.text, &tooltip).clicked() {
-            app.actions.push(Action::ToggleSaved(show.uri.clone()));
+        // With room for Play and More only, More holds the rest.
+        if !narrow {
+            let (icon, color, tooltip) = if saved {
+                (
+                    Icon::CircleCheck,
+                    palette.accent,
+                    gettext(locale, "Remove from Your Library"),
+                )
+            } else {
+                (
+                    Icon::CirclePlus,
+                    palette.secondary,
+                    gettext(locale, "Follow podcast"),
+                )
+            };
+            if theme::icon_button(ui, icon, 26.0, color, palette.text, &tooltip).clicked() {
+                app.actions.push(Action::ToggleSaved(show.uri.clone()));
+            }
+            super::downloads::header_button(app, ui, &show.uri, &show.name);
         }
-        super::downloads::header_button(app, ui, &show.uri, &show.name);
         let more = theme::icon_button(
             ui,
             Icon::Ellipsis,
@@ -270,8 +284,21 @@ fn show_actions(
                 refresh_menu_item(app, ui, &Page::Show(show.id.clone()), refreshing);
             }
         });
-    });
-    ui.add_space(16.0);
+    };
+    match beside {
+        Some(rect) => {
+            let mut child = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(Layout::right_to_left(egui::Align::Center)),
+            );
+            buttons(app, &mut child);
+        }
+        None => {
+            ui.horizontal(|ui| buttons(app, ui));
+            ui.add_space(16.0);
+        }
+    }
 }
 
 /// One episode with its description, date, length, and progress.

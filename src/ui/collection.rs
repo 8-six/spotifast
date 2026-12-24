@@ -786,13 +786,13 @@ pub fn actions_row(
 }
 
 /// The side of a header's Play square.
-const PLAY_SIDE: f32 = 48.0;
+pub(super) const PLAY_SIDE: f32 = 48.0;
 
 /// The room the header's buttons take at its right.
 const ACTIONS_WIDTH: f32 = PLAY_SIDE + 5.0 * 38.0 + 5.0 * 8.0;
 
 /// The room Play and More take alone.
-const NARROW_ACTIONS_WIDTH: f32 = PLAY_SIDE + 38.0 + 8.0;
+pub(super) const NARROW_ACTIONS_WIDTH: f32 = PLAY_SIDE + 38.0 + 8.0;
 
 /// Where this frame's header left room for the buttons.
 pub(super) fn hero_actions_id() -> egui::Id {
