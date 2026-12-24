@@ -360,21 +360,15 @@ impl Section {
         theme::text(ui, self.title, theme::semibold(15.0), palette.text);
         ui.add_space(8.0);
         let restarts = self.rows.iter().any(|row| row.restarts_player);
+        // No card: the rows stand on the page, a thin line between them.
         Frame::new()
-            .fill(
-                palette
-                    .surface
-                    .gamma_multiply(if palette.dark { 0.7 } else { 1.0 }),
-            )
-            .stroke(Stroke::new(1.0, palette.outline))
-            .corner_radius(CornerRadius::same(theme::RADIUS + 2))
             // Every row leaves 10 points below itself for the next one, so the
             // bottom margin is that much less than the top one (#1037).
             .inner_margin(Margin {
-                left: 20,
-                right: 20,
-                top: 16,
-                bottom: 6,
+                left: 4,
+                right: 4,
+                top: 12,
+                bottom: 2,
             })
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
