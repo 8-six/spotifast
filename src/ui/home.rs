@@ -597,7 +597,9 @@ fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
         .cloned()
         .collect();
     let palette = app.palette;
-    for shelf in &shelves {
+    for (index, shelf) in shelves.iter().enumerate() {
+        // The leading section has the large cards Made for you leads with.
+        let large = index == 0;
         widgets::shelf(ui, &palette, &shelf.uri, &shelf.title, |ui| {
             for item in &shelf.items {
                 match item {
@@ -606,7 +608,7 @@ fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
                         ui,
                         "home-section-playlist-menu",
                         std::slice::from_ref(playlist),
-                        false,
+                        large,
                     ),
                     HomeItem::Album(album) => section_card(
                         app,
@@ -616,7 +618,10 @@ fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
                         &join_names(album.artists.iter().map(|artist| artist.name.as_str())),
                         &album.uri,
                         Page::Album(album.id.clone()),
-                        false,
+                        CardShape {
+                            round: false,
+                            large,
+                        },
                     ),
                     HomeItem::Artist(artist) => {
                         let kind = gettext(app.locale, "Artist");
@@ -628,7 +633,7 @@ fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
                             &kind,
                             &artist.uri,
                             Page::Artist(artist.id.clone()),
-                            true,
+                            CardShape { round: true, large },
                         );
                     }
                 }
@@ -636,6 +641,12 @@ fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
         });
     }
     !shelves.is_empty()
+}
+
+#[derive(Clone, Copy)]
+struct CardShape {
+    round: bool,
+    large: bool,
 }
 
 /// An album's or an artist's card on one of Spotify's sections.
@@ -648,9 +659,13 @@ fn section_card(
     subtitle: &str,
     uri: &str,
     page: Page,
-    round: bool,
+    CardShape { round, large }: CardShape,
 ) {
-    let card_art = app.art_px(widgets::CARD_ART);
+    let card_art = app.art_px(if large {
+        widgets::LARGE_CARD_ART
+    } else {
+        widgets::CARD_ART
+    });
     let context_here = app.playing_context_uri().as_deref() == Some(uri);
     let playing_here = context_here && app.believed_playing();
     let cover = if round {
@@ -658,6 +673,7 @@ fn section_card(
     } else {
         widgets::CardCover::square(playing_here)
     };
+    let cover = widgets::CardCover { large, ..cover };
     let card = widgets::card(ui, app, pick_image(images, card_art), name, subtitle, cover);
     if card.play {
         app.actions.push(if context_here {
