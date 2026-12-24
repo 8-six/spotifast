@@ -716,8 +716,20 @@ fn the_sign_in_screen_signs_in_with_the_listeners_own_app() {
     let _turn = WEB_PORT.lock().unwrap_or_else(|poison| poison.into_inner());
     let (runtime, mut worker, events) = worker("sign-in-with-personal");
     let _entered = runtime.enter();
-    let _occupied =
-        std::net::TcpListener::bind(("127.0.0.1", crate::auth::WEB_REDIRECT_PORT)).unwrap();
+    // Held by this test, so the sign-in below finds it taken. Another test
+    // process may hold it for a moment: wait for our turn rather than rely
+    // on theirs lasting long enough.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let _occupied = loop {
+        match std::net::TcpListener::bind(("127.0.0.1", crate::auth::WEB_REDIRECT_PORT)) {
+            Ok(listener) => break listener,
+            Err(error) => {
+                assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse);
+                assert!(std::time::Instant::now() < deadline, "port never freed");
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+        }
+    };
     for typed in [
         None,
         Some("".into()),
