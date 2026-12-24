@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:25+0000\n"
+"POT-Creation-Date: 2026-12-24 01:36+0000\n"
 "PO-Revision-Date: 2026-09-23 20:00+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Brazilian Portuguese\n"
@@ -156,7 +156,7 @@ msgstr "Nenhum resultado."
 msgid "Sort by recently played"
 msgstr "Ordenar por reproduzidos recentemente"
 
-#: src/ui/sidebar.rs:1998 src/ui/player_bar.rs:877 src/ui/widgets.rs:1627
+#: src/ui/sidebar.rs:1998 src/ui/player_bar.rs:881 src/ui/widgets.rs:1627
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
@@ -230,138 +230,145 @@ msgstr "Nada tocando"
 msgid "Pick a song, album, or playlist"
 msgstr "Escolha uma música, um álbum ou uma playlist"
 
-#: src/ui/player_bar.rs:631 src/ui/widgets.rs:907
+#: src/ui/player_bar.rs:496
+msgid "Open Now Playing"
+msgstr "Abrir Tocando agora"
+
+#: src/ui/player_bar.rs:635 src/ui/widgets.rs:907
 msgid "Add to playlist"
 msgstr "Adicionar à playlist"
 
-#: src/ui/player_bar.rs:638 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
+#: src/ui/player_bar.rs:642 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
+#: src/ui/now_playing.rs:326
 msgid "Save to Liked Songs"
 msgstr "Salvar nas Músicas Curtidas"
 
-#: src/ui/player_bar.rs:708 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:712 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Concluído"
 
-#: src/ui/player_bar.rs:816 src/ui/player_bar.rs:823 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:820 src/ui/player_bar.rs:827 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Ordem aleatória"
 
-#: src/ui/player_bar.rs:840
+#: src/ui/player_bar.rs:844
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/ui/player_bar.rs:855 src/ui/lyrics.rs:621 src/ui/widgets.rs:3448
+#: src/ui/player_bar.rs:859 src/ui/lyrics.rs:621 src/ui/widgets.rs:3448
 #: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "Carregando…"
 
-#: src/ui/player_bar.rs:875 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:879 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Pausar"
 
-#: src/ui/player_bar.rs:896
+#: src/ui/player_bar.rs:900
 msgid "Next"
 msgstr "Próxima"
 
-#: src/ui/player_bar.rs:904
+#: src/ui/player_bar.rs:908
 msgid "Repeat"
 msgstr "Repetir"
 
-#: src/ui/player_bar.rs:908
+#: src/ui/player_bar.rs:912
 msgid "Repeat one"
 msgstr "Repetir uma música"
 
-#: src/ui/player_bar.rs:913
+#: src/ui/player_bar.rs:917
 msgid "Repeat off"
 msgstr "Desativar repetição"
 
-#: src/ui/player_bar.rs:975
+#: src/ui/player_bar.rs:979
 msgid "Playback position (%)"
 msgstr "Posição de reprodução (%)"
 
-#: src/ui/player_bar.rs:1036 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1040 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "Sair da tela cheia (Esc)"
 
-#: src/ui/player_bar.rs:1038 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1042 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/now_playing.rs:436
 msgid "Full screen lyrics"
 msgstr "Letra em tela cheia"
 
-#: src/ui/player_bar.rs:1049
+#: src/ui/player_bar.rs:1053
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
-#: src/ui/player_bar.rs:1079
+#: src/ui/player_bar.rs:1083
 msgid "Unmute"
 msgstr "Ativar som"
 
-#: src/ui/player_bar.rs:1081
+#: src/ui/player_bar.rs:1085
 msgid "Mute"
 msgstr "Silenciar"
 
-#: src/ui/player_bar.rs:1097
+#: src/ui/player_bar.rs:1101
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "O volume deste dispositivo não pode ser alterado pelo Spotifast"
 
-#: src/ui/player_bar.rs:1117 src/ui/devices.rs:416
+#: src/ui/player_bar.rs:1121 src/ui/devices.rs:416
 msgid "Connect to a device"
 msgstr "Conectar a um dispositivo"
 
-#: src/ui/player_bar.rs:1141 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1145 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "Fila"
 
-#: src/ui/player_bar.rs:1168 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1172 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/now_playing.rs:440
 msgid "Lyrics"
 msgstr "Letra"
 
-#: src/ui/player_bar.rs:1189 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1193 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "Atividade de audição"
 
-#: src/ui/player_bar.rs:1242
+#: src/ui/player_bar.rs:1246
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/player_bar.rs:1244
+#: src/ui/player_bar.rs:1248
 msgid "lossless"
 msgstr "sem perdas"
 
-#: src/ui/player_bar.rs:1250
+#: src/ui/player_bar.rs:1254
 msgid "Bit depth"
 msgstr "Profundidade de bits"
 
-#: src/ui/player_bar.rs:1254
+#: src/ui/player_bar.rs:1258
 msgid "Sample rate"
 msgstr "Taxa de amostragem"
 
-#: src/ui/player_bar.rs:1260
+#: src/ui/player_bar.rs:1264
 msgid "Bitrate"
 msgstr "Taxa de bits"
 
-#: src/ui/player_bar.rs:1267
+#: src/ui/player_bar.rs:1271
 msgid "Quality tier"
 msgstr "Nível de qualidade"
 
-#: src/ui/player_bar.rs:1274
+#: src/ui/player_bar.rs:1278
 msgid "Decoded as"
 msgstr "Decodificado como"
 
-#: src/ui/player_bar.rs:1279
+#: src/ui/player_bar.rs:1283
 msgid "Output"
 msgstr "Saída"
 
-#: src/ui/player_bar.rs:1282 src/ui/settings/appearance.rs:127
+#: src/ui/player_bar.rs:1286 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "Desativado"
 
-#: src/ui/player_bar.rs:1284
+#: src/ui/player_bar.rs:1288
 msgid "On"
 msgstr "Ativado"
 
-#: src/ui/player_bar.rs:1289
+#: src/ui/player_bar.rs:1293
 msgid "Normalization"
 msgstr "Normalização"
 
@@ -370,7 +377,7 @@ msgid "Recent"
 msgstr "Recentes"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:222
-#: src/ui/friends.rs:72 src/ui/mod.rs:801 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:808 src/window.rs:25
 msgid "Close"
 msgstr "Fechar"
 
@@ -387,10 +394,11 @@ msgid "Playing from"
 msgstr "Reproduzindo de"
 
 #: src/ui/queue.rs:401 src/ui/settings/appearance.rs:118
+#: src/ui/now_playing.rs:154
 msgid "Now playing"
 msgstr "Tocando agora"
 
-#: src/ui/queue.rs:450
+#: src/ui/queue.rs:450 src/ui/now_playing.rs:535
 msgid "Nothing queued"
 msgstr "Nenhuma música na fila"
 
@@ -404,7 +412,7 @@ msgid "Playing next"
 msgstr "A seguir"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:591
+#: src/ui/queue.rs:591 src/ui/now_playing.rs:512
 msgid "Next up"
 msgstr "Depois"
 
@@ -474,10 +482,12 @@ msgid "No lyrics"
 msgstr "Sem letra"
 
 #: src/ui/lyrics.rs:334 src/ui/lyrics.rs:608 src/ui/lyrics.rs:1004
+#: src/ui/now_playing.rs:460
 msgid "No lyrics found for this track."
 msgstr "Nenhuma letra encontrada para esta música."
 
 #: src/ui/lyrics.rs:343 src/ui/lyrics.rs:603 src/ui/lyrics.rs:1013
+#: src/ui/now_playing.rs:454
 msgid "Instrumental"
 msgstr "Instrumental"
 
@@ -514,7 +524,7 @@ msgstr "Reproduzir a seguir"
 msgid "Add to queue"
 msgstr "Adicionar à fila"
 
-#: src/ui/widgets.rs:869 src/ui/widgets.rs:1394
+#: src/ui/widgets.rs:869 src/ui/widgets.rs:1394 src/ui/now_playing.rs:320
 msgid "Remove from Liked Songs"
 msgstr "Remover das Músicas Curtidas"
 
@@ -1025,7 +1035,7 @@ msgstr "Não foi possível verificar atualizações: {error}"
 msgid "Restoring proxy settings"
 msgstr "Restaurando as configurações de proxy"
 
-#: src/app/launch.rs:695
+#: src/app/launch.rs:696
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Não foi possível mudar como o Spotifast inicia com o computador."
 
@@ -1223,7 +1233,7 @@ msgid "Verifying Soloist…"
 msgstr "Verificando o Soloist…"
 
 #: src/app/soloist.rs:188 src/ui/settings/account.rs:212
-#: src/ui/settings/playback.rs:42 src/ui/mod.rs:151
+#: src/ui/settings/playback.rs:42 src/ui/mod.rs:158
 msgid "Connecting to Spotify…"
 msgstr "Conectando ao Spotify…"
 
@@ -1262,7 +1272,7 @@ msgstr ""
 "salvá-la: o armazenamento de credenciais do sistema não está disponível. "
 "Desbloqueie-o ou ative-o para manter a chave."
 
-#: src/app/start_play.rs:11 src/ui/mod.rs:582
+#: src/app/start_play.rs:11 src/ui/mod.rs:589
 msgid "Spotify won't let this computer play this song right now."
 msgstr "O Spotify não está deixando este computador tocar esta música agora."
 
@@ -1345,7 +1355,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "O Spotifast se conecta com o Client ID que você registrou no Spotify."
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:434
-#: src/ui/mod.rs:558
+#: src/ui/mod.rs:565
 msgid "Register Spotifast"
 msgstr "Registrar o Spotifast"
 
@@ -2703,7 +2713,7 @@ msgstr[0] "{count} ouvinte mensal"
 msgstr[1] "{count} ouvintes mensais"
 
 #. Translators: {count} is the number of people who follow an artist.
-#: src/ui/artist.rs:775
+#: src/ui/artist.rs:775 src/ui/now_playing.rs:622
 #, rust-format
 msgid "{count} follower"
 msgid_plural "{count} followers"
@@ -3307,6 +3317,26 @@ msgstr "Nenhum lançamento"
 msgid "New albums and singles from artists you follow will appear here."
 msgstr "Novos álbuns e singles dos artistas que você segue aparecerão aqui."
 
+#: src/ui/now_playing.rs:145
+msgid "Close Now Playing"
+msgstr "Fechar Tocando agora"
+
+#: src/ui/now_playing.rs:451
+msgid "Couldn't fetch the lyrics."
+msgstr "Não foi possível carregar a letra."
+
+#: src/ui/now_playing.rs:513
+msgid "Open queue"
+msgstr "Abrir fila"
+
+#: src/ui/now_playing.rs:596
+msgid "About the artist"
+msgstr "Sobre o artista"
+
+#: src/ui/now_playing.rs:597
+msgid "Open artist"
+msgstr "Abrir artista"
+
 #: src/ui/login.rs:156
 #, rust-format
 msgid "Spotifast {version} • not affiliated with Spotify"
@@ -3424,11 +3454,11 @@ msgstr "Marque “Web API”, aceite os termos e salve."
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Cole o Client ID no campo e entre."
 
-#: src/ui/mod.rs:550
+#: src/ui/mod.rs:557
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "O Spotify está lento no login compartilhado."
 
-#: src/ui/mod.rs:553
+#: src/ui/mod.rs:560
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3439,11 +3469,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:564 src/ui/mod.rs:595
+#: src/ui/mod.rs:571 src/ui/mod.rs:602
 msgid "Why?"
 msgstr "Por quê?"
 
-#: src/ui/mod.rs:586
+#: src/ui/mod.rs:593
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3453,23 +3483,23 @@ msgstr ""
 "resolver isso, mas às vezes passa sozinho. Você ainda pode ouvir no seu "
 "celular ou em outro dispositivo com Spotify."
 
-#: src/ui/mod.rs:591
+#: src/ui/mod.rs:598
 msgid "Play on another device"
 msgstr "Tocar em outro dispositivo"
 
-#: src/ui/mod.rs:643
+#: src/ui/mod.rs:650
 msgid "Close banner"
 msgstr "Fechar aviso"
 
-#: src/ui/mod.rs:798
+#: src/ui/mod.rs:805
 msgid "Minimize"
 msgstr "Minimizar"
 
-#: src/ui/mod.rs:799
+#: src/ui/mod.rs:806
 msgid "Maximize"
 msgstr "Maximizar"
 
-#: src/ui/mod.rs:800
+#: src/ui/mod.rs:807
 msgid "Restore"
 msgstr "Restaurar"
 

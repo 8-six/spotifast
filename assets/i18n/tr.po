@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:25+0000\n"
+"POT-Creation-Date: 2026-12-24 01:36+0000\n"
 "PO-Revision-Date: 2026-10-02 20:30+0300\n"
 "Last-Translator: Barış Berke Çetin <brsberkectn@gmail.com>\n"
 "Language-Team: Turkish\n"
@@ -156,7 +156,7 @@ msgstr "Eşleşme bulunamadı."
 msgid "Sort by recently played"
 msgstr "Son çalınanlara göre sırala"
 
-#: src/ui/sidebar.rs:1998 src/ui/player_bar.rs:877 src/ui/widgets.rs:1627
+#: src/ui/sidebar.rs:1998 src/ui/player_bar.rs:881 src/ui/widgets.rs:1627
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
@@ -230,138 +230,145 @@ msgstr "Hiçbir şey çalmıyor"
 msgid "Pick a song, album, or playlist"
 msgstr "Bir şarkı, albüm veya çalma listesi seçin"
 
-#: src/ui/player_bar.rs:631 src/ui/widgets.rs:907
+#: src/ui/player_bar.rs:496
+msgid "Open Now Playing"
+msgstr "Şu an çalıyor görünümünü aç"
+
+#: src/ui/player_bar.rs:635 src/ui/widgets.rs:907
 msgid "Add to playlist"
 msgstr "Çalma listesine ekle"
 
-#: src/ui/player_bar.rs:638 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
+#: src/ui/player_bar.rs:642 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
+#: src/ui/now_playing.rs:326
 msgid "Save to Liked Songs"
 msgstr "Beğenilenler'e kaydet"
 
-#: src/ui/player_bar.rs:708 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:712 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Bitti"
 
-#: src/ui/player_bar.rs:816 src/ui/player_bar.rs:823 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:820 src/ui/player_bar.rs:827 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Karışık çal"
 
-#: src/ui/player_bar.rs:840
+#: src/ui/player_bar.rs:844
 msgid "Previous"
 msgstr "Önceki"
 
-#: src/ui/player_bar.rs:855 src/ui/lyrics.rs:621 src/ui/widgets.rs:3448
+#: src/ui/player_bar.rs:859 src/ui/lyrics.rs:621 src/ui/widgets.rs:3448
 #: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "Yükleniyor…"
 
-#: src/ui/player_bar.rs:875 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:879 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Duraklat"
 
-#: src/ui/player_bar.rs:896
+#: src/ui/player_bar.rs:900
 msgid "Next"
 msgstr "Sonraki"
 
-#: src/ui/player_bar.rs:904
+#: src/ui/player_bar.rs:908
 msgid "Repeat"
 msgstr "Tekrarla"
 
-#: src/ui/player_bar.rs:908
+#: src/ui/player_bar.rs:912
 msgid "Repeat one"
 msgstr "Tek şarkıyı tekrarla"
 
-#: src/ui/player_bar.rs:913
+#: src/ui/player_bar.rs:917
 msgid "Repeat off"
 msgstr "Tekrarlamayı kapat"
 
-#: src/ui/player_bar.rs:975
+#: src/ui/player_bar.rs:979
 msgid "Playback position (%)"
 msgstr "Çalma konumu (%)"
 
-#: src/ui/player_bar.rs:1036 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1040 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "Tam ekrandan çık (Esc)"
 
-#: src/ui/player_bar.rs:1038 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1042 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/now_playing.rs:436
 msgid "Full screen lyrics"
 msgstr "Tam ekran şarkı sözleri"
 
-#: src/ui/player_bar.rs:1049
+#: src/ui/player_bar.rs:1053
 msgid "Volume (%)"
 msgstr "Ses düzeyi (%)"
 
-#: src/ui/player_bar.rs:1079
+#: src/ui/player_bar.rs:1083
 msgid "Unmute"
 msgstr "Sesi aç"
 
-#: src/ui/player_bar.rs:1081
+#: src/ui/player_bar.rs:1085
 msgid "Mute"
 msgstr "Sesi kapat"
 
-#: src/ui/player_bar.rs:1097
+#: src/ui/player_bar.rs:1101
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Bu cihazın ses düzeyi Spotifast üzerinden değiştirilemez"
 
-#: src/ui/player_bar.rs:1117 src/ui/devices.rs:416
+#: src/ui/player_bar.rs:1121 src/ui/devices.rs:416
 msgid "Connect to a device"
 msgstr "Bir cihaza bağlan"
 
-#: src/ui/player_bar.rs:1141 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1145 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "Sıra"
 
-#: src/ui/player_bar.rs:1168 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1172 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/now_playing.rs:440
 msgid "Lyrics"
 msgstr "Şarkı Sözleri"
 
-#: src/ui/player_bar.rs:1189 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1193 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "Dinleme etkinliği"
 
-#: src/ui/player_bar.rs:1242
+#: src/ui/player_bar.rs:1246
 msgid "Format"
 msgstr "Biçim"
 
-#: src/ui/player_bar.rs:1244
+#: src/ui/player_bar.rs:1248
 msgid "lossless"
 msgstr "kayıpsız"
 
-#: src/ui/player_bar.rs:1250
+#: src/ui/player_bar.rs:1254
 msgid "Bit depth"
 msgstr "Bit derinliği"
 
-#: src/ui/player_bar.rs:1254
+#: src/ui/player_bar.rs:1258
 msgid "Sample rate"
 msgstr "Örnekleme hızı"
 
-#: src/ui/player_bar.rs:1260
+#: src/ui/player_bar.rs:1264
 msgid "Bitrate"
 msgstr "Bit hızı"
 
-#: src/ui/player_bar.rs:1267
+#: src/ui/player_bar.rs:1271
 msgid "Quality tier"
 msgstr "Kalite seviyesi"
 
-#: src/ui/player_bar.rs:1274
+#: src/ui/player_bar.rs:1278
 msgid "Decoded as"
 msgstr "Çözüldüğü biçim"
 
-#: src/ui/player_bar.rs:1279
+#: src/ui/player_bar.rs:1283
 msgid "Output"
 msgstr "Çıkış"
 
-#: src/ui/player_bar.rs:1282 src/ui/settings/appearance.rs:127
+#: src/ui/player_bar.rs:1286 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "Kapalı"
 
-#: src/ui/player_bar.rs:1284
+#: src/ui/player_bar.rs:1288
 msgid "On"
 msgstr "Açık"
 
-#: src/ui/player_bar.rs:1289
+#: src/ui/player_bar.rs:1293
 msgid "Normalization"
 msgstr "Normalleştirme"
 
@@ -370,7 +377,7 @@ msgid "Recent"
 msgstr "Geçmiş"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:222
-#: src/ui/friends.rs:72 src/ui/mod.rs:801 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:808 src/window.rs:25
 msgid "Close"
 msgstr "Kapat"
 
@@ -387,10 +394,11 @@ msgid "Playing from"
 msgstr "Şuradan çalınıyor"
 
 #: src/ui/queue.rs:401 src/ui/settings/appearance.rs:118
+#: src/ui/now_playing.rs:154
 msgid "Now playing"
 msgstr "Şu an çalıyor"
 
-#: src/ui/queue.rs:450
+#: src/ui/queue.rs:450 src/ui/now_playing.rs:535
 msgid "Nothing queued"
 msgstr "Sırada şarkı yok"
 
@@ -404,7 +412,7 @@ msgid "Playing next"
 msgstr "Sıradaki"
 
 #. Translators: Upcoming songs from the current playlist or album, after manually queued songs.
-#: src/ui/queue.rs:591
+#: src/ui/queue.rs:591 src/ui/now_playing.rs:512
 msgid "Next up"
 msgstr "Daha sonra"
 
@@ -473,10 +481,12 @@ msgid "No lyrics"
 msgstr "Şarkı sözü yok"
 
 #: src/ui/lyrics.rs:334 src/ui/lyrics.rs:608 src/ui/lyrics.rs:1004
+#: src/ui/now_playing.rs:460
 msgid "No lyrics found for this track."
 msgstr "Bu parça için şarkı sözü bulunamadı."
 
 #: src/ui/lyrics.rs:343 src/ui/lyrics.rs:603 src/ui/lyrics.rs:1013
+#: src/ui/now_playing.rs:454
 msgid "Instrumental"
 msgstr "Enstrümantal"
 
@@ -513,7 +523,7 @@ msgstr "Sıradaki olarak çal"
 msgid "Add to queue"
 msgstr "Sıraya ekle"
 
-#: src/ui/widgets.rs:869 src/ui/widgets.rs:1394
+#: src/ui/widgets.rs:869 src/ui/widgets.rs:1394 src/ui/now_playing.rs:320
 msgid "Remove from Liked Songs"
 msgstr "Beğenilenler'den kaldır"
 
@@ -1024,7 +1034,7 @@ msgstr "Güncellemeler denetlenemedi: {error}"
 msgid "Restoring proxy settings"
 msgstr "Proxy ayarları geri yükleniyor"
 
-#: src/app/launch.rs:695
+#: src/app/launch.rs:696
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Spotifast’in bilgisayarla nasıl başlayacağı değiştirilemedi."
 
@@ -1223,7 +1233,7 @@ msgid "Verifying Soloist…"
 msgstr "Soloist doğrulanıyor…"
 
 #: src/app/soloist.rs:188 src/ui/settings/account.rs:212
-#: src/ui/settings/playback.rs:42 src/ui/mod.rs:151
+#: src/ui/settings/playback.rs:42 src/ui/mod.rs:158
 msgid "Connecting to Spotify…"
 msgstr "Spotify'a bağlanıyor…"
 
@@ -1262,7 +1272,7 @@ msgstr ""
 "Sistemin kimlik bilgisi deposu kullanılamıyor. Anahtarı saklamak için depoyu "
 "açın veya etkinleştirin."
 
-#: src/app/start_play.rs:11 src/ui/mod.rs:582
+#: src/app/start_play.rs:11 src/ui/mod.rs:589
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify şu anda bu bilgisayarın bu şarkıyı çalmasına izin vermiyor."
 
@@ -1346,7 +1356,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast, Spotify'a kaydettiğiniz Client ID ile bağlanır."
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:434
-#: src/ui/mod.rs:558
+#: src/ui/mod.rs:565
 msgid "Register Spotifast"
 msgstr "Spotifast'ı kaydet"
 
@@ -2693,7 +2703,7 @@ msgstr[0] "{count} aylık dinleyici"
 msgstr[1] "{count} aylık dinleyici"
 
 #. Translators: {count} is the number of people who follow an artist.
-#: src/ui/artist.rs:775
+#: src/ui/artist.rs:775 src/ui/now_playing.rs:622
 #, rust-format
 msgid "{count} follower"
 msgid_plural "{count} followers"
@@ -3294,6 +3304,26 @@ msgid "New albums and singles from artists you follow will appear here."
 msgstr ""
 "Takip ettiğin sanatçıların yeni albümleri ve single'ları burada görünecek."
 
+#: src/ui/now_playing.rs:145
+msgid "Close Now Playing"
+msgstr "Şu an çalıyor görünümünü kapat"
+
+#: src/ui/now_playing.rs:451
+msgid "Couldn't fetch the lyrics."
+msgstr "Şarkı sözleri alınamadı."
+
+#: src/ui/now_playing.rs:513
+msgid "Open queue"
+msgstr "Sırayı aç"
+
+#: src/ui/now_playing.rs:596
+msgid "About the artist"
+msgstr "Sanatçı hakkında"
+
+#: src/ui/now_playing.rs:597
+msgid "Open artist"
+msgstr "Sanatçıyı aç"
+
 #: src/ui/login.rs:156
 #, rust-format
 msgid "Spotifast {version} • not affiliated with Spotify"
@@ -3410,11 +3440,11 @@ msgstr "“Web API” kutusunu işaretleyin, koşulları kabul edin ve kaydedin.
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Client ID'yi alana yapıştırın ve giriş yapın."
 
-#: src/ui/mod.rs:550
+#: src/ui/mod.rs:557
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify paylaşılan girişte yavaş."
 
-#: src/ui/mod.rs:553
+#: src/ui/mod.rs:560
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3424,11 +3454,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:564 src/ui/mod.rs:595
+#: src/ui/mod.rs:571 src/ui/mod.rs:602
 msgid "Why?"
 msgstr "Neden?"
 
-#: src/ui/mod.rs:586
+#: src/ui/mod.rs:593
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3438,23 +3468,23 @@ msgstr ""
 "düzeltemez, ama bazen kendiliğinden düzelir. Telefonunuzda veya başka bir "
 "Spotify cihazında yine de çalabilirsiniz."
 
-#: src/ui/mod.rs:591
+#: src/ui/mod.rs:598
 msgid "Play on another device"
 msgstr "Başka bir cihazda çal"
 
-#: src/ui/mod.rs:643
+#: src/ui/mod.rs:650
 msgid "Close banner"
 msgstr "Bildirimi kapat"
 
-#: src/ui/mod.rs:798
+#: src/ui/mod.rs:805
 msgid "Minimize"
 msgstr "Simge durumuna küçült"
 
-#: src/ui/mod.rs:799
+#: src/ui/mod.rs:806
 msgid "Maximize"
 msgstr "Ekranı kapla"
 
-#: src/ui/mod.rs:800
+#: src/ui/mod.rs:807
 msgid "Restore"
 msgstr "Önceki boyuta getir"
 
