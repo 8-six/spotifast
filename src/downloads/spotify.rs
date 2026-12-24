@@ -180,7 +180,10 @@ impl Spotify {
         let resolved = CdnUrl::new(id)
             .resolve_audio(session)
             .await
-            .map_err(|error| self.classify(error))?;
+            .map_err(|error| {
+                log::warn!("downloads: storage-resolve failed for file {file}: {error}");
+                self.classify(error)
+            })?;
         let address = resolved
             .try_get_urls()
             .map_err(|error| self.classify(error))?
@@ -240,7 +243,9 @@ impl Source for Spotify {
     async fn resolve(&self, uri: &str, bitrate: u16) -> Result<Audio, FetchError> {
         let session = self.session()?;
         let parsed = SpotifyUri::from_uri(uri).map_err(|_| FetchError::Unavailable)?;
-        let item = self.item(&session, parsed).await?;
+        let item = self.item(&session, parsed).await.inspect_err(|error| {
+            log::warn!("downloads: no metadata for {uri}: {error:?}");
+        })?;
         let file = formats(bitrate)
             .iter()
             .find_map(|format| item.files.get(format))
@@ -312,6 +317,10 @@ impl Source for Spotify {
         )
         .await
         .unwrap_or_else(|_| Err(FetchError::Failed("timed out".into())));
+        if let Err(error) = &answer {
+            // The address carries a token, so it stays out of the log.
+            log::warn!("downloads: CDN range {offset}+{length} of file {file} failed: {error:?}");
+        }
         if matches!(answer, Err(FetchError::Failed(_))) {
             // The address may have expired: ask for another next time.
             lock(&self.addresses).remove(file);

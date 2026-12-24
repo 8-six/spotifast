@@ -582,8 +582,16 @@ impl<S: Source> Job<S> {
         })
         .await?;
         if has {
+            log::info!(
+                "downloads: {} was already on disk as file {file}, nothing fetched",
+                self.uri
+            );
             return self.done(&file, size, quality);
         }
+        log::info!(
+            "downloads: fetching {} as file {file} at {quality} kbit/s, {received} of {size} bytes here",
+            self.uri
+        );
         self.room_for(size, received).await?;
         while received < size {
             self.give_way().await?;
@@ -606,7 +614,13 @@ impl<S: Source> Job<S> {
         }
         let (files, id) = (self.files.clone(), file.clone());
         match blocking(move || files.finish(&id, size)).await {
-            Ok(()) => self.done(&file, size, quality),
+            Ok(()) => {
+                log::info!(
+                    "downloads: {} finished, file {file} linked into the audio cache",
+                    self.uri
+                );
+                self.done(&file, size, quality)
+            }
             Err(Stop::Problem(Problem::NoSpace)) => Err(Stop::Problem(Problem::NoSpace)),
             Err(_) => Err(Stop::Again("the file did not arrive whole".into())),
         }
@@ -635,7 +649,11 @@ async fn fetch<S: Source>(job: Job<S>) -> Ended {
         match job.run().await {
             Err(Stop::Again(why)) => {
                 attempts += 1;
-                log::warn!("download of {} failed: {why}", job.uri);
+                log::warn!(
+                    "downloads: {} attempt {attempts} of {} failed: {why}",
+                    job.uri,
+                    job.pace.attempts
+                );
                 if attempts >= job.pace.attempts {
                     break Err(Stop::Problem(Problem::Failed(why)));
                 }
@@ -647,8 +665,16 @@ async fn fetch<S: Source>(job: Job<S>) -> Ended {
     };
     let mut limited = None;
     match stopped {
-        Err(Stop::Wait(wait)) => limited = Some(wait),
+        Err(Stop::Wait(wait)) => {
+            log::warn!(
+                "downloads: {} waits {} s before Spotify is asked again",
+                job.uri,
+                wait.as_secs()
+            );
+            limited = Some(wait);
+        }
         Err(Stop::Problem(problem)) => {
+            log::warn!("downloads: {} failed: {problem:?}", job.uri);
             let abandoned = job.item(|item| {
                 if item.state == State::Done && item.updating {
                     // The finished file is still there and still counts.
@@ -805,6 +831,10 @@ async fn verify(shared: &Arc<Shared>, files: &Files) {
     if lost.is_empty() {
         return;
     }
+    log::warn!(
+        "downloads: {} finished files are missing or cut short and will be fetched again",
+        lost.len()
+    );
     let mut data = lock(&shared.data);
     for item in data.library.items.values_mut() {
         if item.file.as_ref().is_some_and(|file| lost.contains(file)) {
@@ -919,7 +949,7 @@ async fn read_collections<S: Source>(
                 return;
             }
             Err(error) => {
-                log::warn!("could not read the songs of {uri}: {error:?}");
+                log::warn!("downloads: could not read the songs of {uri}: {error:?}");
                 let mut data = lock(&shared.data);
                 if let Some(group) = data.library.groups.iter_mut().find(|g| g.uri == uri) {
                     group.problem = Some(match error {
