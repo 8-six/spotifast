@@ -294,6 +294,9 @@ A download plays from your computer without streaming, but **needs a
 connection to play**, because Spotify authorises each play. It is not offline
 listening. Downloads need Premium and Spotifast's own player, not Soloist.
 
+In Your Library, **Downloaded** keeps only the playlists, albums and
+podcasts you downloaded.
+
 The **Downloads** page, in the account menu, shows progress, sizes and
 problems, and pauses, resumes, retries or removes downloads. The queue
 carries on after a restart from where it stopped. A downloaded playlist

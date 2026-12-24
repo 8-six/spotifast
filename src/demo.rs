@@ -1405,6 +1405,10 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 };
             }
             "library-by-you" => app.settings.library_by_you = true,
+            "library-downloaded" => {
+                app.backend.downloads().preset("demo", downloads());
+                app.settings.library_downloaded = true;
+            }
             "library-by-you-empty" => {
                 app.settings.library_by_you = true;
                 app.library.filter = "No matching playlist".into();
@@ -4811,6 +4815,25 @@ mod tests {
                 "{label} is hidden when nothing matches"
             );
         }
+        app.backend.shutdown();
+    }
+
+    #[test]
+    fn the_downloaded_filter_keeps_only_downloaded_shelves() {
+        let (ctx, mut app) = accessible_app("downloaded-filter");
+        // A page that lists no playlists of its own, so the sidebar is read.
+        app.open(Page::Downloads);
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = accessible_frame(&ctx, &mut app, vec![]);
+        assert!(format!("{tree:?}").contains("Discover Weekly"));
+        app.backend
+            .downloads()
+            .add("spotify:playlist:pl1", "Late night focus", None);
+        app.settings.library_downloaded = true;
+        accessible_frame(&ctx, &mut app, vec![]);
+        let tree = format!("{:?}", accessible_frame(&ctx, &mut app, vec![]));
+        assert!(tree.contains("Late night focus"));
+        assert!(!tree.contains("Discover Weekly"));
         app.backend.shutdown();
     }
 

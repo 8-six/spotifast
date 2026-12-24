@@ -701,6 +701,24 @@ fn paint_expanded_art(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     }
 }
 
+/// Whether the Downloaded filter is on and able to work.
+fn only_downloaded(app: &App) -> bool {
+    app.settings.library_downloaded && app.can_download()
+}
+
+/// Whether a library entry was downloaded as a whole.
+fn is_downloaded(app: &App, entry: &Entry) -> bool {
+    let uri = match &entry.page {
+        Page::LikedSongs => Some(crate::downloads::index::LIKED.to_owned()),
+        page => crate::downloads::collection_uri(page),
+    };
+    uri.is_some_and(|uri| {
+        app.backend
+            .downloads()
+            .read(|library| library.group(&uri).is_some())
+    })
+}
+
 /// Project the playlist shelf without changing its saved order or pins.
 /// The Spotify order keeps the folder tree; ownership filtering then hides
 /// playlists the account does not own and folders left empty, with counts
@@ -722,7 +740,8 @@ fn playlist_rows(app: &App, sort: LibrarySort, needle: &str, entries: &mut Vec<E
             .any(|row| matches!(row, crate::player::RootlistEntry::FolderStart { .. })),
         _ => false,
     };
-    if folders && needle.is_empty() {
+    // The downloaded filter is flat too: folders are not downloads.
+    if folders && needle.is_empty() && !only_downloaded(app) {
         folder_rows(app, user_id.unwrap_or(""), entries);
     } else if let Some(playlists) = app.library.playlists.get() {
         for (index, playlist) in playlists.iter().enumerate() {
@@ -1132,6 +1151,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 app.actions.push(Action::SetLibraryByYou(!by_you));
             }
         }
+        // Artists are not downloaded, so their shelf has nothing to narrow.
+        if chosen != Some(Filter::Artists) && app.can_download() {
+            // Translators: Library filter for what is downloaded.
+            let label = gettext(locale, "Downloaded");
+            let downloaded = app.settings.library_downloaded;
+            let response = theme::soft_button(ui, &palette, None, &label, downloaded);
+            response.widget_info(|| {
+                egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), downloaded, &*label)
+            });
+            if response.clicked() {
+                app.actions.push(Action::SetLibraryDownloaded(!downloaded));
+            }
+        }
         // Everything mixed has one order: what was played last.
         if let Some(shelf) = chosen {
             let sort = selected_sort(app, shelf);
@@ -1349,6 +1381,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         }
     }
 
+    if filter != Filter::Artists && only_downloaded(app) {
+        entries.retain(|entry| is_downloaded(app, entry));
+    }
     order_entries(app, filter, sort, &mut entries);
     let custom_order = !everything && filter == Filter::Playlists && sort == LibrarySort::Local;
     let pins = app.settings.library_pins();

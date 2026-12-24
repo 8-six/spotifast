@@ -1134,6 +1134,10 @@ impl App {
                     });
                 }
             }
+            Action::SetLibraryDownloaded(downloaded) => {
+                self.settings.library_downloaded = downloaded;
+                self.mark_settings_dirty();
+            }
             Action::SetLibraryByYou(by_you) => {
                 self.settings.library_by_you = by_you;
                 self.mark_settings_dirty();
