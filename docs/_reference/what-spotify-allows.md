@@ -36,9 +36,9 @@ Spotifast uses the Web API for:
 Since 0.14.2, Web API requests go through the listener's own Spotify app,
 registered in Spotify's developer dashboard
 ([Getting Started](/getting-started/#make-a-spotify-app)). Spotify grants no
-app the quota to serve everyone: an app in Development Mode lets in at most
-five accounts, and an extension needs a registered business with hundreds of
-thousands of monthly listeners. Spotify's desktop client identity, the one
+app the quota to serve everyone: an app on the Personal tier (Development Mode
+until December 2026) lets in at most five accounts, and the Business tier needs
+a registered business, business verification and Spotify's approval. Spotify's desktop client identity, the one
 librespot streams with, signs in to the Web API, but every request it makes
 there is answered with "too many requests" from the first one (tried
 2026-10-25). Spotifast limits heavy requests and pauses a session when
@@ -54,6 +54,14 @@ is signed in, and from a shared grant made before 0.14.2 while one is still
 signed in. Playlists other people own, and every playlist when there is no
 personal app, are read over the librespot session while local playback is
 signed in. See [How It Connects](/how-it-connects/).
+
+Spotify's
+[December 2026 changes](https://developer.spotify.com/documentation/web-api/references/changes/december-2026)
+gave Personal apps back the batch reads of albums, artists, shows, episodes,
+tracks, audiobooks and chapters, an album's label and a show's publisher, and
+the songs of other users' playlists the account can see. Search also gained an
+optional best match. Spotifast uses the track batch read; it still reads other
+people's playlists over the librespot session.
 
 ## librespot session
 
@@ -167,7 +175,7 @@ clients. Spotifast uses its session for:
   this account cannot play is greyed out. The Web API says so only for a
   request tied to one market, which replaces a relinked song's ID. The
   `linked_from` field that names the album's own song is deprecated, and
-  Spotify's February 2026 changes removed it for apps in Development Mode.
+  Spotify's February 2026 changes removed it for what are now Personal apps.
 - **Monthly listeners** on an artist page, from the same artist query. The
   Web API has no such number.
 - **Listening activity**: what the people the account follows are playing,
@@ -287,7 +295,7 @@ audio key, nothing in Spotifast can fix it; see
 The Web API and librespot do not provide these features:
 
 - **One Web API app for every listener.** Spotify no longer extends an app
-  beyond Development Mode's five accounts for a project like this one, and
+  beyond the Personal tier's five accounts for a project like this one, and
   its desktop client identity is turned away from the Web API with "too many
   requests". Each listener registers Spotifast themselves instead, which
   needs Premium on the account that registers.

@@ -101,8 +101,9 @@ pub enum Operation {
 }
 
 /// The streaming session reads popular tracks, related artists and every
-/// playlist the shared app would have been asked for: other people's, which
-/// no personal app may read, and the account's own when it has no personal
+/// playlist the shared app would have been asked for: other people's
+/// (Spotify's own are closed to personal apps; other users' became readable
+/// again in December 2026), and the account's own when it has no personal
 /// app. A personal app keeps its own playlists, which it reads quickly and
 /// with every field; only a sorted table's bulk pages go to the session
 /// first, in `backend::handle`.

@@ -437,7 +437,7 @@ impl Worker {
             (ApiSource::Shared, ApiError::SignInExpired { .. }) => {
                 Some(SignInProblem::SharedRetired)
             }
-            // Development Mode lets in only the accounts the app's owner
+            // A Personal app lets in only the accounts the app's owner
             // allows, and none while the owner has no Premium.
             (ApiSource::Personal, error) if error.status() == Some(403) => {
                 Some(SignInProblem::AccountNotAllowed)
