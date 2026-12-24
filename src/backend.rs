@@ -3949,11 +3949,12 @@ impl Worker {
                 .cloned()
         });
         let root = self.dirs.audio_cache_dir();
+        let downloads = self.dirs.downloads_audio_dir();
         let commands = self.commands.clone();
         self.audio_cache_clearing = true;
         tokio::spawn(async move {
             let result = tokio::task::spawn_blocking(move || {
-                crate::storage::clear_audio(&root, cache.as_deref())
+                crate::storage::clear_audio(&root, cache.as_deref(), &downloads)
             })
             .await
             .unwrap_or_else(|error| {

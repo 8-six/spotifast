@@ -77,7 +77,8 @@ impl Usage {
                     let sizes = [
                         // Clear artwork removes only files directly in this folder.
                         measure(&dirs.art_cache_dir(), false).into(),
-                        measure(&dirs.audio_cache_dir(), true).into(),
+                        audio_cache_size(&dirs.audio_cache_dir(), &dirs.downloads_audio_dir())
+                            .into(),
                         measure(&dirs.history_file(), false).into(),
                     ];
                     let _ = send.send(sizes);
@@ -97,6 +98,75 @@ impl Usage {
             remaining
         });
     }
+}
+
+/// The audio cache's own files: a name the downloads hold is theirs.
+fn audio_cache_size(cache: &Path, downloads: &Path) -> io::Result<u64> {
+    Ok(audio_cache_files(cache, downloads)?
+        .iter()
+        .map(|file| file.size)
+        .sum())
+}
+
+struct Cached {
+    path: std::path::PathBuf,
+    size: u64,
+    used: std::time::SystemTime,
+}
+
+/// The files the cache may evict, without following links.
+fn audio_cache_files(cache: &Path, downloads: &Path) -> io::Result<Vec<Cached>> {
+    let mut files = Vec::new();
+    let mut paths = vec![cache.to_owned()];
+    while let Some(path) = paths.pop() {
+        let metadata = match std::fs::symlink_metadata(&path) {
+            Ok(metadata) => metadata,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(error),
+        };
+        if metadata.is_dir() {
+            for entry in std::fs::read_dir(path)? {
+                paths.push(entry?.path());
+            }
+        } else if metadata.is_file() && !downloaded(cache, &path, downloads) {
+            let modified = metadata.modified().unwrap_or(std::time::UNIX_EPOCH);
+            let accessed = metadata.accessed().unwrap_or(modified);
+            files.push(Cached {
+                path,
+                size: metadata.len(),
+                used: accessed.max(modified),
+            });
+        }
+    }
+    Ok(files)
+}
+
+/// Whether the downloads hold the file this cache path names.
+fn downloaded(cache: &Path, path: &Path, downloads: &Path) -> bool {
+    path.strip_prefix(cache)
+        .is_ok_and(|name| downloads.join(name).is_file())
+}
+
+/// Removes the longest unplayed files until the cache is within `limit`
+/// bytes, and returns what is left. Downloads are neither counted nor removed.
+///
+/// librespot's own limiter is off: it counts every file, downloads included,
+/// and only learns of the ones it wrote.
+pub(crate) fn trim_audio_cache(cache: &Path, downloads: &Path, limit: u64) -> io::Result<u64> {
+    let mut files = audio_cache_files(cache, downloads)?;
+    let mut total: u64 = files.iter().map(|file| file.size).sum();
+    files.sort_by_key(|file| file.used);
+    for file in files {
+        if total <= limit {
+            break;
+        }
+        match std::fs::remove_file(&file.path) {
+            Ok(()) => total -= file.size,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => total -= file.size,
+            Err(error) => log::warn!("could not evict {}: {error}", file.path.display()),
+        }
+    }
+    Ok(total)
 }
 
 /// Sum regular file lengths, without following links or counting directory
@@ -145,14 +215,15 @@ pub enum ClearAudioError {
     Failed(String),
 }
 
-/// Clear only the disposable audio folder. The active librespot cache must
-/// remove its own entries so its size limiter does not retain deleted files;
-/// a file it does not recognize, such as `.DS_Store`, is left and counted,
+/// Clear only the disposable audio folder, leaving what `downloads` holds. An
+/// active librespot cache removes its own entries; a file it does not
+/// recognize, such as `.DS_Store`, is left and counted,
 /// and clearing goes on. Keep bucket directories: a download may still be
 /// finishing into one.
 pub(crate) fn clear_audio(
     root: &Path,
     cache: Option<&librespot_core::cache::Cache>,
+    downloads: &Path,
 ) -> Result<AudioCleared, ClearAudioError> {
     let failed = |path: &Path, error: &dyn std::fmt::Display| {
         ClearAudioError::Failed(format!("{}: {error}", path.display()))
@@ -175,7 +246,7 @@ pub(crate) fn clear_audio(
             for entry in std::fs::read_dir(&path).map_err(|error| failed(&path, &error))? {
                 paths.push(entry.map_err(|error| failed(&path, &error))?.path());
             }
-        } else if metadata.is_file() {
+        } else if metadata.is_file() && !downloaded(root, &path, downloads) {
             let deleted = if let Some(cache) = cache {
                 let Some(file) = audio_file_id(root, &path)
                     .filter(|file| cache.file_path(*file).as_ref() == Some(&path))
@@ -397,7 +468,7 @@ mod tests {
             .unwrap();
         cache.save_volume(123);
         let mut playing = cache.file(first).unwrap();
-        assert_eq!(clear_audio(&audio, Some(&cache)).unwrap().bytes, 80);
+        assert_eq!(clear_audio(&audio, Some(&cache), &state).unwrap().bytes, 80);
         assert_eq!(cache.volume(), Some(123));
         let mut bytes = Vec::new();
         playing.read_to_end(&mut bytes).unwrap();
@@ -414,12 +485,22 @@ mod tests {
     fn clearing_an_inactive_cache_removes_nested_files_but_not_sibling_state() {
         let dir = TestDir::new();
         let audio = dir.path().join("audio");
-        assert_eq!(clear_audio(&audio, None).unwrap().bytes, 0);
+        assert_eq!(
+            clear_audio(&audio, None, &dir.path().join("downloads"))
+                .unwrap()
+                .bytes,
+            0
+        );
         std::fs::create_dir_all(audio.join("nested")).unwrap();
         std::fs::write(audio.join("nested/track"), [0; 27]).unwrap();
         let history = dir.path().join("history.json");
         std::fs::write(&history, "[]").unwrap();
-        assert_eq!(clear_audio(&audio, None).unwrap().bytes, 27);
+        assert_eq!(
+            clear_audio(&audio, None, &dir.path().join("downloads"))
+                .unwrap()
+                .bytes,
+            27
+        );
         assert_eq!(measure(&audio, true).unwrap(), 0);
         assert_eq!(std::fs::read_to_string(history).unwrap(), "[]");
     }
@@ -435,10 +516,19 @@ mod tests {
         std::fs::write(&outside, [0; 13]).unwrap();
         symlink(&outside, audio.join("link")).unwrap();
         symlink(dir.path(), audio.join("folder-link")).unwrap();
-        assert_eq!(clear_audio(&audio, None).unwrap().bytes, 0);
+        assert_eq!(
+            clear_audio(&audio, None, &dir.path().join("downloads"))
+                .unwrap()
+                .bytes,
+            0
+        );
         assert!(outside.exists());
         assert_eq!(
-            clear_audio(&audio.join("folder-link"), None),
+            clear_audio(
+                &audio.join("folder-link"),
+                None,
+                &dir.path().join("downloads")
+            ),
             Err(ClearAudioError::FolderIsLink)
         );
         std::fs::write(audio.join("locked"), [0; 7]).unwrap();
@@ -446,7 +536,7 @@ mod tests {
         std::fs::write(&probe, []).unwrap();
         std::fs::set_permissions(&audio, std::fs::Permissions::from_mode(0o500)).unwrap();
         let access = std::fs::remove_file(&probe);
-        let cleared = clear_audio(&audio, None);
+        let cleared = clear_audio(&audio, None, &dir.path().join("downloads"));
         std::fs::set_permissions(&audio, std::fs::Permissions::from_mode(0o700)).unwrap();
         match access {
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
@@ -457,6 +547,38 @@ mod tests {
             Ok(()) => assert_eq!(cleared.unwrap().bytes, 7),
             Err(error) => panic!("unexpected file removal error: {error}"),
         }
+    }
+
+    #[test]
+    fn downloads_are_never_counted_evicted_or_cleared() {
+        let dir = TestDir::new();
+        let cache = dir.path().join("audio");
+        let downloads = dir.path().join("downloads");
+        for folder in [&cache, &downloads] {
+            std::fs::create_dir_all(folder.join("aa")).unwrap();
+        }
+        std::fs::write(downloads.join("aa/kept"), [1; 50]).unwrap();
+        std::fs::hard_link(downloads.join("aa/kept"), cache.join("aa/kept")).unwrap();
+        std::fs::write(cache.join("aa/old"), [2; 30]).unwrap();
+        std::fs::write(cache.join("aa/new"), [3; 20]).unwrap();
+        let ago = |seconds| std::time::SystemTime::now() - Duration::from_secs(seconds);
+        for (name, age) in [("aa/old", 3_600), ("aa/new", 60)] {
+            let file = std::fs::File::options()
+                .write(true)
+                .open(cache.join(name))
+                .unwrap();
+            let times = std::fs::FileTimes::new()
+                .set_accessed(ago(age))
+                .set_modified(ago(age));
+            file.set_times(times).unwrap();
+        }
+        assert_eq!(audio_cache_size(&cache, &downloads).unwrap(), 50);
+        assert_eq!(trim_audio_cache(&cache, &downloads, 40).unwrap(), 20);
+        assert!(!cache.join("aa/old").exists() && cache.join("aa/new").exists());
+        assert_eq!(trim_audio_cache(&cache, &downloads, 0).unwrap(), 0);
+        assert!(cache.join("aa/kept").exists());
+        assert_eq!(clear_audio(&cache, None, &downloads).unwrap().bytes, 0);
+        assert!(cache.join("aa/kept").exists());
     }
 
     #[test]
@@ -474,7 +596,7 @@ mod tests {
         let stray = dir.path().join(".DS_Store");
         std::fs::write(&stray, [0; 7]).unwrap();
         assert_eq!(
-            clear_audio(dir.path(), Some(&cache)),
+            clear_audio(dir.path(), Some(&cache), &dir.path().join("downloads")),
             Ok(AudioCleared {
                 bytes: 70,
                 skipped: 1

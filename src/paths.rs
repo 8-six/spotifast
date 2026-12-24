@@ -189,6 +189,17 @@ impl AppDirs {
         self.cache.join("audio")
     }
 
+    /// Downloads live with the state, not the caches: they are only removed
+    /// when the listener asks.
+    pub fn downloads_dir(&self) -> PathBuf {
+        self.state.join("downloads")
+    }
+
+    /// The finished files, in librespot's cache layout.
+    pub fn downloads_audio_dir(&self) -> PathBuf {
+        self.downloads_dir().join("audio")
+    }
+
     pub fn art_cache_dir(&self) -> PathBuf {
         self.cache.join("art")
     }
