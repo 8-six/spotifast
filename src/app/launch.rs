@@ -330,6 +330,8 @@ impl App {
             listening: None,
             stats: Default::default(),
             stats_account: None,
+            stats_disk: Default::default(),
+            stats_loading: None,
             stats_seeded: false,
             stats_clear_armed: false,
             stats_period: crate::stats::Period::default(),

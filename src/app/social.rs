@@ -202,7 +202,7 @@ impl App {
     /// Gives the statistics the whole time the song in hand was heard.
     pub(super) fn finish_listening(&mut self) {
         if let Some(listening) = &self.listening
-            && let Some(id) = listening.stat
+            && let Some(id) = &listening.stat
         {
             self.stats.finish(id, listening.heard_ms());
             self.save_stats();
@@ -210,35 +210,63 @@ impl App {
     }
 
     pub(super) fn save_stats(&mut self) {
+        // What is in hand while loading is not the whole of it.
+        if self.stats_loading.is_some() {
+            return;
+        }
         if let Some(account) = &self.stats_account {
             let path = self.dirs.stats_file(account);
-            self.stats.save(&self.files, &path);
+            self.stats.save(&self.stats_disk, &path);
+        }
+    }
+
+    /// Takes the account's statistics once they are read, waiting up to
+    /// `wait` for them, and adds the plays made meanwhile.
+    pub(super) fn receive_stats(&mut self, wait: Duration) {
+        let Some(loading) = &self.stats_loading else {
+            return;
+        };
+        match loading.recv_timeout(wait) {
+            Ok(mut read) => {
+                read.absorb(std::mem::take(&mut self.stats));
+                self.stats = read;
+                self.stats_loading = None;
+                self.save_stats();
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+            // Without the thread, nothing may be written over the file.
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                self.stats_loading = None;
+                self.stats_account = None;
+            }
         }
     }
 
     /// Keeps the statistics in hand those of the signed-in account. The
     /// first account to have any starts from the play history.
     pub(super) fn sync_stats_account(&mut self) {
+        self.receive_stats(Duration::ZERO);
         if self.stats_account == self.last_account {
             return;
         }
         self.finish_listening();
         self.listening = None;
+        // A load still on its way belongs to the account being left.
+        self.receive_stats(Duration::from_secs(5));
         self.save_stats();
+        self.stats_loading = None;
         self.stats_account = self.last_account.clone();
-        self.stats = match &self.stats_account {
-            Some(account) => {
-                // The history belongs to no account: only one may count it.
-                // The folder is written off this thread, so the run
-                // remembers having made it.
-                let first = !self.stats_seeded && !self.dirs.stats_dir().exists();
-                self.stats_seeded = true;
-                let history = if first { self.plays.plays() } else { &[] };
-                crate::stats::Stats::load(&self.dirs.stats_file(account), history)
-            }
-            None => Default::default(),
-        };
-        self.save_stats();
+        self.stats = Default::default();
+        if let Some(account) = &self.stats_account {
+            // The history belongs to no account: only one may count it.
+            // The folder is written off this thread, so the run remembers
+            // having made it.
+            let first = !self.stats_seeded && !self.dirs.stats_dir().exists();
+            self.stats_seeded = true;
+            let history = if first { self.plays.plays() } else { &[] };
+            let path = self.dirs.stats_file(account);
+            self.stats_loading = Some(self.stats_disk.load(&path, history));
+        }
     }
 }
 

@@ -1475,6 +1475,7 @@ impl App {
                 if confirmed && self.stats_clear_armed {
                     // A play still counting must not come back after this.
                     self.listening = None;
+                    self.stats_loading = None;
                     self.stats.clear();
                     self.save_stats();
                 }
@@ -1490,6 +1491,7 @@ impl App {
                 self.plays.save(&self.files, &self.dirs.history_file());
                 // A play still counting must not come back after this.
                 self.listening = None;
+                self.stats_loading = None;
                 self.stats.clear();
                 self.save_stats();
                 self.rebuild_recents();

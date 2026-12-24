@@ -27,7 +27,8 @@ const RECENT: i64 = 3 * 24 * 60 * 60;
 pub enum State {
     /// Loading the rest of the list and asking for its station.
     Gathering,
-    Ready(Vec<Entry>),
+    /// Shared, so drawing the page copies nothing.
+    Ready(std::sync::Arc<Vec<Entry>>),
     Failed(String),
 }
 

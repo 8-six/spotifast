@@ -1267,7 +1267,7 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                     source: Page::LikedSongs,
                     context_uri: "spotify:user:demo:collection".into(),
                     seed: None,
-                    state: crate::smart_shuffle::State::Ready(entries),
+                    state: crate::smart_shuffle::State::Ready(std::sync::Arc::new(entries)),
                     without_additions: false,
                     play_when_ready: false,
                     removed: Default::default(),
