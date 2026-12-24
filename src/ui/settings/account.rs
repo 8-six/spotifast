@@ -119,7 +119,6 @@ fn profile(app: &mut App, ui: &mut Ui) {
                 .as_ref()
                 .map(|user| user.name().to_string())
                 .unwrap_or_default();
-            theme::text(ui, name, theme::semibold(16.0), palette.text);
             let product = app
                 .user
                 .as_ref()
@@ -132,7 +131,15 @@ fn profile(app: &mut App, ui: &mut Ui) {
                     other => other.to_string(),
                 })
                 .unwrap_or_default();
-            theme::text(ui, product, theme::regular(13.0), palette.secondary);
+            // Spotify does not tell every app the plan: a name alone sits
+            // beside the middle of the picture.
+            if product.is_empty() && !app.local.connected {
+                ui.add_space(17.0);
+            }
+            theme::text(ui, name, theme::semibold(16.0), palette.text);
+            if !product.is_empty() {
+                theme::text(ui, product, theme::regular(13.0), palette.secondary);
+            }
             if let Some(username) = app.local.connected.then(|| app.local.username.clone())
                 && !username.is_empty()
             {
@@ -166,7 +173,8 @@ fn client_id_field(app: &mut App, ui: &mut Ui) -> bool {
         .id(egui::Id::unique("personal-web-client-id"))
         .hint_text(hint)
         .font(theme::regular(13.0));
-    let response = text_field(app, ui, edit, 200.0);
+    // Wide enough to show a whole Client ID, 32 characters.
+    let response = text_field(app, ui, edit, 270.0);
     let focus_id = egui::Id::unique(PERSONAL_APP_FOCUS_ID);
     if ui
         .data_mut(|data| data.remove_temp::<bool>(focus_id))
