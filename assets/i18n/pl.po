@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 08:47+0000\n"
+"POT-Creation-Date: 2026-12-24 08:52+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Polish\n"
@@ -38,7 +38,7 @@ msgstr "Playlista"
 #: src/ui/sidebar.rs:319 src/ui/friends.rs:361 src/ui/widgets.rs:1164
 #: src/app/playback_queue/tests.rs:2521 src/app/resume.rs:60
 #: src/ui/artist.rs:459 src/ui/artist.rs:480 src/ui/artist.rs:590
-#: src/ui/collection.rs:3819 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/collection.rs:3819 src/ui/home.rs:152 src/ui/keys.rs:335
 #: src/ui/downloads.rs:281 src/ui/smart_shuffle.rs:283
 msgid "Liked Songs"
 msgstr "Polubione utwory"
@@ -47,8 +47,8 @@ msgstr "Polubione utwory"
 msgid "Library order"
 msgstr "Kolejność biblioteki"
 
-#: src/ui/sidebar.rs:363 src/ui/sidebar.rs:419 src/ui/home.rs:817
-#: src/ui/home.rs:827 src/ui/home.rs:854
+#: src/ui/sidebar.rs:363 src/ui/sidebar.rs:419 src/ui/home.rs:888
+#: src/ui/home.rs:898 src/ui/home.rs:925
 msgid "Recently played"
 msgstr "Ostatnio odtwarzane"
 
@@ -117,7 +117,7 @@ msgstr "Pokaż pasek boczny (Ctrl+B)"
 msgid "Show sidebar (Cmd+B)"
 msgstr "Pokaż pasek boczny (Cmd+B)"
 
-#: src/ui/sidebar.rs:1359 src/model.rs:871 src/model.rs:1047 src/ui/home.rs:110
+#: src/ui/sidebar.rs:1359 src/model.rs:871 src/model.rs:1047 src/ui/home.rs:105
 msgctxt "filter"
 msgid "All"
 msgstr "Wszystko"
@@ -138,7 +138,7 @@ msgstr "Albumy"
 msgid "Artists"
 msgstr "Wykonawcy"
 
-#: src/ui/sidebar.rs:1367 src/model.rs:876 src/ui/home.rs:112
+#: src/ui/sidebar.rs:1367 src/model.rs:876 src/ui/home.rs:107
 #: src/ui/library.rs:265 src/ui/search.rs:743
 msgid "Podcasts"
 msgstr "Podcasty"
@@ -162,7 +162,7 @@ msgid "Search in Your Library"
 msgstr "Przeszukaj swoją bibliotekę"
 
 #: src/ui/sidebar.rs:1597 src/ui/widgets.rs:1597 src/app/resume.rs:121
-#: src/ui/artist.rs:296 src/ui/artist.rs:757 src/ui/home.rs:1097
+#: src/ui/artist.rs:296 src/ui/artist.rs:757 src/ui/home.rs:1168
 #: src/ui/library.rs:115 src/ui/search.rs:168 src/ui/search.rs:519
 msgid "Artist"
 msgstr "Wykonawca"
@@ -713,7 +713,7 @@ msgid "Follow"
 msgstr "Obserwuj"
 
 #: src/ui/widgets.rs:1683 src/ui/collection.rs:3612 src/ui/collection.rs:3635
-#: src/ui/home.rs:601 src/ui/show.rs:244
+#: src/ui/home.rs:672 src/ui/show.rs:244
 msgid "Remove from Your Library"
 msgstr "Usuń z Twojej biblioteki"
 
@@ -2940,7 +2940,7 @@ msgstr "Na razie nic tu nie ma"
 msgid "Added songs appear here."
 msgstr "Tutaj pojawią się dodane utwory."
 
-#: src/ui/collection.rs:2879 src/ui/home.rs:1210
+#: src/ui/collection.rs:2879 src/ui/home.rs:1281
 msgid "Your top songs"
 msgstr "Twoje najczęściej słuchane utwory"
 
@@ -2952,7 +2952,7 @@ msgstr "Playlista wspólna"
 msgid "Public Playlist"
 msgstr "Playlista publiczna"
 
-#: src/ui/collection.rs:3634 src/ui/home.rs:607
+#: src/ui/collection.rs:3634 src/ui/home.rs:678
 msgid "Save to Your Library"
 msgstr "Zapisz w Twojej bibliotece"
 
@@ -3275,75 +3275,85 @@ msgstr "Opcjonalny opis"
 msgid "Save"
 msgstr "Zapisz"
 
-#: src/ui/home.rs:57 src/ui/library.rs:30
+#: src/ui/home.rs:52 src/ui/library.rs:30
 msgid "No podcasts yet"
 msgstr "Na razie brak podcastów"
 
-#: src/ui/home.rs:58 src/ui/library.rs:31
+#: src/ui/home.rs:53 src/ui/library.rs:31
 msgid "Followed podcasts appear here."
 msgstr "Tutaj pojawią się obserwowane podcasty."
 
-#: src/ui/home.rs:111
+#: src/ui/home.rs:106
 msgid "Music"
 msgstr "Muzyka"
 
+#. Translators: {done} and {total} are counts of songs.
+#: src/ui/home.rs:300 src/ui/downloads.rs:38
+#, rust-format
+msgid "{done} of {total}"
+msgstr "{done} z {total}"
+
+#: src/ui/home.rs:329
+msgid "Continue where you left off"
+msgstr "Kontynuuj od miejsca, w którym skończyłeś"
+
 #. Translators: {name} is the listener's name.
-#: src/ui/home.rs:435
+#: src/ui/home.rs:506
 #, rust-format
 msgid "Made for {name}"
 msgstr "Stworzone dla {name}"
 
-#: src/ui/home.rs:437
+#: src/ui/home.rs:508
 msgid "Made for you"
 msgstr "Stworzone dla Ciebie"
 
-#: src/ui/home.rs:466
+#: src/ui/home.rs:537
 msgid "Your top mixes"
 msgstr "Twoje najczęściej słuchane miksy"
 
-#: src/ui/home.rs:509
+#: src/ui/home.rs:580
 msgid "New release from"
 msgstr "Nowe wydanie od"
 
-#: src/ui/home.rs:679 src/ui/new_releases.rs:25
+#: src/ui/home.rs:750 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "Nowości"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:758 src/ui/search.rs:649
+#: src/ui/home.rs:829 src/ui/search.rs:649
 #, rust-format
 msgid "By {owner}"
 msgstr "Autor: {owner}"
 
-#: src/ui/home.rs:855
+#: src/ui/home.rs:926
 msgid "Show all"
 msgstr "Pokaż wszystko"
 
-#: src/ui/home.rs:997
+#: src/ui/home.rs:1068
 msgid "Your podcasts"
 msgstr "Twoje podcasty"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:1003
+#: src/ui/home.rs:1074
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "Pozostało {time} • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:1012
+#: src/ui/home.rs:1083
 #, rust-format
 msgid "New • {show}"
 msgstr "Nowość • {show}"
 
-#: src/ui/home.rs:1060 src/ui/home.rs:1070 src/ui/home.rs:1085
+#: src/ui/home.rs:1131 src/ui/home.rs:1141 src/ui/home.rs:1156
 msgid "Your top artists"
 msgstr "Twoi najczęściej słuchani wykonawcy"
 
-#: src/ui/home.rs:1211
+#: src/ui/home.rs:1282
 msgid "Show more top songs"
 msgstr "Pokaż więcej utworów"
 
-#: src/ui/home.rs:1288
+#: src/ui/home.rs:1359
 msgid "Recommended for you"
 msgstr "Polecane dla Ciebie"
 
@@ -4237,12 +4247,6 @@ msgstr "Za mało wolnego miejsca na dysku"
 #: src/ui/downloads.rs:29
 msgid "The download space limit is reached"
 msgstr "Osiągnięto limit miejsca na pobrane"
-
-#. Translators: {done} and {total} are counts of songs.
-#: src/ui/downloads.rs:38
-#, rust-format
-msgid "{done} of {total}"
-msgstr "{done} z {total}"
 
 #: src/ui/downloads.rs:52
 msgid "Preparing download…"

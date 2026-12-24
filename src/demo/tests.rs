@@ -2152,6 +2152,8 @@ fn library_grid_highlights_a_song_drop_target_during_drag() {
             (node.role() == Role::Button && node.label() == Some("Liked Songs"))
                 .then(|| node.bounds())
                 .flatten()
+                // Home's Continue tiles can name Liked Songs too.
+                .filter(|bounds| bounds.x0 < 280.0)
         })
         .expect("Liked Songs card");
     let pos = egui::pos2(liked.x0 as f32 + 24.0, liked.y0 as f32 + 24.0);
@@ -6291,13 +6293,13 @@ fn the_new_releases_page_lists_the_songs_of_the_releases() {
 fn home_cards_open_item_menus() {
     for (section, title, uri, labels) in [
         (
-            crate::util::greeting(crate::i18n::Locale::English),
+            "Continue where you left off".to_string(),
             playlist(1).name,
             playlist(1).uri,
             vec!["Edit details", "Delete"],
         ),
         (
-            crate::util::greeting(crate::i18n::Locale::English),
+            "Continue where you left off".to_string(),
             playlist(0).name,
             playlist(0).uri,
             vec!["Remove from Your Library"],

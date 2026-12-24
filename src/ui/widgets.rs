@@ -3434,7 +3434,7 @@ pub fn linked_shelf(
     ui.add_space(8.0);
     let mut clicked = false;
     shelf_heading(ui, palette, id, |ui| {
-        clicked = theme::link(ui, title, theme::bold(17.0), palette.text).clicked();
+        clicked = theme::link(ui, title, theme::bold(20.0), palette.text).clicked();
     });
     shelf_cards(ui, id, add_contents);
     clicked

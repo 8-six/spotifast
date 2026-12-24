@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 08:47+0000\n"
+"POT-Creation-Date: 2026-12-24 08:52+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Swedish\n"
@@ -37,7 +37,7 @@ msgstr "Spellista"
 #: src/ui/sidebar.rs:319 src/ui/friends.rs:361 src/ui/widgets.rs:1164
 #: src/app/playback_queue/tests.rs:2521 src/app/resume.rs:60
 #: src/ui/artist.rs:459 src/ui/artist.rs:480 src/ui/artist.rs:590
-#: src/ui/collection.rs:3819 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/collection.rs:3819 src/ui/home.rs:152 src/ui/keys.rs:335
 #: src/ui/downloads.rs:281 src/ui/smart_shuffle.rs:283
 msgid "Liked Songs"
 msgstr "Gillade låtar"
@@ -46,8 +46,8 @@ msgstr "Gillade låtar"
 msgid "Library order"
 msgstr "Biblioteksordning"
 
-#: src/ui/sidebar.rs:363 src/ui/sidebar.rs:419 src/ui/home.rs:817
-#: src/ui/home.rs:827 src/ui/home.rs:854
+#: src/ui/sidebar.rs:363 src/ui/sidebar.rs:419 src/ui/home.rs:888
+#: src/ui/home.rs:898 src/ui/home.rs:925
 msgid "Recently played"
 msgstr "Nyligen spelade"
 
@@ -116,7 +116,7 @@ msgstr "Visa sidofältet (Ctrl+B)"
 msgid "Show sidebar (Cmd+B)"
 msgstr "Visa sidofältet (Cmd+B)"
 
-#: src/ui/sidebar.rs:1359 src/model.rs:871 src/model.rs:1047 src/ui/home.rs:110
+#: src/ui/sidebar.rs:1359 src/model.rs:871 src/model.rs:1047 src/ui/home.rs:105
 msgctxt "filter"
 msgid "All"
 msgstr "Alla"
@@ -137,7 +137,7 @@ msgstr "Album"
 msgid "Artists"
 msgstr "Artister"
 
-#: src/ui/sidebar.rs:1367 src/model.rs:876 src/ui/home.rs:112
+#: src/ui/sidebar.rs:1367 src/model.rs:876 src/ui/home.rs:107
 #: src/ui/library.rs:265 src/ui/search.rs:743
 msgid "Podcasts"
 msgstr "Poddar"
@@ -161,7 +161,7 @@ msgid "Search in Your Library"
 msgstr "Sök i ditt bibliotek"
 
 #: src/ui/sidebar.rs:1597 src/ui/widgets.rs:1597 src/app/resume.rs:121
-#: src/ui/artist.rs:296 src/ui/artist.rs:757 src/ui/home.rs:1097
+#: src/ui/artist.rs:296 src/ui/artist.rs:757 src/ui/home.rs:1168
 #: src/ui/library.rs:115 src/ui/search.rs:168 src/ui/search.rs:519
 msgid "Artist"
 msgstr "Artist"
@@ -705,7 +705,7 @@ msgid "Follow"
 msgstr "Följ"
 
 #: src/ui/widgets.rs:1683 src/ui/collection.rs:3612 src/ui/collection.rs:3635
-#: src/ui/home.rs:601 src/ui/show.rs:244
+#: src/ui/home.rs:672 src/ui/show.rs:244
 msgid "Remove from Your Library"
 msgstr "Ta bort från Ditt bibliotek"
 
@@ -2901,7 +2901,7 @@ msgstr "Här finns inget än"
 msgid "Added songs appear here."
 msgstr "Tillagda låtar visas här."
 
-#: src/ui/collection.rs:2879 src/ui/home.rs:1210
+#: src/ui/collection.rs:2879 src/ui/home.rs:1281
 msgid "Your top songs"
 msgstr "Dina topplåtar"
 
@@ -2913,7 +2913,7 @@ msgstr "Gemensam spellista"
 msgid "Public Playlist"
 msgstr "Offentlig spellista"
 
-#: src/ui/collection.rs:3634 src/ui/home.rs:607
+#: src/ui/collection.rs:3634 src/ui/home.rs:678
 msgid "Save to Your Library"
 msgstr "Spara i Ditt bibliotek"
 
@@ -3230,75 +3230,85 @@ msgstr "Valfri beskrivning"
 msgid "Save"
 msgstr "Spara"
 
-#: src/ui/home.rs:57 src/ui/library.rs:30
+#: src/ui/home.rs:52 src/ui/library.rs:30
 msgid "No podcasts yet"
 msgstr "Inga poddar än"
 
-#: src/ui/home.rs:58 src/ui/library.rs:31
+#: src/ui/home.rs:53 src/ui/library.rs:31
 msgid "Followed podcasts appear here."
 msgstr "Poddar du följer visas här."
 
-#: src/ui/home.rs:111
+#: src/ui/home.rs:106
 msgid "Music"
 msgstr "Musik"
 
+#. Translators: {done} and {total} are counts of songs.
+#: src/ui/home.rs:300 src/ui/downloads.rs:38
+#, rust-format
+msgid "{done} of {total}"
+msgstr "{done} av {total}"
+
+#: src/ui/home.rs:329
+msgid "Continue where you left off"
+msgstr "Fortsätt där du slutade"
+
 #. Translators: {name} is the listener's name.
-#: src/ui/home.rs:435
+#: src/ui/home.rs:506
 #, rust-format
 msgid "Made for {name}"
 msgstr "Skapat för {name}"
 
-#: src/ui/home.rs:437
+#: src/ui/home.rs:508
 msgid "Made for you"
 msgstr "Skapat för dig"
 
-#: src/ui/home.rs:466
+#: src/ui/home.rs:537
 msgid "Your top mixes"
 msgstr "Dina toppmixar"
 
-#: src/ui/home.rs:509
+#: src/ui/home.rs:580
 msgid "New release from"
 msgstr "Nytt släpp från"
 
-#: src/ui/home.rs:679 src/ui/new_releases.rs:25
+#: src/ui/home.rs:750 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "Nya släpp"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:758 src/ui/search.rs:649
+#: src/ui/home.rs:829 src/ui/search.rs:649
 #, rust-format
 msgid "By {owner}"
 msgstr "Av {owner}"
 
-#: src/ui/home.rs:855
+#: src/ui/home.rs:926
 msgid "Show all"
 msgstr "Visa alla"
 
-#: src/ui/home.rs:997
+#: src/ui/home.rs:1068
 msgid "Your podcasts"
 msgstr "Dina poddar"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:1003
+#: src/ui/home.rs:1074
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "{time} kvar • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:1012
+#: src/ui/home.rs:1083
 #, rust-format
 msgid "New • {show}"
 msgstr "Nytt • {show}"
 
-#: src/ui/home.rs:1060 src/ui/home.rs:1070 src/ui/home.rs:1085
+#: src/ui/home.rs:1131 src/ui/home.rs:1141 src/ui/home.rs:1156
 msgid "Your top artists"
 msgstr "Dina toppartister"
 
-#: src/ui/home.rs:1211
+#: src/ui/home.rs:1282
 msgid "Show more top songs"
 msgstr "Visa fler topplåtar"
 
-#: src/ui/home.rs:1288
+#: src/ui/home.rs:1359
 msgid "Recommended for you"
 msgstr "Rekommenderat för dig"
 
@@ -4180,12 +4190,6 @@ msgstr "Inte tillräckligt med ledigt diskutrymme"
 #: src/ui/downloads.rs:29
 msgid "The download space limit is reached"
 msgstr "Utrymmesgränsen för hämtningar är nådd"
-
-#. Translators: {done} and {total} are counts of songs.
-#: src/ui/downloads.rs:38
-#, rust-format
-msgid "{done} of {total}"
-msgstr "{done} av {total}"
 
 #: src/ui/downloads.rs:52
 msgid "Preparing download…"
