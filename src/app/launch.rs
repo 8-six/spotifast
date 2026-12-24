@@ -386,6 +386,7 @@ impl App {
             lyrics_fullscreen_restoring: None,
             lyrics_restore_maximized: false,
             lyrics_backdrop: Default::default(),
+            flow: Default::default(),
             softened_covers: Default::default(),
             lyrics_uri: None,
             lyrics_retries: 0,

@@ -7,6 +7,7 @@ use crate::i18n::{gettext, pgettext};
 use crate::model::{Action, Loadable, LyricsPosition, Page};
 use crate::theme::{self, Icon};
 
+use super::flow::Pace;
 use super::widgets;
 
 const LINE_SIZE: f32 = 19.0;
@@ -814,10 +815,17 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
         .now_playing()
         .and_then(|now| preferred_backdrop_art(now.art_small, now.art_url));
     let painter = ui.painter().with_clip_rect(rect);
-    let image = app
+    let cover = app
         .lyrics_backdrop
         .texture(ui.ctx(), app.backend.art(), art.as_deref())
-        .map(|texture| (texture.id(), texture.resolution_vec2()));
+        .cloned();
+    if let Some(cover) = &cover {
+        let pace = backdrop_pace(app, ui.ctx());
+        if app.flow.paint(ui, rect, cover, 1.0, pace) {
+            return;
+        }
+    }
+    let image = cover.map(|texture| (texture.id(), texture.resolution_vec2()));
     // Art that fills its picture is one layer the size of the window, already
     // as dark as it ends up. The art, a veil and a gradient were three, and
     // every frame draws them all again, whatever small thing moved.
@@ -830,6 +838,20 @@ fn background(app: &mut App, ui: &mut egui::Ui, rect: Rect) {
     if let Some(veil) = veil {
         let [top, bottom] = veil.map(Color32::from_black_alpha);
         painter.add(widgets::vertical_gradient(rect, top, bottom));
+    }
+}
+
+/// Whether the flowing backdrop may move: only while a song plays in a
+/// focused window, at half rate while saving energy.
+pub(crate) fn backdrop_pace(app: &App, ctx: &egui::Context) -> Pace {
+    let focused = ctx.input(|input| input.viewport().focused.unwrap_or(true));
+    let playing = app.now_playing().is_some_and(|now| now.playing);
+    match app.budget {
+        _ if app.motion.reduced() => Pace::Instant,
+        _ if !playing || !focused => Pace::Held,
+        crate::power::Budget::Normal => Pace::Flowing,
+        crate::power::Budget::Saver => Pace::Saving,
+        crate::power::Budget::Background => Pace::Held,
     }
 }
 
@@ -883,7 +905,8 @@ fn shaded_image(
     egui::Shape::mesh(mesh)
 }
 
-fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
+/// The part of an `image` that fills `view` without stretching.
+pub(crate) fn cover_uv(view: egui::Vec2, image: egui::Vec2) -> Rect {
     let ratio = (view.x / view.y.max(1.0)) / (image.x / image.y.max(1.0));
     let size = if ratio > 1.0 {
         vec2(1.0, 1.0 / ratio)

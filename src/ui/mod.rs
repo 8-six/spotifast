@@ -9,6 +9,7 @@ pub(crate) mod devices;
 mod dialogs;
 pub(crate) mod downloads;
 mod flight;
+pub mod flow;
 pub(crate) mod friends;
 pub mod home;
 mod keys;

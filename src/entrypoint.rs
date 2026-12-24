@@ -696,6 +696,9 @@ pub(crate) fn run() -> eframe::Result<()> {
                 spotifast::notch::set_waker(move || ctx_notch.request_repaint());
             }
             app.attach(&cc.egui_ctx);
+            if cc.gl.is_some() {
+                app.flow.enable();
+            }
             #[cfg(windows)]
             let thumbbar = {
                 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -1361,8 +1364,11 @@ impl eframe::App for Shell {
         egui::Color32::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
     }
 
-    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         let app = &mut *self.app;
+        if let Some(gl) = gl {
+            app.flow.destroy(gl);
+        }
         app.save_state();
         app.flush_files();
     }
