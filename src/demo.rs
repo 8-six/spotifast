@@ -1229,6 +1229,28 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
     for surface in show.unwrap_or("").split(',').map(str::trim) {
         match surface {
             "stats-empty" => app.stats.clear(),
+            "home-shelves" => {
+                use crate::home_sections::{HomeItem, HomeShelf};
+                let shelf = |name: &str, title: &str, items: Vec<HomeItem>| HomeShelf {
+                    uri: format!("spotify:section:{name}"),
+                    title: title.into(),
+                    items,
+                };
+                let playlists = |range: std::ops::Range<usize>| {
+                    range.map(|i| HomeItem::Playlist(playlist(i))).collect()
+                };
+                let albums = (0..8)
+                    .filter_map(|i| track(i).album)
+                    .map(HomeItem::Album)
+                    .collect();
+                app.home.shelves = Loadable::Loaded(vec![
+                    shelf("tiles", "", playlists(0..6)),
+                    shelf("mixes", "Made For Carmine", playlists(0..8)),
+                    shelf("tonight", "For tonight", albums),
+                    shelf("missed", "Your songs miss you", playlists(2..10)),
+                ]);
+                app.open(Page::Home);
+            }
             "local-library" | "local-library-empty" => {
                 app.settings.local_folders = vec!["/home/you/Music".into()];
                 let songs = (0..30)
