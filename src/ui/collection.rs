@@ -375,7 +375,11 @@ pub(super) fn band_place(ui: &egui::Ui) -> (egui::Painter, egui::layers::ShapeId
     let painter = match reach {
         Some(reach) => {
             let clip = Rect::from_min_max(reach.min, pos2(reach.right(), ui.clip_rect().bottom()));
-            egui::Painter::new(ui.ctx().clone(), ui.layer_id(), clip)
+            let mut painter = egui::Painter::new(ui.ctx().clone(), ui.layer_id(), clip);
+            // As faded as the page it belongs to, or the band would stand
+            // alone over an empty panel while the page arrives.
+            painter.set_opacity(ui.opacity());
+            painter
         }
         None => ui.painter().clone(),
     };
