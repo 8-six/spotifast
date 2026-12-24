@@ -4,7 +4,7 @@
 use std::collections::{BTreeSet, HashMap};
 use std::future::Future;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU16, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -13,7 +13,7 @@ use tokio::sync::Notify;
 use tokio::task::JoinSet;
 
 use super::files::{Files, SPACE_RESERVE};
-use super::index::{Item, LIKED, Library, Problem, State};
+use super::index::{Item, Library, Problem, State};
 use super::source::{FetchError, Source};
 
 const VERSION: u32 = 1;
@@ -96,6 +96,8 @@ struct Shared {
     wake: Notify,
     /// The player is loading: wait.
     busy: AtomicBool,
+    /// The streaming quality in kbit/s.
+    quality: AtomicU16,
     /// Bytes downloads may take, or `u64::MAX`.
     limit: AtomicU64,
     /// Bytes the audio cache may take.
@@ -123,6 +125,7 @@ impl Downloads {
                 data: Mutex::default(),
                 wake: Notify::new(),
                 busy: AtomicBool::new(false),
+                quality: AtomicU16::new(320),
                 limit: AtomicU64::new(u64::MAX),
                 cache_limit: AtomicU64::new(u64::MAX),
                 refresh: Mutex::default(),
@@ -218,6 +221,15 @@ impl Downloads {
         if self.read(|library| library.group(uri).is_some()) {
             lock(&self.shared.refresh).insert(uri.to_owned());
             self.shared.wake.notify_one();
+        }
+    }
+
+    /// The streaming quality, which downloads follow.
+    pub fn set_quality(&self, kbps: u16) {
+        if self.shared.quality.swap(kbps, Ordering::Relaxed) != kbps {
+            self.change(|data| {
+                data.library.requeue_other_quality(kbps);
+            });
         }
     }
 
@@ -457,19 +469,25 @@ impl<S: Source> Job<S> {
 
     async fn run(&self) -> Result<(), Stop> {
         self.give_way().await?;
-        let audio = self.source.resolve(&self.uri).await?;
+        let quality = self.shared.quality.load(Ordering::Relaxed);
+        let audio = self.source.resolve(&self.uri, quality).await?;
         let file = audio.file.clone();
-        let known = self.item(|item| {
-            if item.file.as_deref() != Some(file.as_str()) {
+        let (known, replaced) = self.item(|item| {
+            let replaced = item.file.take().filter(|old| *old != file);
+            if replaced.is_some() {
                 item.size = 0;
             }
             item.file = Some(file.clone());
+            item.quality = quality;
             item.title = audio.title;
             item.subtitle = audio.subtitle;
             item.image = audio.image;
             item.duration_ms = audio.duration_ms;
-            item.size
+            (item.size, replaced)
         })?;
+        if let Some(old) = replaced {
+            lock(&self.shared.data).trash.insert(old);
+        }
         self.note();
         let files = self.files.clone();
         let id = file.clone();
@@ -604,6 +622,9 @@ async fn drive<S: Source>(shared: Arc<Shared>, source: Arc<S>, files: Files, pac
             match found {
                 Some(found) => {
                     data.library = found.library;
+                    data.changed |= data
+                        .library
+                        .requeue_other_quality(shared.quality.load(Ordering::Relaxed));
                     data.others = found.others;
                     data.unreadable = found.unreadable;
                 }
@@ -750,7 +771,7 @@ async fn read_collections<S: Source>(
             data.library
                 .groups
                 .iter()
-                .filter(|group| !group.kind.is_single() && group.uri != LIKED && !group.paused)
+                .filter(|group| !group.kind.is_single() && !group.paused)
                 .find(|group| {
                     asked.contains(&group.uri)
                         || (group.problem.is_none()
