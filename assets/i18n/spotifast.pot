@@ -4089,7 +4089,7 @@ msgid "No folders yet"
 msgstr ""
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
 msgstr ""
 
 #: src/ui/local_files.rs

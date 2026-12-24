@@ -4305,8 +4305,8 @@ msgid "No folders yet"
 msgstr "Noch keine Ordner"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "Füge einen Ordner hinzu, um seine MP3- und FLAC-Dateien zu durchsuchen und abzuspielen."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Füge einen Ordner hinzu, um seine MP3-, MP4- und FLAC-Dateien zu durchsuchen und abzuspielen."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

@@ -4262,8 +4262,8 @@ msgid "No folders yet"
 msgstr "Henüz klasör yok"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "İçindeki MP3 ve FLAC dosyalarına göz atıp çalmak için bir klasör ekleyin."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "İçindeki MP3, MP4 ve FLAC dosyalarına göz atıp çalmak için bir klasör ekleyin."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

@@ -4310,8 +4310,8 @@ msgid "No folders yet"
 msgstr "Папок ще немає"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "Додайте папку, щоб переглядати та слухати MP3 і FLAC із неї."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Додайте папку, щоб переглядати та слухати MP3, MP4 і FLAC із неї."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

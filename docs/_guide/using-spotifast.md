@@ -774,7 +774,9 @@ Storage shows its location and has a **Clear history** button.
 **Local files**, in the menu under your picture, shows the songs in your
 folders by album, artist and song, with a search. Add and remove folders there;
 their subfolders are read too, and the songs also play where your playlists
-list them. MP3 and FLAC files play, tagged with their title, artist and album.
+list them. `.mp3`, `.flac`, `.mp4` and `.m4p` files play, tagged with their
+title, artist and album. Protected files, such as copy-protected `.m4p`
+purchases, do not play. `.ogg` and `.m4a` files are not read.
 They play only on this computer's built-in player, not on Soloist or another
 device. A song's cover is the picture in its tags, or else a `cover`,
 `folder` or `front` JPEG or PNG in the same folder. Folders are read again after a restart or when you change them.

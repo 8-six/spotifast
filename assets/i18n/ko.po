@@ -4203,8 +4203,8 @@ msgid "No folders yet"
 msgstr "아직 폴더가 없습니다"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "폴더를 추가하면 안의 MP3와 FLAC 파일을 둘러보고 재생할 수 있습니다."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "폴더를 추가하면 안의 MP3, MP4와 FLAC 파일을 둘러보고 재생할 수 있습니다."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

@@ -4285,8 +4285,8 @@ msgid "No folders yet"
 msgstr "Ainda não há pastas"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "Adicione uma pasta para percorrer e reproduzir os ficheiros MP3 e FLAC nela."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Adicione uma pasta para percorrer e reproduzir os ficheiros MP3, MP4 e FLAC nela."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

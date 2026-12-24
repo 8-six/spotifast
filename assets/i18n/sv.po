@@ -4245,8 +4245,8 @@ msgid "No folders yet"
 msgstr "Inga mappar än"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "Lägg till en mapp för att bläddra i och spela dess MP3- och FLAC-filer."
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Lägg till en mapp för att bläddra i och spela dess MP3, MP4- och FLAC-filer."
 
 #: src/ui/local_files.rs
 msgid "No songs found"

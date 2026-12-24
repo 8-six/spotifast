@@ -4114,8 +4114,8 @@ msgid "No folders yet"
 msgstr "还没有文件夹"
 
 #: src/ui/local_files.rs
-msgid "Add a folder to browse and play the MP3 and FLAC files in it."
-msgstr "添加文件夹即可浏览并播放其中的 MP3 和 FLAC 文件。"
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "添加文件夹即可浏览并播放其中的 MP3, MP4 和 FLAC 文件。"
 
 #: src/ui/local_files.rs
 msgid "No songs found"
