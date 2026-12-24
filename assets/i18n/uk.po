@@ -4506,3 +4506,7 @@ msgstr "Невідомий альбом"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Не вдалося прочитати теки."
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "Spotify не дозволяє звідси додавати локальні файли до плейліста."

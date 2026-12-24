@@ -12726,3 +12726,69 @@ fn a_short_window_puts_the_places_in_one_line() {
     }
     app.backend.shutdown();
 }
+
+/// Spotify takes none of a local file, so its menu and the player bar offer
+/// nothing that would ask it to.
+#[test]
+fn a_local_file_offers_nothing_spotify_would_refuse() {
+    let (ctx, mut app) = accessible_app("local-file-menu");
+    let local = PlayableItem::Track(Track {
+        uri: "spotify:local:Ana:Disco:Song:100".into(),
+        name: "Song".into(),
+        duration_ms: 100_000,
+        is_local: true,
+        ..Track::default()
+    });
+    let labels = |ctx: &egui::Context, app: &mut App, item: &PlayableItem| -> Vec<String> {
+        let mut texts = Vec::new();
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(760.0, 900.0),
+                    )),
+                    ..Default::default()
+                },
+                |ui| {
+                    crate::ui::widgets::open_menu(ui, |ui| {
+                        crate::ui::widgets::item_menu(ui, app, item, None, None)
+                    });
+                },
+            );
+            output.textures_delta.clear();
+            texts = output
+                .platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .filter_map(|(_, node)| node.label().map(str::to_string))
+                .collect();
+        }
+        texts
+    };
+    let spotify = labels(&ctx, &mut app, &PlayableItem::Track(track(1)));
+    let file = labels(&ctx, &mut app, &local);
+    for entry in [
+        "Save to Liked Songs",
+        "Add to playlist",
+        "Go to song radio",
+        "Copy link",
+        "Open in Spotify",
+    ] {
+        assert!(
+            spotify.iter().any(|label| label.starts_with(entry)),
+            "{entry}: {spotify:?}"
+        );
+        assert!(
+            !file.iter().any(|label| label.starts_with(entry)),
+            "{entry}: {file:?}"
+        );
+    }
+    assert!(file.iter().any(|label| label == "Add to queue"), "{file:?}");
+
+    // The shortcut and the command line cannot save it either.
+    app.apply(Action::ToggleSaved(local.uri().to_string()), &ctx);
+    assert_eq!(app.is_saved(local.uri()), None);
+}

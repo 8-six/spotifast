@@ -4504,3 +4504,7 @@ msgstr "Unbekanntes Album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Die Ordner konnten nicht gelesen werden."
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "Spotify kann lokale Dateien von hier aus keiner Playlist hinzufügen."

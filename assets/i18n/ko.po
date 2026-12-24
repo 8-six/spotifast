@@ -4389,3 +4389,7 @@ msgstr "알 수 없는 앨범"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "폴더를 읽을 수 없습니다."
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "여기서는 Spotify 플레이리스트에 로컬 파일을 추가할 수 없습니다."

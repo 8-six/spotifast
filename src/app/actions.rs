@@ -530,6 +530,8 @@ impl App {
                     self.backend.api(ApiRequest::SetSaved { uris, saved });
                 }
             }
+            // The shortcut and the command line name whatever plays.
+            Action::ToggleSaved(uri) if crate::util::is_local_file(&uri) => {}
             Action::ToggleSaved(uri) => {
                 let saved = self.is_saved(&uri).unwrap_or(false);
                 let targets = if saved {

@@ -4455,3 +4455,7 @@ msgstr "Bilinmeyen albüm"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Klasörler okunamadı."
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "Spotify buradan bir çalma listesine yerel dosya ekleyemez."
