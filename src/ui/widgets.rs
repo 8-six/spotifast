@@ -1870,7 +1870,7 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
     Columns {
         number: if row.compact { 0.0 } else { 44.0 },
         cover: if row.show_cover {
-            if row.compact { 44.0 } else { 52.0 }
+            if row.compact { 50.0 } else { 52.0 }
         } else {
             0.0
         },
