@@ -1535,6 +1535,8 @@ pub enum Action {
     /// A click on the player bar's empty space: spectrum, waveform, off.
     CyclePlayerBarVis,
     /// Switch the equalizer's effect on the sound on or off.
+    /// How fast podcast episodes play here, in percent.
+    SetPodcastSpeed(u32),
     ToggleEq,
     SetEqBand(usize, f32),
     SetEqPreamp(f32),

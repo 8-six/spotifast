@@ -55,6 +55,7 @@ pub mod soloist;
 pub mod sonos;
 pub mod startup;
 mod storage;
+pub mod stretch;
 pub mod terminate;
 pub mod theme;
 pub mod thumbbar;

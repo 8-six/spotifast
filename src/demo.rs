@@ -1007,6 +1007,25 @@ fn play_here(app: &mut App) {
     app.local.position_ms = now.as_ref().map_or(0, |now| now.position_ms);
 }
 
+/// Makes this computer play an episode, a third of the way through.
+#[cfg(feature = "demo")]
+fn play_episode_here(app: &mut App) {
+    play_here(app);
+    if let Some(track) = &mut app.local.track {
+        track.uri = "spotify:episode:4rOoJ6Egrf8K2IrywzwOMk".into();
+        track.title = "The sound of a city at night".into();
+        track.album = "Field Notes".into();
+        track.artists = vec![crate::api::models::ArtistRef {
+            name: "Field Notes".into(),
+            ..Default::default()
+        }];
+        track.duration_ms = 2_700_000;
+        track.is_episode = true;
+    }
+    app.local.position_ms = 900_000;
+    app.local.playback = crate::player::Playback::Paused;
+}
+
 /// Half a second of stereo sound shaped like a busy mix, the same every
 /// time: a bass line, chords and their overtones at uneven levels up
 /// through the mids and highs, a bright hi-hat hiss and pink noise
@@ -1728,6 +1747,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.demo_settings_filter = Some("Equalizer".into());
                 app.settings.eq_on = true;
                 app.settings.eq_bands_db = crate::eq::PRESETS[13].bands_db;
+            }
+            // An episode playing on this computer at one and a half times.
+            "podcast-speed" => {
+                app.settings.podcast_speed = 150;
+                play_episode_here(app);
             }
             // Settings filtered down to crossfade, set to four seconds.
             "settings-crossfade" => {

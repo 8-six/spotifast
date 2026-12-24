@@ -318,6 +318,14 @@ The default local output smooths volume and mute changes over 30 ms. Explicit
 track changes and play/pause/stop use nominal 50 ms fades. Stopping can shorten
 the fade to the queued audio. Natural track transitions remain gapless.
 
+## Podcast speed
+
+While the built-in player plays an episode, the player bar shows its speed
+beside the volume. Choose from 0.5× to 3×; voices keep their pitch. The time,
+seek bar and your desktop's media controls follow, and the choice is kept for
+later episodes. Songs always play at normal speed. A narrow window hides the
+button.
+
 ## Crossfade
 
 **Settings → Playback → Crossfade** fades each song into the

@@ -210,6 +210,11 @@ librespot provides:
 - Spotify catalogue playback at up to 320 kbps.
 - Gapless playback, normalisation, and a local audio cache. Spotifast's fork
   also prepares the start of the next two songs, so a skip plays at once.
+- Podcast playback speed from 0.5× to 3× with the pitch kept, which librespot
+  does not offer: Spotifast stretches the audio itself. Above normal speed,
+  Spotify's other apps can show this computer's position behind until
+  playback pauses or seeks, because librespot reports playback at normal
+  speed.
 - Crossfade, which librespot does not offer. Spotifast mixes it in its own
   audio path, so it applies to the built-in player only and not to Soloist or
   other devices.
@@ -289,8 +294,6 @@ The Web API and librespot do not provide these features:
   librespot session which ones and leaves them out of the Podcasts shelf.
 - **Offline listening and downloads.** Spotify's DRM and the project's scope
   rule these out.
-- **Playback speed.** librespot does not support it. Spotifast would have to
-  add it to its own audio path.
 - **Free-account playback.** Replacing Spotify audio with another source is
   also out of scope. See the
   [contribution guide](https://github.com/crmne/spotifast/blob/main/CONTRIBUTING.md).

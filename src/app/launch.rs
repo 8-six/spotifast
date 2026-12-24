@@ -81,6 +81,7 @@ impl App {
         let tap = crate::vis::AudioTap::new();
         let mix = crate::crossfade::SharedMix::default();
         mix.set_crossfade_seconds(settings.crossfade_seconds);
+        mix.set_podcast_speed(settings.podcast_speed);
         let eq = crate::eq::shared();
         if let Ok(mut shared) = eq.lock() {
             *shared = eq_settings(&settings);

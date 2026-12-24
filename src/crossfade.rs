@@ -31,6 +31,7 @@ use librespot_playback::{NUM_CHANNELS, SAMPLE_RATE};
 use librespot_protocol::player::PlayerState;
 
 use crate::sink::AudioControl;
+use crate::stretch::{SPEED_RANGE, Stretcher};
 
 /// The longest crossfade offered, in seconds.
 pub const MAX_CROSSFADE_SECONDS: u8 = 12;
@@ -47,6 +48,8 @@ const RESYNC_AFTER: Duration = Duration::from_millis(100);
 #[derive(Debug, Default)]
 pub struct MixSettings {
     crossfade_ms: AtomicU32,
+    /// Podcast speed in percent; zero is as good as never set.
+    speed: AtomicU32,
 }
 
 pub type SharedMix = Arc<MixSettings>;
@@ -55,6 +58,18 @@ impl MixSettings {
     pub fn set_crossfade_seconds(&self, seconds: u8) {
         let seconds = u32::from(seconds.min(MAX_CROSSFADE_SECONDS));
         self.crossfade_ms.store(seconds * 1_000, Ordering::Relaxed);
+    }
+
+    /// How fast episodes play, in percent of normal speed.
+    pub fn set_podcast_speed(&self, percent: u32) {
+        self.speed.store(percent, Ordering::Relaxed);
+    }
+
+    fn podcast_speed(&self) -> u32 {
+        match self.speed.load(Ordering::Relaxed) {
+            0 => 100,
+            percent => percent.clamp(*SPEED_RANGE.start(), *SPEED_RANGE.end()),
+        }
     }
 
     fn crossfade_frames(&self) -> u64 {
@@ -101,6 +116,8 @@ pub struct MixControl {
     /// frames are still held.
     held_of: AtomicU64,
     held: AtomicU64,
+    /// Frames taken in to change the speed and not yet heard.
+    stretching: AtomicU64,
 }
 
 impl MixControl {
@@ -119,6 +136,7 @@ impl MixControl {
     pub fn reset(&self) {
         self.generation.fetch_add(1, Ordering::SeqCst);
         self.held.store(0, Ordering::SeqCst);
+        self.stretching.store(0, Ordering::SeqCst);
         self.ending.store(false, Ordering::SeqCst);
     }
 
@@ -137,10 +155,24 @@ impl MixControl {
 
     /// How much of the newest song is decoded and not yet handed on.
     pub fn held(&self) -> Duration {
-        if self.held_of.load(Ordering::SeqCst) != self.decision().0 {
-            return Duration::ZERO;
+        let held = if self.held_of.load(Ordering::SeqCst) == self.decision().0 {
+            self.held.load(Ordering::SeqCst)
+        } else {
+            0
+        };
+        length_of(held + self.stretching.load(Ordering::SeqCst))
+    }
+
+    /// How fast the newest song plays, in percent: only episodes change.
+    pub fn speed(&self) -> u32 {
+        if self.music.load(Ordering::Relaxed) {
+            100
+        } else {
+            self.settings
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .podcast_speed()
         }
-        length_of(self.held.load(Ordering::SeqCst))
     }
 
     /// Frames the sink keeps back before it hands any on.
@@ -332,6 +364,7 @@ pub struct Crossfader {
     last_factor: u64,
     room: Room,
     converter: Converter,
+    stretcher: Stretcher,
 }
 
 impl Crossfader {
@@ -353,12 +386,14 @@ impl Crossfader {
             room: Box::new(move || room.output_has_room()),
             control,
             converter: Converter::new(None),
+            stretcher: Stretcher::default(),
         }
     }
 
     fn clear(&mut self) {
         self.segments.clear();
         self.fade = None;
+        self.stretcher.reset();
         self.publish();
     }
 
@@ -381,6 +416,8 @@ impl Crossfader {
             newest.map_or(0, |segment| segment.frames() as u64),
             Ordering::SeqCst,
         );
+        mix.stretching
+            .store(self.stretcher.pending() as u64, Ordering::SeqCst);
         if let Some(newest) = newest {
             mix.held_of.store(newest.decision, Ordering::SeqCst);
         }
@@ -509,7 +546,22 @@ impl Crossfader {
         Some(out)
     }
 
-    fn forward(&mut self, samples: Vec<f64>, converter: &mut Converter) -> SinkResult<()> {
+    /// Hands `samples` to the output, at the speed asked for.
+    fn forward(&mut self, mut samples: Vec<f64>, converter: &mut Converter) -> SinkResult<()> {
+        let speed = self.control.mix().speed();
+        if speed != 100 {
+            let mut stretched = Vec::new();
+            self.stretcher.process(&samples, speed, &mut stretched);
+            samples = stretched;
+        } else if !self.stretcher.is_empty() {
+            let mut rest = Vec::new();
+            self.stretcher.flush(&mut rest);
+            rest.append(&mut samples);
+            samples = rest;
+        }
+        if samples.is_empty() {
+            return Ok(());
+        }
         self.inner.write(AudioPacket::Samples(samples), converter)
     }
 }
@@ -534,6 +586,13 @@ impl Sink for Crossfader {
                     break;
                 }
             }
+            let mut rest = Vec::new();
+            self.stretcher.flush(&mut rest);
+            if !rest.is_empty()
+                && let Err(error) = self.inner.write(AudioPacket::Samples(rest), &mut converter)
+            {
+                log::warn!("couldn't play out the end of the episode: {error}");
+            }
             self.converter = converter;
             self.clear();
         }
@@ -546,7 +605,11 @@ impl Sink for Crossfader {
         }
         let hold = self.control.mix().hold_frames();
         // With nothing to hold or held, the packet goes straight on.
-        if self.control.waiting_for_track() || (hold == 0 && self.segments.is_empty()) {
+        let as_it_is = hold == 0
+            && self.segments.is_empty()
+            && self.stretcher.is_empty()
+            && self.control.mix().speed() == 100;
+        if self.control.waiting_for_track() || as_it_is {
             let started = self.started.swap(UNREAD, Ordering::SeqCst);
             if started != UNREAD {
                 self.last_factor = started;
