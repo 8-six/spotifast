@@ -257,6 +257,9 @@ fn status_detail(status: Option<fastframe_theme::Status>, locale: Locale) -> Cow
 }
 
 pub const RADIUS: u8 = 8;
+/// How much of the text colour washes a resting control, and a hovered one.
+pub const CONTROL_WASH: f32 = 0.08;
+pub const CONTROL_HOVER_WASH: f32 = 0.14;
 /// The window's colour between its rounded panels, and around them.
 pub const PANEL_GAP: i8 = 8;
 pub const RADIUS_SMALL: u8 = 4;
@@ -522,9 +525,10 @@ fn apply_to_style(style: &mut egui::Style, palette: &Palette) {
     visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, palette.outline);
     visuals.widgets.noninteractive.fg_stroke = Stroke::new(1.0, palette.text);
     visuals.widgets.inactive.bg_fill = palette.surface;
-    visuals.widgets.inactive.weak_bg_fill = palette.surface;
+    // Buttons and combo boxes wash whatever they sit on.
+    visuals.widgets.inactive.weak_bg_fill = palette.text.gamma_multiply(CONTROL_WASH);
     visuals.widgets.hovered.bg_fill = palette.surface_hover;
-    visuals.widgets.hovered.weak_bg_fill = palette.surface_hover;
+    visuals.widgets.hovered.weak_bg_fill = palette.text.gamma_multiply(CONTROL_HOVER_WASH);
     visuals.widgets.active.bg_fill = palette.surface_active;
     visuals.widgets.active.weak_bg_fill = palette.surface_active;
     visuals.widgets.open.bg_fill = palette.surface_hover;

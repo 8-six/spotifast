@@ -159,12 +159,16 @@ impl ButtonStyle for SoftStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let theme = button.tokens();
         let state = button.state;
+        // A wash of the text colour rather than a surface, so a resting
+        // button shows on a panel and on a card alike.
         let fill = if state.selected {
             theme.foreground
         } else if state.hovered {
-            theme.secondary.hover
+            theme
+                .foreground
+                .gamma_multiply(crate::theme::CONTROL_HOVER_WASH)
         } else {
-            theme.secondary.background
+            theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH)
         };
         let text = if state.selected {
             theme.background
