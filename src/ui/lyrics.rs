@@ -141,9 +141,6 @@ fn end_room(viewport: f32, synced: bool, line_height: f32, content_below: Option
     }
 }
 
-/// How long a line takes to light up or fade.
-const LIGHT_UP_SECONDS: f32 = 0.22;
-
 fn blend(from: egui::Color32, to: egui::Color32, t: f32) -> egui::Color32 {
     let t = t.clamp(0.0, 1.0);
     egui::Color32::from(egui::Rgba::from(from) * (1.0 - t) + egui::Rgba::from(to) * t)
@@ -381,17 +378,16 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
             let mut last_bottom = 0.0;
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
-                let lit = ui.ctx().animate_bool_with_time(
-                    egui::Id::unique("lyric-line").with(index),
-                    is_active,
-                    crate::motion::seconds(ui.ctx(), LIGHT_UP_SECONDS),
+                let lit = crate::motion::tween(
+                    ui.ctx(),
+                    egui::Id::unique("lyric-line").with((&now.uri, index)),
+                    f32::from(u8::from(is_active)),
+                    crate::motion::EMPHASIS,
+                    crate::motion::ENTER,
                 );
                 let color = blend(quiet, palette.accent, lit);
-                let font = if lit > 0.5 {
-                    theme::bold(LINE_SIZE)
-                } else {
-                    theme::regular(LINE_SIZE)
-                };
+                // One weight throughout: a heavier sung line would rewrap.
+                let font = theme::semibold(LINE_SIZE);
                 // A timed line with no words is the band playing on.
                 let text = if line.text.is_empty() && lyrics.synced {
                     "\u{266a}"
@@ -1077,10 +1073,21 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
             let mut last_bottom = 0.0;
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
-                let lit = ui.ctx().animate_bool_with_time(
-                    egui::Id::unique("lyric-line").with(("fullscreen", &now.uri, index)),
-                    is_active,
-                    crate::motion::seconds(ui.ctx(), 0.3),
+                let id = egui::Id::unique("lyric-line").with(("fullscreen", &now.uri, index));
+                let sung = f32::from(u8::from(is_active));
+                let lit = crate::motion::tween(
+                    ui.ctx(),
+                    id,
+                    sung,
+                    crate::motion::EMPHASIS,
+                    crate::motion::ENTER,
+                );
+                let rise = crate::motion::spring(
+                    ui.ctx(),
+                    id.with("size"),
+                    sung,
+                    crate::motion::SPRING_HERO,
+                    0.005,
                 );
                 let color = if lyrics.synced {
                     blend(quiet, app.palette.accent, lit)
@@ -1088,7 +1095,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                     palette.text
                 };
                 let grown = if lyrics.synced {
-                    1.0 + (SUNG_LINE_GROWTH - 1.0) * lit
+                    1.0 + (SUNG_LINE_GROWTH - 1.0) * rise
                 } else {
                     1.0
                 };
