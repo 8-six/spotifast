@@ -149,7 +149,7 @@ pub(crate) fn menu_items(ui: &mut fastframe_ui::MenuUi<'_>, app: &mut App, uri: 
         }
         Some(Status::Done { .. }) | None => {}
     }
-    let quality = app.settings.bitrate;
+    let quality = app.download_quality();
     let outdated = app
         .backend
         .downloads()
@@ -455,7 +455,7 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
         );
         return;
     }
-    let quality = app.settings.bitrate;
+    let quality = app.download_quality();
     let (found, paused, bytes, outdated) = app.backend.downloads().read(|library| {
         (
             entries(library, locale, quality),
@@ -504,7 +504,7 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
                     // Translators: {count} is a number of downloads.
                     gettext(
                         locale,
-                        "{count} downloads were made at another quality than the one you stream at.",
+                        "{count} downloads were made at another quality than the download quality.",
                     )
                     .replace("{count}", &outdated.to_string()),
                 )

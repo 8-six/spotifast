@@ -230,10 +230,11 @@ librespot provides:
   keeps Spotify's audio file on disk exactly as it arrives, still encrypted,
   and librespot plays it from there without streaming. Spotify still
   authorises each play, so a download needs a connection to play. No audio
-  key is stored, and nothing is exported. A download is the file of the
-  streaming quality it was made at; after the quality changes, the Downloads
-  page offers to fetch it again, keeping the old file until the new one is
-  whole. Downloads need Premium and are not offered while Soloist plays.
+  key is stored, and nothing is exported. Downloads have their
+  own quality setting, and a downloaded song plays from its file whatever the
+  streaming quality (a librespot patch in `patches/`). After the download
+  quality changes, the Downloads page offers to fetch older files again,
+  keeping each until the new one is whole. Downloads need Premium and are not offered while Soloist plays.
 - Local files that a playlist lists, played from the local files folder chosen
   in Settings and its subfolders. Spotify keeps only a local file's artist,
   album, title and length, so the player matches each `spotify:local:` entry

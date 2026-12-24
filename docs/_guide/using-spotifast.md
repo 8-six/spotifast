@@ -299,9 +299,9 @@ problems, and pauses, resumes, retries or removes downloads. The queue
 carries on after a restart from where it stopped. A downloaded playlist
 follows its changes: new songs download, and removed ones are deleted unless
 another download holds them. **Settings > Storage** sets how much space
-downloads may take. Removing a download says how much space it freed. After
-you change the streaming quality, the Downloads page offers to download the
-older files again.
+downloads may take. Removing a download says how much space it freed. **Settings >
+Storage** also sets the download quality. After you change it, the Downloads
+page offers to download the older files again.
 
 ## Keyboard and screen readers
 
