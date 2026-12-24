@@ -34,15 +34,18 @@ pub fn engine_config(
     proxy: crate::settings::ProxyConfig,
     tap: std::sync::Arc<crate::vis::AudioTap>,
     eq: crate::eq::SharedEq,
+    mix: crate::crossfade::SharedMix,
 ) -> EngineConfig {
     EngineConfig {
         tap,
         eq,
+        mix,
         device_name: settings.device_name.trim().to_string(),
         bitrate_kbps: settings.bitrate,
         normalisation: settings.normalisation,
         autoplay: settings.autoplay,
-        gapless: settings.gapless,
+        // A crossfade needs the output left running between songs.
+        gapless: settings.gapless || settings.crossfade_seconds > 0,
         buffer_ms: settings.audio_buffer_ms,
         audio_device: settings
             .audio_device
@@ -76,6 +79,8 @@ impl App {
         settings.proxy_password_legacy |= dirs.proxy_secret_file().try_exists().unwrap_or(true);
         let plays = crate::history::History::load(&dirs.history_file());
         let tap = crate::vis::AudioTap::new();
+        let mix = crate::crossfade::SharedMix::default();
+        mix.set_crossfade_seconds(settings.crossfade_seconds);
         let eq = crate::eq::shared();
         if let Ok(mut shared) = eq.lock() {
             *shared = eq_settings(&settings);
@@ -91,6 +96,7 @@ impl App {
             applied_proxy.clone(),
             std::sync::Arc::clone(&tap),
             std::sync::Arc::clone(&eq),
+            std::sync::Arc::clone(&mix),
         );
         let backend = Backend::spawn(
             dirs.clone(),
@@ -516,6 +522,7 @@ impl App {
             held_update: None,
             tap,
             eq,
+            mix,
             #[cfg(feature = "demo")]
             #[cfg(feature = "demo")]
             demo_settings_filter: None,

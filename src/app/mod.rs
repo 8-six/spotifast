@@ -736,6 +736,8 @@ pub struct App {
     pub tap: std::sync::Arc<crate::vis::AudioTap>,
     /// The equalizer as the player's thread reads it.
     pub eq: crate::eq::SharedEq,
+    /// What the player's own audio stages are asked to do.
+    pub mix: crate::crossfade::SharedMix,
     /// Keep the tap fed with the demo's sound.
     #[cfg(feature = "demo")]
     /// What the demo types in the Settings filter.

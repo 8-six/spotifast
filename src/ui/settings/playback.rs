@@ -101,6 +101,7 @@ fn player(app: &App) -> Section {
             )
             .restarts_player()
             .when(built_in),
+            crossfade(app).when(built_in),
             Row::choice(
                 gettext(locale, "Output buffer"),
                 gettext(
@@ -118,6 +119,33 @@ fn player(app: &App) -> Section {
             .when(built_in && cfg!(windows)),
         ],
     )
+}
+
+/// How long songs fade into each other. Changes apply as they are made;
+/// only an output that stops between songs has to be restarted first.
+fn crossfade(app: &App) -> Row {
+    let locale = app.locale;
+    let mut choices = vec![(0, pgettext(locale, "crossfade", "Off"))];
+    choices.extend([2, 4, 6, 8, 12].map(|seconds: u8| (seconds, format!("{seconds} s").into())));
+    let row = Row::choice(
+        gettext(locale, "Crossfade"),
+        gettext(
+            locale,
+            "Fade each song into the next. Songs that follow each other on an album still play without a fade.",
+        ),
+        choices,
+        app.settings.crossfade_seconds,
+        |app, seconds| {
+            app.settings.crossfade_seconds = seconds;
+            app.mix.set_crossfade_seconds(seconds);
+            true
+        },
+    );
+    if app.settings.gapless {
+        row
+    } else {
+        row.restarts_player()
+    }
 }
 
 fn status_control(app: &mut App, ui: &mut Ui, action: Option<Text>) -> bool {

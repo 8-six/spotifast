@@ -1353,6 +1353,7 @@ impl App {
                     self.applied_proxy.clone(),
                     std::sync::Arc::clone(&self.tap),
                     std::sync::Arc::clone(&self.eq),
+                    std::sync::Arc::clone(&self.mix),
                 );
                 self.backend.send(Command::RestartEngine(config));
                 if self.local_ready {
