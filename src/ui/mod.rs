@@ -124,9 +124,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             .show_separator_line(false)
             .frame(Frame::new())
             .show(ui, |ui| topbar::show(app, ui));
-        if app.settings.sidebar_visible {
-            sidebar::show(app, ui);
-        }
+        sidebar::show(app, ui);
         let beside = right_panel_fits(ctx);
         if beside && app.show_queue_panel {
             queue::side_panel(app, ui);
@@ -179,7 +177,11 @@ fn startup_shell(app: &App, ui: &mut egui::Ui) {
 /// than its monitor. Keep the base minimum on very small screens. The right
 /// panel is never counted: it closes when the window has no room for it.
 fn main_min_width(page: f32, sidebar: bool, monitor: Option<f32>) -> f32 {
-    let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
+    let sidebar = if sidebar {
+        SIDEBAR_MIN_WIDTH
+    } else {
+        sidebar::RAIL_WIDTH
+    };
     let desired = sidebar + page;
     // Keep room for the native window frame on a portrait display, even
     // when the library would prefer more width than the screen can hold.
@@ -201,7 +203,11 @@ const REOPEN_MARGIN: f32 = 46.0;
 /// beside the library and a page of `page` points. `open` is whether it held
 /// it last time.
 fn holds_right_panel(width: f32, page: f32, sidebar: bool, open: bool) -> bool {
-    let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
+    let sidebar = if sidebar {
+        SIDEBAR_MIN_WIDTH
+    } else {
+        sidebar::RAIL_WIDTH
+    };
     let needed =
         page.max(PAGE_MIN_BESIDE_PANEL) + theme::SIDE_PANEL_MIN_WIDTH + sidebar + PANEL_GAP_ROOM;
     width >= needed + if open { 0.0 } else { REOPEN_MARGIN }
@@ -1019,7 +1025,10 @@ mod tests {
         assert!(!holds_right_panel(1001.0, 420.0, true, true));
         assert!(!holds_right_panel(1047.0, 420.0, true, false));
         assert!(holds_right_panel(1048.0, 420.0, true, false));
-        assert!(holds_right_panel(800.0, 420.0, false, true), "no library");
+        assert!(
+            holds_right_panel(880.0, 420.0, false, true),
+            "collapsed library"
+        );
         assert!(!holds_right_panel(1002.0, 600.0, true, true), "wider page");
     }
 

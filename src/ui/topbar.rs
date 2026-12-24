@@ -428,23 +428,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         |ui| {
             ui.add_space(BAR_PADDING + left_controls);
             ui.spacing_mut().item_spacing.x = ITEM_SPACING;
-            if !app.settings.sidebar_visible {
-                if nav_button(
-                    ui,
-                    &palette,
-                    Icon::PanelLeft,
-                    true,
-                    super::keys::platform_shortcut(
-                        &gettext(locale, "Show sidebar (Ctrl+B)"),
-                        &gettext(locale, "Show sidebar (Cmd+B)"),
-                    ),
-                )
-                .clicked()
-                {
-                    app.actions.push(Action::ToggleSidebar);
-                }
-                ui.add_space(2.0);
-            }
             if nav_button(
                 ui,
                 &palette,

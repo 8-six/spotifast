@@ -4,12 +4,12 @@ use egui::{Align, CornerRadius, Frame, Layout, Margin, Rect, Sense, Vec2, pos2, 
 
 use crate::api::models::pick_image;
 use crate::app::App;
-use crate::i18n::{Locale, gettext};
+use crate::i18n::{Locale, gettext, pgettext};
 use crate::model::{Action, Dialog, DragEntry, DragTrack, Loadable, Page};
 use crate::settings::{LIKED_SONGS_KEY, LibraryShelf as Filter, LibrarySort};
 use crate::theme::{self, Icon};
 
-const DEFAULT_ROW_HEIGHT: f32 = 46.0;
+const DEFAULT_ROW_HEIGHT: f32 = 50.0;
 const COMPACT_ROW_HEIGHT: f32 = 32.0;
 
 struct Entry {
@@ -395,6 +395,7 @@ fn sort_menu(app: &mut App, ui: &mut egui::Ui, shelf: Filter, selected: LibraryS
                     .push(Action::SetLibrarySort { shelf, sort: *sort });
             }
         }
+        view_items(app, ui);
     });
 }
 
@@ -403,7 +404,7 @@ fn sort_button(ui: &mut egui::Ui, label: &str) -> egui::Response {
     let palette = ui.visuals().text_color();
     let button = fastframe_ui::Button::new(label)
         .size(fastframe_ui::Size::XSmall)
-        .icon(Icon::ArrowUpDown.image(palette, 14.0))
+        .icon(Icon::LayoutList.image(palette, 14.0))
         .style(&crate::look::QUIET);
     ui.add(button)
 }
@@ -437,6 +438,7 @@ fn mixed_sort_menu(app: &mut App, ui: &mut egui::Ui) {
                 app.actions.push(Action::SetLibraryMixedSort(*sort));
             }
         }
+        view_items(app, ui);
     });
 }
 
@@ -573,6 +575,16 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     } else {
         0.0
     };
+    let visible = app.settings.sidebar_visible;
+    // The panel slides between its two widths; `settled` once there.
+    let moving = crate::motion::tween(
+        ui.ctx(),
+        egui::Id::unique("sidebar-width"),
+        if visible { 1.0 } else { 0.0 },
+        crate::motion::STANDARD,
+        crate::motion::MOVE,
+    );
+    let settled = visible && moving >= 1.0;
     let fit = super::yielding_panel(
         ui,
         "sidebar",
@@ -580,24 +592,37 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         app.settings.sidebar_width,
         ui.available_width() - super::topbar::least_width(ui.ctx()) - beside,
     );
+    let width =
+        RAIL_WIDTH + (app.settings.sidebar_width.min(*fit.range.end()) - RAIL_WIDTH) * moving;
+    let rail = !settled && width < RAIL_BELOW;
     let gaps = theme::panel_gaps(true, false);
-    let panel = egui::Panel::left("sidebar")
-        .resizable(true)
-        .default_size(app.settings.sidebar_width)
-        .size_range(fit.range.clone())
+    let margin = Margin {
+        left: 8,
+        right: 8,
+        top,
+        bottom: if expanded_art && !rail { 0 } else { 8 },
+    };
+    let panel = egui::Panel::left(if settled { "sidebar" } else { "sidebar-rail" })
         .show_separator_line(false)
-        .frame(theme::panel_frame(&palette, gaps).inner_margin(Margin {
-            left: 0,
-            right: 0,
-            top,
-            bottom: if expanded_art { 0 } else { 8 },
-        }));
+        .frame(theme::panel_frame(&palette, gaps).inner_margin(margin));
+    let panel = if settled {
+        panel
+            .resizable(true)
+            .default_size(app.settings.sidebar_width)
+            .size_range(fit.range.clone())
+    } else {
+        panel.resizable(false).exact_size(width)
+    };
     let response = panel.show(ui, |ui| {
+        if rail {
+            contents(app, ui, None, true);
+            return;
+        }
         let art_rect = expanded_art.then(|| expanded_art_rect(ui));
         if let Some(rect) = art_rect.filter(|_| !floating_art) {
             reserve_expanded_art(ui, rect);
         }
-        contents(app, ui, art_rect.filter(|_| floating_art));
+        contents(app, ui, art_rect.filter(|_| floating_art), false);
         if let Some(rect) = art_rect {
             if floating_art {
                 paint_grid_art_mask(app, ui, rect);
@@ -607,12 +632,60 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     });
     theme::round_panel(ui, response.response.rect, gaps, &palette);
     let width = response.response.rect.width();
-    if (width - app.settings.sidebar_width).abs() > 1.0
+    if settled
+        && (width - app.settings.sidebar_width).abs() > 1.0
         && super::panel_width_chosen(ui, "sidebar", &fit)
     {
         app.settings.sidebar_width = width;
         app.actions.push(Action::SettingsChanged);
     }
+}
+
+/// The collapsed Library: covers alone, the page open outlined in the
+/// accent, each naming itself under the pointer.
+fn rail_list(app: &mut App, ui: &mut egui::Ui, entries: &[Entry], custom_order: bool) {
+    let palette = app.palette;
+    let current_page = app.page().clone();
+    super::widgets::virtual_rows(ui, entries.len(), RAIL_ROW, |ui, index| {
+        let entry = &entries[index];
+        let (_, rect) = ui.allocate_space(vec2(ui.available_width(), RAIL_ROW));
+        let cover = Rect::from_center_size(rect.center(), Vec2::splat(RAIL_ART));
+        let id = ui
+            .scope_id()
+            .with(("library-rail", &entry.uri, entry.liked, index));
+        let response = ui.interact(cover, id, Sense::click());
+        response.widget_info(|| {
+            egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &entry.name)
+        });
+        let radius = if entry.round { RAIL_ART / 2.0 } else { 4.0 };
+        if entry.liked {
+            liked_cover(ui, cover, radius);
+        } else if entry.folder.is_some() {
+            ui.painter().rect_filled(cover, 4.0, palette.surface);
+            theme::paint_icon(ui, Icon::Library, cover, 20.0, palette.secondary);
+        } else {
+            super::widgets::paint_cover(
+                ui,
+                &palette,
+                entry.image.as_deref(),
+                cover,
+                radius,
+                if entry.round { Icon::User } else { Icon::Music },
+                Some(app.backend.art()),
+            );
+        }
+        if entry.folder.is_none() && entry.page == current_page {
+            ui.painter().rect_stroke(
+                cover.expand(2.0),
+                if entry.round { RAIL_ART / 2.0 } else { 6.0 },
+                egui::Stroke::new(2.0, palette.accent),
+                egui::StrokeKind::Outside,
+            );
+        }
+        theme::focus_ring(ui, &response);
+        let response = response.on_hover_text(&entry.name);
+        finish_entry_interaction(app, ui, &response, entry, false, custom_order, false);
+    });
 }
 
 fn expanded_art_rect(ui: &egui::Ui) -> Rect {
@@ -1160,31 +1233,18 @@ impl Anchor {
     }
 }
 
-/// Draw Library navigation, shelf controls, search, and the visible rows.
-/// Playlist ownership and text filters are applied before ordering and pin placement.
-fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
+/// The panel's heading: the Library, a new playlist and the arrow that
+/// collapses it.
+fn library_header(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    let filter_id = egui::Id::unique("sidebar-filter");
-    // No filter lists everything together, newest played first.
-    let mut chosen = ui
-        .data(|data| data.get_temp::<Option<Filter>>(filter_id))
-        .unwrap_or_default();
-    let show_search_id = egui::Id::unique("sidebar-show-search");
-    let mut show_search = ui
-        .data(|data| data.get_temp::<bool>(show_search_id))
-        .unwrap_or(false);
-
-    let mut focus_search = false;
-
     ui.horizontal(|ui| {
         ui.add_space(HEADER_PADDING + 4.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.add_space(HEADER_PADDING);
             ui.spacing_mut().item_spacing.x = 4.0;
             if theme::icon_button(
                 ui,
-                Icon::PanelLeft,
+                Icon::ChevronLeft,
                 16.0,
                 palette.secondary,
                 palette.text,
@@ -1214,31 +1274,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                     add_uris: Vec::new(),
                 }));
             }
-            if theme::icon_button(
-                ui,
-                Icon::Search,
-                16.0,
-                palette.secondary,
-                palette.text,
-                &gettext(locale, "Search Your Library"),
-            )
-            .clicked()
-            {
-                show_search = !show_search;
-                if show_search {
-                    focus_search = true;
-                } else {
-                    app.library.filter.clear();
-                }
-            }
-            // The buttons come first; the heading takes the space left,
-            // a little smaller where a translation runs long, and gives way
-            // to them in the narrowest sidebar, where the icon still names
-            // the section.
+            // The buttons come first; the heading takes the space left, a
+            // little smaller where a translation runs long, and gives way to
+            // them in the narrowest panel, where the glyph still names it.
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                theme::icon(ui, Icon::Library, 18.0, palette.text);
                 let heading = gettext(locale, "Library");
                 let room = ui.available_width() - 4.0;
-                let fits = [17.0, 15.0, 13.0].into_iter().find(|&size| {
+                let fits = [16.0, 14.0, 13.0].into_iter().find(|&size| {
                     ui.painter()
                         .layout_no_wrap(heading.to_string(), theme::bold(size), palette.text)
                         .size()
@@ -1251,86 +1294,171 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             });
         });
     });
-    ui.add_space(8.0);
+}
 
-    // One line that scrolls sideways, fading at the edge it goes past.
-    Frame::new()
-        .inner_margin(Margin::symmetric(HEADER_PADDING as i8, 0))
-        .show(ui, |ui| {
-            super::widgets::chip_row(ui, filter_id.with("row"), palette.panel, |ui| {
-                ui.spacing_mut().item_spacing.x = 6.0;
-                for (value, label) in [
-                    (Filter::Playlists, gettext(locale, "Playlists")),
-                    (Filter::Albums, gettext(locale, "Albums")),
-                    (Filter::Artists, gettext(locale, "Artists")),
-                    (Filter::Podcasts, gettext(locale, "Podcasts")),
-                ] {
-                    if theme::chip(ui, &label, chosen == Some(value)).clicked() {
-                        // Clicking the chosen filter again shows everything.
-                        chosen = (chosen != Some(value)).then_some(value);
-                    }
-                }
-                if chosen == Some(Filter::Playlists) {
-                    // Translators: Library filter for playlists created by the signed-in user.
-                    let label = gettext(locale, "By You");
-                    let by_you = app.settings.library_by_you;
-                    let response = theme::chip(ui, &label, by_you);
-                    response.widget_info(|| {
-                        egui::WidgetInfo::selected(
-                            egui::Role::Button,
-                            ui.is_enabled(),
-                            by_you,
-                            &*label,
-                        )
-                    });
-                    if response.clicked() {
-                        app.actions.push(Action::SetLibraryByYou(!by_you));
-                    }
-                }
-                // Artists are not downloaded, so their shelf has nothing to narrow.
-                if chosen != Some(Filter::Artists) && app.can_download() {
-                    // Translators: Library filter for what is downloaded.
-                    let label = gettext(locale, "Downloaded");
-                    let downloaded = app.settings.library_downloaded;
-                    let response = theme::chip(ui, &label, downloaded);
-                    response.widget_info(|| {
-                        egui::WidgetInfo::selected(
-                            egui::Role::Button,
-                            ui.is_enabled(),
-                            downloaded,
-                            &*label,
-                        )
-                    });
-                    if response.clicked() {
-                        app.actions.push(Action::SetLibraryDownloaded(!downloaded));
-                    }
-                }
-            });
-        });
-    ui.add_space(8.0);
-    ui.horizontal(|ui| {
-        ui.add_space(HEADER_PADDING - 4.0);
-        match chosen {
-            Some(shelf) => {
-                let sort = selected_sort(app, shelf);
-                sort_menu(app, ui, shelf, sort);
-            }
-            None => mixed_sort_menu(app, ui),
-        }
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            ui.add_space(HEADER_PADDING);
-            let grid = app.settings.sidebar_grid;
-            let (icon, label) = if grid {
-                (Icon::LayoutList, gettext(locale, "Show as list"))
-            } else {
-                (Icon::LayoutGrid, gettext(locale, "Show as grid"))
-            };
-            if theme::icon_button(ui, icon, 16.0, palette.secondary, palette.text, &label).clicked()
+/// The list and grid choice at the end of the order's menu.
+fn view_items(app: &mut App, menu: &mut fastframe_ui::MenuUi<'_>) {
+    let grid = app.settings.sidebar_grid;
+    let palette = app.palette;
+    let locale = app.locale;
+    super::widgets::menu_separator(menu, &palette);
+    let (icon, label) = if grid {
+        (Icon::LayoutList, gettext(locale, "Show as list"))
+    } else {
+        (Icon::LayoutGrid, gettext(locale, "Show as grid"))
+    };
+    if super::widgets::menu_item(menu, &palette, Some(icon), &label) {
+        app.actions.push(Action::SetLibraryGrid(!grid));
+    }
+}
+
+/// Draw Library navigation, shelf controls, search, and the visible rows.
+/// Playlist ownership and text filters are applied before ordering and pin placement.
+fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>, rail: bool) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let filter_id = egui::Id::unique("sidebar-filter");
+    // No filter lists everything together, newest played first.
+    let mut chosen = ui
+        .data(|data| data.get_temp::<Option<Filter>>(filter_id))
+        .unwrap_or_default();
+    let show_search_id = egui::Id::unique("sidebar-show-search");
+    let mut show_search = ui
+        .data(|data| data.get_temp::<bool>(show_search_id))
+        .unwrap_or(false);
+
+    let mut focus_search = false;
+
+    if rail {
+        ui.vertical_centered(|ui| {
+            if theme::icon_button(
+                ui,
+                Icon::ChevronRight,
+                18.0,
+                palette.secondary,
+                palette.text,
+                super::keys::platform_shortcut(
+                    &gettext(locale, "Show sidebar (Ctrl+B)"),
+                    &gettext(locale, "Show sidebar (Cmd+B)"),
+                ),
+            )
+            .clicked()
             {
-                app.actions.push(Action::SetLibraryGrid(!grid));
+                app.actions.push(Action::ToggleSidebar);
             }
         });
-    });
+        ui.add_space(8.0);
+    } else {
+        library_header(app, ui);
+        ui.add_space(8.0);
+        Frame::new()
+            .inner_margin(Margin::symmetric(HEADER_PADDING as i8, 0))
+            .show(ui, |ui| {
+                super::widgets::chip_row(ui, filter_id.with("row"), palette.panel, |ui| {
+                    ui.spacing_mut().item_spacing.x = 6.0;
+                    let all = pgettext(locale, "filter", "All");
+                    if theme::chip(ui, &all, chosen.is_none()).clicked() {
+                        chosen = None;
+                    }
+                    for (value, label) in [
+                        (Filter::Playlists, gettext(locale, "Playlists")),
+                        (Filter::Albums, gettext(locale, "Albums")),
+                        (Filter::Artists, gettext(locale, "Artists")),
+                        (Filter::Podcasts, gettext(locale, "Podcasts")),
+                    ] {
+                        if theme::chip(ui, &label, chosen == Some(value)).clicked() {
+                            // Clicking the chosen filter again shows everything.
+                            chosen = (chosen != Some(value)).then_some(value);
+                        }
+                    }
+                    if chosen == Some(Filter::Playlists) {
+                        // Translators: Library filter for playlists created by the signed-in user.
+                        let label = gettext(locale, "By You");
+                        let by_you = app.settings.library_by_you;
+                        let response = theme::chip(ui, &label, by_you);
+                        response.widget_info(|| {
+                            egui::WidgetInfo::selected(
+                                egui::Role::Button,
+                                ui.is_enabled(),
+                                by_you,
+                                &*label,
+                            )
+                        });
+                        if response.clicked() {
+                            app.actions.push(Action::SetLibraryByYou(!by_you));
+                        }
+                    }
+                    // Artists are not downloaded, so their shelf has nothing to narrow.
+                    if chosen != Some(Filter::Artists) && app.can_download() {
+                        // Translators: Library filter for what is downloaded.
+                        let label = gettext(locale, "Downloaded");
+                        let downloaded = app.settings.library_downloaded;
+                        let response = theme::chip(ui, &label, downloaded);
+                        response.widget_info(|| {
+                            egui::WidgetInfo::selected(
+                                egui::Role::Button,
+                                ui.is_enabled(),
+                                downloaded,
+                                &*label,
+                            )
+                        });
+                        if response.clicked() {
+                            app.actions.push(Action::SetLibraryDownloaded(!downloaded));
+                        }
+                    }
+                });
+            });
+        ui.add_space(8.0);
+        ui.horizontal(|ui| {
+            ui.add_space(HEADER_PADDING);
+            if theme::icon_button(
+                ui,
+                Icon::Search,
+                16.0,
+                if show_search {
+                    palette.text
+                } else {
+                    palette.secondary
+                },
+                palette.text,
+                &gettext(locale, "Search Your Library"),
+            )
+            .clicked()
+            {
+                show_search = !show_search;
+                if show_search {
+                    focus_search = true;
+                } else {
+                    app.library.filter.clear();
+                }
+            }
+            if show_search {
+                let response = super::widgets::search_field(
+                    ui,
+                    &palette,
+                    app.locale,
+                    egui::Id::unique("sidebar-search"),
+                    &mut app.library.filter,
+                    &gettext(locale, "Search in Your Library"),
+                    ui.available_width() - HEADER_PADDING,
+                );
+                if focus_search {
+                    response.request_focus();
+                }
+            } else {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    ui.add_space(HEADER_PADDING);
+                    match chosen {
+                        Some(shelf) => {
+                            let sort = selected_sort(app, shelf);
+                            sort_menu(app, ui, shelf, sort);
+                        }
+                        None => mixed_sort_menu(app, ui),
+                    }
+                });
+            }
+        });
+    }
     let everything = chosen.is_none();
     let filter = chosen.unwrap_or(Filter::Playlists);
     let sort = if everything {
@@ -1352,21 +1480,6 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
         data.insert_temp(filter_id, chosen);
         data.insert_temp(show_search_id, show_search);
     });
-    if show_search {
-        ui.add_space(4.0);
-        let response = super::widgets::search_field(
-            ui,
-            &palette,
-            app.locale,
-            egui::Id::unique("sidebar-search"),
-            &mut app.library.filter,
-            &gettext(locale, "Search in Your Library"),
-            ui.available_width() - 4.0,
-        );
-        if focus_search {
-            response.request_focus();
-        }
-    }
     ui.add_space(6.0);
 
     // Make sure the selected shelf is loading.
@@ -1601,6 +1714,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             {
                 super::widgets::scroll_during_drag(ui);
             }
+            // Collapsed, the covers are all there is room to say.
+            if rail {
+                rail_list(app, ui, &entries, custom_order);
+                if let Some(page) = more_page {
+                    super::widgets::load_more_when_near_end(ui, app, page, true);
+                }
+                return;
+            }
             if loading {
                 super::widgets::loading_row(ui, &palette, app.locale);
             }
@@ -1726,8 +1847,18 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 // click on it does not also play from the row.
                 let mut cover_took_click = false;
                 if ui.is_rect_visible(rect) {
-                    if active || response.hovered() {
-                        ui.painter().rect_filled(rect, 0.0, palette.surface);
+                    if active {
+                        ui.painter().rect_filled(
+                            rect,
+                            CornerRadius::same(ROW_RADIUS),
+                            palette.surface,
+                        );
+                    } else if response.hovered() {
+                        ui.painter().rect_filled(
+                            rect,
+                            CornerRadius::same(ROW_RADIUS),
+                            super::widgets::row_hover_fill(&palette),
+                        );
                     }
                     if drop_hover {
                         ui.painter().rect_filled(
@@ -1825,14 +1956,14 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                             Vec2::splat(ROW_ART),
                         );
                         if entry.liked {
-                            liked_cover(ui, cover_rect, 3.0);
+                            liked_cover(ui, cover_rect, 4.0);
                         } else {
                             super::widgets::paint_cover(
                                 ui,
                                 &palette,
                                 entry.image.as_deref(),
                                 cover_rect,
-                                if entry.round { ROW_ART / 2.0 } else { 3.0 },
+                                if entry.round { ROW_ART / 2.0 } else { 4.0 },
                                 if entry.round { Icon::User } else { Icon::Music },
                                 Some(app.backend.art()),
                             );
@@ -1956,11 +2087,19 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
 }
 
 const EXPANDED_ART_GAP: f32 = 10.0;
-const LIBRARY_ITEM_PADDING: f32 = 16.0;
+const LIBRARY_ITEM_PADDING: f32 = 8.0;
 /// The cover of a list row.
-const ROW_ART: f32 = 34.0;
-/// The room the Library's headings keep from the panel's edges.
-const HEADER_PADDING: f32 = 12.0;
+const ROW_ART: f32 = 38.0;
+/// The room the Library's headings keep from the panel's edges, and the
+/// rows' corners.
+const HEADER_PADDING: f32 = 4.0;
+const ROW_RADIUS: u8 = 8;
+/// The collapsed Library: its width, its covers and their rows.
+pub(crate) const RAIL_WIDTH: f32 = 72.0;
+const RAIL_ART: f32 = 46.0;
+const RAIL_ROW: f32 = 54.0;
+/// Narrower than this while it moves, the panel shows the collapsed list.
+const RAIL_BELOW: f32 = 160.0;
 const GRID_MIN_CARD_WIDTH: f32 = 108.0;
 const GRID_MAX_COLUMNS: usize = 4;
 const GRID_TEXT_HEIGHT: f32 = 44.0;

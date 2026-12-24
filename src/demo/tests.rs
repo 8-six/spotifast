@@ -86,7 +86,7 @@ fn the_library_heading_never_overlaps_its_buttons() {
             app.locale = locale;
             app.settings.sidebar_width = width;
             let heading = crate::i18n::gettext(locale, "Library").into_owned();
-            let search = crate::i18n::gettext(locale, "Search Your Library").into_owned();
+            let create = crate::i18n::gettext(locale, "Create a playlist").into_owned();
             let mut last = None;
             for _ in 0..2 {
                 let mut output = ctx.run_ui(
@@ -121,9 +121,9 @@ fn the_library_heading_never_overlaps_its_buttons() {
             let button = tree
                 .nodes
                 .iter()
-                .find(|(_, node)| node.label() == Some(search.as_str()))
+                .find(|(_, node)| node.label() == Some(create.as_str()))
                 .and_then(|(_, node)| node.bounds())
-                .expect("the Search Your Library button");
+                .expect("the Create a playlist button");
             if let Some(label) = label {
                 assert!(
                     f64::from(label.right()) <= button.x0,
@@ -1857,25 +1857,30 @@ fn the_podcasts_shelf_leaves_out_audiobooks() {
 fn library_grid_toggle_is_accessible_and_persistent() {
     use egui::accesskit::{Action as AccessibleAction, Role};
     let (ctx, mut app) = accessible_app("library-grid-toggle");
-    let tree = accessible_frame(&ctx, &mut app, vec![]);
-    let grid = accessible_node(&tree, "Show as grid", Role::Button);
-    accessible_frame(
-        &ctx,
-        &mut app,
-        vec![accessible_action(grid, AccessibleAction::Click, None)],
-    );
+    let click = |app: &mut App, node| {
+        accessible_frame(
+            &ctx,
+            app,
+            vec![accessible_action(node, AccessibleAction::Click, None)],
+        );
+    };
+    // The list and grid choice closes the order's menu.
+    let choose = |app: &mut App, view: &str| {
+        accessible_frame(&ctx, app, vec![]);
+        let tree = accessible_frame(&ctx, app, vec![]);
+        click(app, accessible_node(&tree, "Recently played", Role::Button));
+        let tree = accessible_frame(&ctx, app, vec![]);
+        click(app, accessible_node(&tree, view, Role::Button));
+    };
+    choose(&mut app, "Show as grid");
     assert!(app.settings.sidebar_grid);
 
+    accessible_frame(&ctx, &mut app, vec![]);
     let tree = accessible_frame(&ctx, &mut app, vec![]);
-    let list = accessible_node(&tree, "Show as list", Role::Button);
     assert!(tree.nodes.iter().any(|(_, node)| {
         node.role() == Role::Button && node.label() == Some("Discover Weekly")
     }));
-    accessible_frame(
-        &ctx,
-        &mut app,
-        vec![accessible_action(list, AccessibleAction::Click, None)],
-    );
+    choose(&mut app, "Show as list");
     assert!(!app.settings.sidebar_grid);
     app.backend.shutdown();
 }
