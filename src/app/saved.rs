@@ -88,6 +88,7 @@ impl App {
     }
 
     pub(super) fn set_saved_state(&mut self, uri: String, saved: bool) {
+        self.liked_ids.painted.remove(&uri);
         self.saved.insert(uri.clone(), saved);
         let Some(key) = self.track_recordings.get(&uri).cloned() else {
             return;
@@ -122,7 +123,7 @@ impl App {
         let mut batch = Vec::new();
         for uri in uris {
             if uri.is_empty()
-                || self.saved.contains_key(&uri)
+                || (self.saved.contains_key(&uri) && !self.liked_ids.painted.contains(&uri))
                 || self.saved_pending.contains(&uri)
                 || uri.starts_with("spotify:local")
             {

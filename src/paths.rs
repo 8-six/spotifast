@@ -232,6 +232,13 @@ impl AppDirs {
             .join(format!("{}.json", path_component(playlist_id)))
     }
 
+    /// The songs known to be liked, painted before Spotify answers.
+    pub fn liked_ids_file(&self, account_id: &str) -> PathBuf {
+        self.cache
+            .join("liked-ids")
+            .join(account_file_name(account_id))
+    }
+
     pub fn liked_songs_cache_file(&self, account_id: &str) -> PathBuf {
         self.cache
             .join("liked-songs")
@@ -262,9 +269,15 @@ impl AppDirs {
 
     /// Every cache that holds an account's library: the playlist pages and
     /// the snapshots. Signing out removes them all.
-    pub fn account_cache_dirs(&self) -> [PathBuf; 4] {
+    pub fn account_cache_dirs(&self) -> [PathBuf; 5] {
         let [library, home, liked] = self.account_snapshot_dirs();
-        [self.playlist_cache_dir(), library, home, liked]
+        [
+            self.playlist_cache_dir(),
+            library,
+            home,
+            liked,
+            self.cache.join("liked-ids"),
+        ]
     }
 
     pub fn ensure(&self) -> std::io::Result<()> {

@@ -42,6 +42,7 @@ mod frame;
 mod home;
 mod launch;
 mod library;
+mod liked_ids;
 mod liked_songs;
 mod links;
 mod local_files;
@@ -439,6 +440,8 @@ pub struct App {
     pub history_index: usize,
 
     pub saved: HashMap<String, bool>,
+    /// Hearts painted from disk. See `liked_ids.rs`.
+    liked_ids: liked_ids::LikedIds,
     saved_pending: HashSet<String>,
     /// Spotify may expose one recording under several market-specific track
     /// URIs. Map those URIs to the recording identity returned by the API.
