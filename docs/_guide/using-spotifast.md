@@ -791,10 +791,11 @@ and albums played on this computer over the last 7 days, 4 weeks, 6 months,
 counts as it does for the Recent list. Click a song to play the ranking from
 there, or an artist or album to open its page.
 
-These statistics are kept in `stats.json`, apart from the history and for much
-longer (the last 150,000 plays), and are never uploaded. Plays on other devices
-are not included: Spotify reports only the last fifty of them. The first time,
-the page starts from the plays already in the history. **Clear history** in
+These statistics are kept in the `stats` folder, one file per account, apart
+from the history and for much longer (the last 150,000 plays), and are never
+uploaded. **Clear statistics** at the end of the page deletes them after asking. Plays on other devices
+are not included: Spotify reports only the last fifty of them. The first account to
+use the page starts from the plays already in the history. **Clear history** in
 Settings → Storage deletes them too.
 
 On Windows, the main window's minimize, maximize, and close buttons share the

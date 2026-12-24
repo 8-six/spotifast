@@ -743,3 +743,29 @@ fn paused_synced_lyrics_do_not_repaint_continuously() {
         }
     }
 }
+
+/// Each account has its own listening statistics, and only the first
+/// one starts from the shared play history.
+#[test]
+fn listening_statistics_belong_to_their_account() {
+    let mut app = test_app("stats-accounts");
+    app.plays.record(
+        Track {
+            uri: "spotify:track:old".into(),
+            ..Track::default()
+        },
+        jiff::Timestamp::now(),
+    );
+    let now = jiff::Timestamp::now().as_second();
+    let plays = |app: &mut App| {
+        app.stats
+            .summary(crate::stats::Period::AllTime, now + 1)
+            .plays
+    };
+    app.last_account = Some("alice".into());
+    app.sync_stats_account();
+    assert_eq!(plays(&mut app), 1);
+    app.last_account = Some("bob".into());
+    app.sync_stats_account();
+    assert_eq!(plays(&mut app), 0);
+}

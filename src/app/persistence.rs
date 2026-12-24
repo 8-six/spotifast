@@ -133,7 +133,7 @@ impl App {
         self.save_settings();
         self.save_session();
         self.finish_listening();
-        self.stats.save(&self.files, &self.dirs.stats_file());
+        self.save_stats();
     }
 
     /// Write the restorable session: page, recents, resume point, sorts.

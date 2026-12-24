@@ -284,6 +284,9 @@ The Web API and librespot do not provide these features:
   support its protocol. Spotifast's pins are local and are stored in
   `settings.json`. See [issue #31](https://github.com/crmne/spotifast/issues/31).
 - **Editing playlist folders.** librespot can only read them.
+- **Writer and producer credits.** Spotify shows them only through a private
+  request of its own apps, which librespot does not make and Spotifast cannot
+  verify.
 - **Smart Shuffle, Jam, Blend, and similar Spotify features.** Spotify
   generates these for its own clients. Spotifast's **Smart shuffle** is its own:
   it reorders a list on this computer and mixes in songs from the list's radio

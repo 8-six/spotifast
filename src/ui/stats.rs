@@ -91,7 +91,44 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     }
     ui.add_space(24.0);
     songs(app, ui, &summary);
+    ui.add_space(24.0);
+    clearing(app, ui);
     ui.add_space(16.0);
+}
+
+/// The button that deletes the statistics, asking once before it does.
+fn clearing(app: &mut App, ui: &mut Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    ui.horizontal_wrapped(|ui| {
+        if app.stats_clear_armed {
+            theme::text(
+                ui,
+                gettext(
+                    locale,
+                    "Delete all listening statistics? This cannot be undone.",
+                ),
+                theme::regular(13.0),
+                palette.secondary,
+            );
+            if theme::soft_button(ui, &palette, None, &gettext(locale, "Delete"), false).clicked() {
+                app.actions.push(Action::ClearStats(true));
+            }
+            if theme::soft_button(ui, &palette, None, &gettext(locale, "Cancel"), false).clicked() {
+                app.actions.push(Action::ClearStats(false));
+            }
+        } else if theme::soft_button(
+            ui,
+            &palette,
+            Some(Icon::Trash),
+            &gettext(locale, "Clear statistics"),
+            false,
+        )
+        .clicked()
+        {
+            app.actions.push(Action::ClearStats(false));
+        }
+    });
 }
 
 pub fn period_label(locale: Locale, period: Period) -> std::borrow::Cow<'static, str> {
