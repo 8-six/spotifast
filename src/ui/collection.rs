@@ -2333,6 +2333,19 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
         );
     } else if entry.visible.is_empty()
         && !needle.is_empty()
+        && !table.can_load_more
+        && !table.loading
+        && table.error.is_none()
+    {
+        widgets::empty_state(
+            ui,
+            &palette,
+            Icon::Search,
+            &gettext(locale, "No results for “{query}”").replace("{query}", table.filter.trim()),
+            &gettext(locale, "Try fewer words, or check the spelling."),
+        );
+    } else if entry.visible.is_empty()
+        && !needle.is_empty()
         && table.can_load_more
         && !table.loading
         && table.error.is_none()

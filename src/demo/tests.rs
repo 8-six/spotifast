@@ -12470,3 +12470,29 @@ fn the_search_field_starts_at_the_page_panel() {
     assert!(field >= arrow && field < arrow + 24.0);
     app.backend.shutdown();
 }
+
+/// A filter that matches no song says so instead of leaving the page bare.
+#[test]
+fn a_filter_with_no_matches_says_so() {
+    let (ctx, mut app) = accessible_app("filter-nothing");
+    app.open(Page::Playlist("pl1".into()));
+    if let Some(page) = app.playlist_pages.get_mut("pl1") {
+        page.filter = "zzzz".into();
+    }
+    let mut output = ctx.run_ui(
+        egui::RawInput {
+            screen_rect: Some(egui::Rect::from_min_size(
+                egui::Pos2::ZERO,
+                egui::vec2(1280.0, 800.0),
+            )),
+            ..Default::default()
+        },
+        |ui| app.frame_ui(ui),
+    );
+    output.textures_delta.clear();
+    assert!(output.shapes.iter().any(|shape| {
+        matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text.contains("zzzz"))
+            && !matches!(&shape.shape, egui::Shape::Text(text) if text.galley.job.text == "zzzz")
+    }));
+    app.backend.shutdown();
+}
