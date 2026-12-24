@@ -111,7 +111,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         );
     }
     let playing_view = now_playing::progress(app, ctx);
-    player_bar::show(app, ui);
+    let player = player_bar::reserve(app, ui);
     // The room above the player bar, which the Now Playing view covers.
     let above = ui.available_rect_before_wrap();
     if app.lyrics_fullscreen.is_some() {
@@ -146,6 +146,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if playing_view > 0.0 {
         now_playing::show(app, ui, above, playing_view);
     }
+    player_bar::draw(app, ui, player);
     keep_room_for_panels(app, ctx);
     devices::popup(app, ctx);
     dialogs::show(app, ctx);

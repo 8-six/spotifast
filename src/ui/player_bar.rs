@@ -47,107 +47,132 @@ pub(crate) fn end_tint_session(ctx: &egui::Context) {
     ctx.data_mut(|data| data.remove::<u64>(egui::Id::unique(TINT_SESSION_ID)));
 }
 
+/// The bar alone, taking its place and drawn in it at once.
+#[cfg(test)]
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
-    let palette = app.palette;
-    // A rounded panel of its own, like the others above it.
-    let fill = eased_fill(ui.ctx(), palette.panel, app.now_playing_tint());
+    let place = reserve(app, ui);
+    draw(app, ui, place);
+}
+
+/// Takes the bar's place at the window's foot and returns it. The bar is
+/// drawn there by [`draw`] after the page, so that Tab reaches it last, in
+/// the order the window is read.
+pub fn reserve(app: &App, ui: &mut egui::Ui) -> Rect {
     egui::Panel::bottom("player-bar")
         .exact_size(theme::PLAYER_BAR_HEIGHT)
         .resizable(false)
         .show_separator_line(false)
-        .frame(Frame::new().fill(palette.window).inner_margin(Margin {
-            left: theme::PANEL_GAP,
-            right: theme::PANEL_GAP,
-            top: 0,
-            bottom: theme::PANEL_GAP,
-        }))
-        .show(ui, |ui| {
-            let now = app.now_playing();
-            // The whole panel, behind everything else.
-            let behind = ui.max_rect();
-            ui.painter().rect_filled(behind, theme::PANEL_RADIUS, fill);
-            // What the controls share: the panel within its padding, above
-            // the seek line.
-            let rect = Rect::from_min_max(
-                pos2(behind.left() + BAR_INSET, behind.top()),
-                pos2(
-                    behind.right() - BAR_INSET - GROUP_PADDING,
-                    behind.bottom() - 2.0,
-                ),
-            );
-            if visualizer(app, ui, behind, now.as_ref()) {
-                // Out of focus the visualizer holds and asks for nothing.
-                if ui.input(|input| input.focused) {
-                    theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
-                }
-            }
-            // Its empty space is the visualizer's control, as Winamp's
-            // visualizer was: a click moves to the next mode. The controls
-            // drawn after it take their own clicks.
-            let empty =
-                (app.settings.player_bar_vis_click && app.visualizers_available()).then(|| {
-                    ui.interact(
-                        behind,
-                        ui.scope_id().with("player-bar-visualizer"),
-                        Sense::click(),
-                    )
-                });
-            if empty.as_ref().is_some_and(egui::Response::clicked) {
-                app.actions.push(Action::CyclePlayerBarVis);
-            }
-            let width = rect.width();
-            let side = (width * 0.32).clamp(240.0, 440.0);
-            // The bar's middle, above the seek line. The transport stands in
-            // the middle of the panel, whatever the padding beside it.
-            let cy = rect.center().y;
-            let left = Rect::from_min_size(rect.min, vec2(side, rect.height()));
-            let center = Rect::from_center_size(
-                pos2(behind.center().x, cy),
-                vec2((width - 2.0 * side).max(0.0), rect.height()),
-            );
+        .frame(Frame::new().fill(app.palette.window))
+        .show(ui, |_| {})
+        .response
+        .rect
+}
 
-            // egui's cross-axis centring is unreliable across nested layouts of
-            // mixed heights, so each region is placed in an explicit band that
-            // is sized to its content and centred on the bar's midline.
-            // While Now Playing has the song, its words here hand over to it.
-            let handed = super::now_playing::shown_progress(ui.ctx());
-            ui.scope(|ui| {
-                ui.multiply_opacity(1.0 - handed);
-                if handed >= 1.0 {
-                    ui.disable();
-                }
-                now_playing_block(app, ui, left, now.as_ref());
-            });
-
-            transport(app, ui, now.as_ref(), center);
-            seek_line(app, ui, now.as_ref(), behind);
-            // Rounds the visualizer's and the seek line's corners too.
-            theme::round_panel(ui, behind, Margin::ZERO, &palette);
-
-            let right_band =
-                Rect::from_min_size(pos2(rect.right() - side, cy - 16.0), vec2(side, 32.0));
-            let mut right_ui = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(right_band)
-                    .layout(Layout::right_to_left(Align::Center)),
-            );
-            let transport_right = center.center().x + transport_width() / 2.0 + GROUP_PADDING;
-            let badge = extras(app, &mut right_ui, now.as_ref(), transport_right);
-            // An open tooltip stays while the pointer is inside its widget's
-            // rect, and this one spans the bar: offer it only while the empty
-            // space itself is hovered, not the controls over it. The format
-            // badge takes no clicks, so egui also calls the space behind it
-            // hovered; its own tooltip is the one to show there (#1512).
-            if let Some(empty) = empty
-                && empty.hovered()
-                && !badge.is_some_and(|badge| badge.hovered())
-            {
-                empty.on_hover_text_at_pointer(gettext(
-                    app.locale,
-                    "Click to change the visualizer",
-                ));
+pub fn draw(app: &mut App, ui: &mut egui::Ui, place: Rect) {
+    let palette = app.palette;
+    // A rounded panel of its own, like the others above it.
+    let fill = eased_fill(ui.ctx(), palette.panel, app.now_playing_tint());
+    let inner = place - margins();
+    let mut child = ui.new_child(
+        UiBuilder::new()
+            .id_salt("player-bar")
+            .max_rect(inner)
+            .layout(Layout::top_down(Align::Min)),
+    );
+    child.set_clip_rect(place);
+    let ui = &mut child;
+    {
+        let now = app.now_playing();
+        // The whole panel, behind everything else.
+        let behind = ui.max_rect();
+        ui.painter().rect_filled(behind, theme::PANEL_RADIUS, fill);
+        // What the controls share: the panel within its padding, above
+        // the seek line.
+        let rect = Rect::from_min_max(
+            pos2(behind.left() + BAR_INSET, behind.top()),
+            pos2(
+                behind.right() - BAR_INSET - GROUP_PADDING,
+                behind.bottom() - 2.0,
+            ),
+        );
+        if visualizer(app, ui, behind, now.as_ref()) {
+            // Out of focus the visualizer holds and asks for nothing.
+            if ui.input(|input| input.focused) {
+                theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
             }
+        }
+        // Its empty space is the visualizer's control, as Winamp's
+        // visualizer was: a click moves to the next mode. The controls
+        // drawn after it take their own clicks.
+        let empty = (app.settings.player_bar_vis_click && app.visualizers_available()).then(|| {
+            ui.interact(
+                behind,
+                ui.scope_id().with("player-bar-visualizer"),
+                Sense::click(),
+            )
         });
+        if empty.as_ref().is_some_and(egui::Response::clicked) {
+            app.actions.push(Action::CyclePlayerBarVis);
+        }
+        let width = rect.width();
+        let side = (width * 0.32).clamp(240.0, 440.0);
+        // The bar's middle, above the seek line. The transport stands in
+        // the middle of the panel, whatever the padding beside it.
+        let cy = rect.center().y;
+        let left = Rect::from_min_size(rect.min, vec2(side, rect.height()));
+        let center = Rect::from_center_size(
+            pos2(behind.center().x, cy),
+            vec2((width - 2.0 * side).max(0.0), rect.height()),
+        );
+
+        // egui's cross-axis centring is unreliable across nested layouts of
+        // mixed heights, so each region is placed in an explicit band that
+        // is sized to its content and centred on the bar's midline.
+        // While Now Playing has the song, its words here hand over to it.
+        let handed = super::now_playing::shown_progress(ui.ctx());
+        ui.scope(|ui| {
+            ui.multiply_opacity(1.0 - handed);
+            if handed >= 1.0 {
+                ui.disable();
+            }
+            now_playing_block(app, ui, left, now.as_ref());
+        });
+
+        transport(app, ui, now.as_ref(), center);
+        seek_line(app, ui, now.as_ref(), behind);
+        // Rounds the visualizer's and the seek line's corners too.
+        theme::round_panel(ui, behind, Margin::ZERO, &palette);
+
+        let right_band =
+            Rect::from_min_size(pos2(rect.right() - side, cy - 16.0), vec2(side, 32.0));
+        let mut right_ui = ui.new_child(
+            UiBuilder::new()
+                .max_rect(right_band)
+                .layout(Layout::right_to_left(Align::Center)),
+        );
+        let transport_right = center.center().x + transport_width() / 2.0 + GROUP_PADDING;
+        let badge = extras(app, &mut right_ui, now.as_ref(), transport_right);
+        // An open tooltip stays while the pointer is inside its widget's
+        // rect, and this one spans the bar: offer it only while the empty
+        // space itself is hovered, not the controls over it. The format
+        // badge takes no clicks, so egui also calls the space behind it
+        // hovered; its own tooltip is the one to show there (#1512).
+        if let Some(empty) = empty
+            && empty.hovered()
+            && !badge.is_some_and(|badge| badge.hovered())
+        {
+            empty.on_hover_text_at_pointer(gettext(app.locale, "Click to change the visualizer"));
+        }
+    }
+}
+
+fn margins() -> Margin {
+    Margin {
+        left: theme::PANEL_GAP,
+        right: theme::PANEL_GAP,
+        top: 0,
+        bottom: theme::PANEL_GAP,
+    }
 }
 
 /// Draws the chosen spectrum or waveform of the song playing on this

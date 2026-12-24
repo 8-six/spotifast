@@ -12401,14 +12401,14 @@ fn a_narrow_header_drops_the_saves_count_first() {
     app.backend.shutdown();
 }
 
-/// Tab walks on past the search field into the library, and every place it
-/// stops has a name.
+/// Tab walks the window in reading order, on past the search field into the
+/// library and the page, and every place it stops has a name.
 #[test]
 fn tab_goes_past_the_search_field_into_the_library() {
     let (ctx, mut app) = accessible_app("tab-walk");
     app.open(Page::Playlist("pl1".into()));
     let mut reached = Vec::new();
-    for step in 0..60 {
+    for step in 0..600 {
         let tab = egui::Event::Key {
             key: egui::Key::Tab,
             physical_key: None,
@@ -12441,6 +12441,14 @@ fn tab_goes_past_the_search_field_into_the_library() {
     for name in ["Settings", "Home", "Liked Songs", "Play, Liked Songs"] {
         assert!(reached.iter().any(|at| at == name), "{name}: {reached:?}");
     }
+    // The order the window is read in: the top bar, the library, the page,
+    // then the player bar.
+    let first = |name: &str| reached.iter().position(|at| at == name);
+    let order = ["Settings", "Liked Songs", "Smart shuffle", "Previous"].map(first);
+    assert!(
+        order.iter().all(Option::is_some) && order.is_sorted(),
+        "{order:?}: {reached:?}"
+    );
     app.backend.shutdown();
 }
 
