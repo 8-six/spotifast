@@ -5,7 +5,7 @@ use fastframe_audio::DeviceInfo;
 
 use crate::api::models::Device;
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{Locale, gettext};
 use crate::model::Action;
 use crate::theme::{self, Icon};
 
@@ -104,6 +104,22 @@ pub fn device_icon(kind: &str) -> Icon {
         "avr" | "stb" | "audio_dongle" => Icon::Monitor,
         _ => Icon::Speaker,
     }
+}
+
+/// Spotify's device type, in the listener's words.
+fn device_kind_label(locale: Locale, kind: &str) -> String {
+    let message = match kind.to_ascii_lowercase().as_str() {
+        "computer" => gettext(locale, "Computer"),
+        "smartphone" => gettext(locale, "Phone"),
+        "tablet" => gettext(locale, "Tablet"),
+        "speaker" => gettext(locale, "Speaker"),
+        "tv" => gettext(locale, "TV"),
+        "game_console" => gettext(locale, "Game console"),
+        "automobile" => gettext(locale, "Car"),
+        "smartwatch" => gettext(locale, "Watch"),
+        _ => return kind.replace('_', " "),
+    };
+    message.into_owned()
 }
 
 /// A row offering to authorize local playback on this computer.
@@ -495,7 +511,10 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                     active_id.as_deref(),
                 );
 
-                let max_height = (position.y - ctx.content_rect().top() - 62.0).clamp(52.0, 416.0);
+                // The list gives way so the popup, with its heading and
+                // audio output row, stays under the top bar.
+                let above = ctx.content_rect().top() + theme::top_bar_height();
+                let max_height = (position.y - above - 62.0 - 64.0).clamp(104.0, 416.0);
                 crate::autoscroll::show(
                     ui,
                     "connect-device-list",
@@ -583,7 +602,7 @@ pub fn popup(app: &mut App, ctx: &egui::Context) {
                                 } else if is_local {
                                     gettext(locale, "Play here").into_owned()
                                 } else {
-                                    device.kind.replace('_', " ")
+                                    device_kind_label(locale, &device.kind)
                                 };
                                 painter.text(
                                     pos2(rect.left() + 48.0, rect.center().y + 10.0),
