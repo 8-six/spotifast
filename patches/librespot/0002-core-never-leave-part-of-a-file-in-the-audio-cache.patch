@@ -1,0 +1,101 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Spotifast <patches@invalid>
+Date: Thu, 24 Dec 2026 01:18:55 +0000
+Subject: core: never leave part of a file in the audio cache
+
+save_file wrote the cache file in place, so a full disk or a process
+killed mid-copy left a truncated file that later played as if whole. It
+now writes beside it and renames.
+---
+ core/src/cache.rs | 57 +++++++++++++++++++++++++++++++++++++++++++----
+ 1 file changed, 53 insertions(+), 4 deletions(-)
+
+diff --git a/core/src/cache.rs b/core/src/cache.rs
+index 14850792dde22c31dd4d33cbf43e19c5fe4c491f..c057960d92ebf021601e55e56f32d2fd60ce02dc 100644
+--- a/core/src/cache.rs
++++ b/core/src/cache.rs
+@@ -6,7 +6,10 @@ use std::{
+     fs::{self, File},
+     io::{self, Read, Write},
+     path::{Path, PathBuf},
+-    sync::{Arc, Mutex, PoisonError},
++    sync::{
++        Arc, Mutex, PoisonError,
++        atomic::{AtomicU64, Ordering},
++    },
+     time::SystemTime,
+ };
+ 
+@@ -259,6 +262,28 @@ impl FsSizeLimiter {
+     }
+ }
+ 
++/// Writes `contents` to a temporary file beside `path` and renames it there,
++/// so that `path` never names part of a file.
++fn write_atomically<F: Read>(path: &Path, contents: &mut F) -> io::Result<u64> {
++    static NEXT: AtomicU64 = AtomicU64::new(0);
++    let staged = path.with_extension(format!(
++        "{}-{}.tmp",
++        std::process::id(),
++        NEXT.fetch_add(1, Ordering::Relaxed)
++    ));
++    let written = File::create(&staged)
++        .and_then(|mut file| {
++            let size = io::copy(contents, &mut file)?;
++            file.sync_all()?;
++            Ok(size)
++        })
++        .and_then(|size| fs::rename(&staged, path).map(|()| size));
++    if written.is_err() {
++        let _ = fs::remove_file(&staged);
++    }
++    written
++}
++
+ /// A cache for volume, credentials and audio files.
+ #[derive(Clone)]
+ pub struct Cache {
+@@ -445,9 +470,8 @@ impl Cache {
+     pub fn save_file<F: Read>(&self, file: FileId, contents: &mut F) -> Result<PathBuf, Error> {
+         if let Some(path) = self.file_path(file) {
+             if let Some(parent) = path.parent() {
+-                if let Ok(size) = fs::create_dir_all(parent)
+-                    .and_then(|_| File::create(&path))
+-                    .and_then(|mut file| io::copy(contents, &mut file))
++                if let Ok(size) =
++                    fs::create_dir_all(parent).and_then(|_| write_atomically(&path, contents))
+                 {
+                     if let Some(limiter) = self.size_limiter.as_deref() {
+                         limiter.add(&path, size);
+@@ -514,6 +538,31 @@ mod test {
+         fs::remove_dir_all(root).unwrap();
+     }
+ 
++    #[test]
++    fn a_file_that_cannot_be_written_whole_is_not_cached() {
++        struct FailsMidway(bool);
++        impl Read for FailsMidway {
++            fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
++                if std::mem::replace(&mut self.0, true) {
++                    return Err(io::Error::from(io::ErrorKind::StorageFull));
++                }
++                buffer[..4].fill(1);
++                Ok(4)
++            }
++        }
++        let root = std::env::temp_dir().join(format!("librespot-atomic-{}", std::process::id()));
++        let cache = Cache::new(None, None, Some(root.as_path()), None).unwrap();
++        let id = FileId::from_raw(&[0x5a; 20]);
++        let path = cache.file_path(id).unwrap();
++        assert!(cache.save_file(id, &mut FailsMidway(false)).is_err());
++        assert!(cache.file(id).is_none());
++        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 0);
++        cache.save_file(id, &mut &[2; 8][..]).unwrap();
++        assert_eq!(fs::read(&path).unwrap(), [2; 8]);
++        assert_eq!(fs::read_dir(path.parent().unwrap()).unwrap().count(), 1);
++        fs::remove_dir_all(root).unwrap();
++    }
++
+     #[test]
+     fn test_size_limiter() {
+         let mut limiter = SizeLimiter::new(1000);

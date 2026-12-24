@@ -1,2 +1,3 @@
 # Patches for librespot, applied in this order.
 0001-playback-prefer-a-file-the-application-already-keeps.patch
+0002-core-never-leave-part-of-a-file-in-the-audio-cache.patch
