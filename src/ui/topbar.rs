@@ -176,15 +176,12 @@ fn nav_button(
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, tooltip));
     if ui.is_rect_visible(rect) {
         let radius = theme::button_radius(rect.height());
-        if enabled && (response.hovered() || response.has_focus()) {
-            ui.painter().rect_filled(rect, radius, palette.surface);
-        }
-        ui.painter().rect_stroke(
-            rect,
-            radius,
-            egui::Stroke::new(1.0, palette.outline),
-            egui::StrokeKind::Inside,
-        );
+        let fill = if enabled && (response.hovered() || response.has_focus()) {
+            palette.surface_hover
+        } else {
+            palette.surface
+        };
+        ui.painter().rect_filled(rect, radius, fill);
         let color = if !enabled {
             palette.dim
         } else if response.hovered() || response.has_focus() {

@@ -123,8 +123,6 @@ pub struct IconStyle {
     pub size: f32,
     pub color: Color32,
     pub hover: Color32,
-    /// Outlined at rest; a button in a list row is not.
-    pub boxed: bool,
 }
 
 impl ButtonStyle for IconStyle {
@@ -153,14 +151,6 @@ impl ButtonStyle for IconStyle {
                     .gamma_multiply(crate::theme::CONTROL_WASH),
             );
         }
-        if self.boxed {
-            button.painter().rect_stroke(
-                button.rect,
-                radius,
-                egui::Stroke::new(1.0, button.tokens().border),
-                StrokeKind::Inside,
-            );
-        }
         let icon_rect = Rect::from_center_size(
             button.rect.center() + crate::theme::play_glyph_offset(self.icon, size),
             Vec2::splat(size),
@@ -170,7 +160,7 @@ impl ButtonStyle for IconStyle {
     }
 }
 
-/// The quiet button of row and header actions: an outline that washes on
+/// The quiet button of row and header actions: a soft fill that lifts on
 /// hover, inverted while selected. Filter chips are its round `pill`.
 pub struct SoftStyle {
     pub pill: bool,
@@ -185,9 +175,11 @@ impl ButtonStyle for SoftStyle {
         let fill = if state.selected {
             theme.foreground
         } else if state.hovered {
-            theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH)
+            theme
+                .foreground
+                .gamma_multiply(crate::theme::CONTROL_HOVER_WASH)
         } else {
-            Color32::TRANSPARENT
+            theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH)
         };
         let text = if state.selected {
             theme.background
@@ -200,14 +192,6 @@ impl ButtonStyle for SoftStyle {
             f32::from(RADIUS)
         };
         button.paint_frame(radius, fill, None);
-        if !state.selected {
-            button.painter().rect_stroke(
-                button.rect,
-                radius,
-                egui::Stroke::new(1.0, theme.border),
-                StrokeKind::Inside,
-            );
-        }
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }

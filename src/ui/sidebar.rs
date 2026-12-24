@@ -1325,8 +1325,7 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
             } else {
                 (Icon::LayoutGrid, gettext(locale, "Show as grid"))
             };
-            if theme::row_icon_button(ui, icon, 16.0, palette.secondary, palette.text, &label)
-                .clicked()
+            if theme::icon_button(ui, icon, 16.0, palette.secondary, palette.text, &label).clicked()
             {
                 app.actions.push(Action::SetLibraryGrid(!grid));
             }

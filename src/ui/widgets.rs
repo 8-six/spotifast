@@ -2314,9 +2314,9 @@ pub(crate) fn paint_row_fill(
 
 /// A hovered song row's fill.
 pub(crate) fn row_hover_fill(palette: &Palette) -> Color32 {
-    palette
-        .surface_hover
-        .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+    // Between the panel and a field, so a hovered row stays quieter than
+    // the row that is chosen.
+    palette.panel.lerp_to_gamma(palette.surface, 0.62)
 }
 
 /// Starts dragging the row's song, or the picked songs when the row is
@@ -2754,7 +2754,7 @@ pub(crate) fn heart_cell(
     let saved = row_saved(app, row);
     let hidden = heart_hidden(ui, look, saved, id);
     let (icon, color, hover, tooltip) = heart_look(app, saved);
-    if theme::row_icon_button_in_cell(
+    if theme::icon_button_in_cell(
         ui, id, heart_rect, icon, 16.0, color, hover, hidden, &tooltip,
     )
     .clicked()
@@ -2873,7 +2873,7 @@ pub(crate) fn more_cell(
 ) {
     let hidden = more_hidden(ui, look, menu_id, id);
     let palette = app.palette;
-    let more = theme::row_icon_button_in_cell(
+    let more = theme::icon_button_in_cell(
         ui,
         id,
         more_rect,
@@ -4065,7 +4065,7 @@ fn chip_arrow(
     let rect = Rect::from_center_size(pos2(x, row.center().y), Vec2::splat(22.0));
     ui.painter().rect_filled(rect, theme::RADIUS_SMALL, fill);
     let text = ui.visuals().text_color();
-    theme::row_icon_button_in_cell(ui, id, rect, icon, 14.0, text, text, false, "").clicked()
+    theme::icon_button_in_cell(ui, id, rect, icon, 14.0, text, text, false, "").clicked()
 }
 
 /// A text input with the native clipboard actions and a selection-aware menu.
@@ -4160,16 +4160,16 @@ pub fn search_field(
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let has_focus = ui.memory(|memory| memory.has_focus(id));
-    ui.painter().rect_stroke(
-        rect,
-        theme::RADIUS,
-        Stroke::new(1.0, palette.outline),
-        egui::StrokeKind::Inside,
-    );
+    let fill = if has_focus {
+        palette.surface_hover
+    } else {
+        palette.surface
+    };
+    ui.painter().rect_filled(rect, theme::BUTTON_RADIUS, fill);
     if has_focus {
         ui.painter().rect_stroke(
             rect,
-            theme::CONTROL_RADIUS,
+            theme::BUTTON_RADIUS,
             Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
             egui::StrokeKind::Inside,
         );
@@ -5441,9 +5441,7 @@ mod tests {
                             .secondary
                             .gamma_multiply(if focused { 0.30 } else { 0.20 })
                     } else {
-                        palette
-                            .surface_hover
-                            .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+                        row_hover_fill(&palette)
                     }]
                 );
                 if focused {
