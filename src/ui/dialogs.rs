@@ -377,7 +377,20 @@ fn text_field(
     if focus && ui.memory(|memory| memory.focused().is_none()) {
         response.request_focus();
     }
+    field_ring(ui, palette, &response);
     response
+}
+
+/// The find fields' focus line, around a dialog field's frame.
+fn field_ring(ui: &egui::Ui, palette: &theme::Palette, response: &egui::Response) {
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            response.rect.expand2(egui::vec2(12.0, 8.0)),
+            CornerRadius::same(6),
+            egui::Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
+            egui::StrokeKind::Inside,
+        );
+    }
 }
 
 fn create_playlist(app: &mut App, ui: &mut egui::Ui) {
@@ -583,7 +596,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                 .corner_radius(CornerRadius::same(6))
                 .inner_margin(Margin::symmetric(12, 8))
                 .show(ui, |ui| {
-                    super::widgets::text_edit(
+                    let response = super::widgets::text_edit(
                         ui,
                         locale,
                         egui::TextEdit::multiline(description)
@@ -597,6 +610,7 @@ fn edit_playlist(app: &mut App, ui: &mut egui::Ui) {
                             .desired_rows(3)
                             .desired_width(f32::INFINITY),
                     );
+                    field_ring(ui, &palette, &response);
                 });
             ui.add_space(10.0);
             ui.horizontal(|ui| {
