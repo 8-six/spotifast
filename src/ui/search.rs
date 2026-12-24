@@ -304,7 +304,7 @@ enum TopResultSubtitle<'a> {
 }
 
 /// The top result's cover size.
-const TOP_RESULT_ART: f32 = 96.0;
+const TOP_RESULT_ART: f32 = 120.0;
 
 #[allow(clippy::too_many_arguments)]
 fn top_result(
@@ -323,7 +323,7 @@ fn top_result(
     // With a whole column to itself, the words stand beside a smaller
     // picture instead of under it in a tall, empty card.
     let compact = ui.available_width() >= 420.0;
-    let height = if compact { 128.0 } else { 232.0 };
+    let height = if compact { 128.0 } else { 240.0 };
     let (rect, response) =
         ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     if ui.is_rect_visible(rect) {
@@ -333,8 +333,7 @@ fn top_result(
         } else {
             palette.surface
         };
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
+        ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
         let art = if compact {
             height - 32.0
         } else {
@@ -375,7 +374,7 @@ fn top_result(
             text_clip.right(),
             text_clip.top() + 16.0,
             title,
-            theme::bold(26.0),
+            theme::bold(24.0),
             palette.text,
         );
         match subtitle {
@@ -418,10 +417,11 @@ fn top_result(
                 );
             }
         }
-        if hovered && let Some(uri) = &play_uri {
+        // Play is part of the tile, always in sight.
+        if let Some(uri) = &play_uri {
             let button = Rect::from_center_size(
-                pos2(rect.right() - 44.0, rect.bottom() - 44.0),
-                Vec2::splat(48.0),
+                pos2(rect.right() - 39.0, rect.bottom() - 39.0),
+                Vec2::splat(46.0),
             );
             let mut child = ui.new_child(
                 egui::UiBuilder::new()
@@ -431,7 +431,7 @@ fn top_result(
             if theme::filled_button(
                 &mut child,
                 Icon::PlayFilled,
-                48.0,
+                46.0,
                 palette.accent,
                 palette.accent_hover,
                 palette.on_accent,
