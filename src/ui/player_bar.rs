@@ -4,11 +4,13 @@ use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
 use crate::app::{App, NowPlaying};
-use crate::i18n::gettext;
+use crate::crossfade::Sleep;
+use crate::i18n::{gettext, ngettext};
 use crate::model::{Action, DragTrack, Page};
 use crate::player::RepeatMode;
 use crate::theme::{self, Icon};
 use crate::util;
+use std::time::Instant;
 
 use super::widgets::{PlaylistChecks, SliderEvent, thin_slider, thin_slider_at};
 
@@ -1109,6 +1111,7 @@ fn extras(
             "This device's volume can't be changed from Spotifast",
         ));
     }
+    sleep_button(app, ui, now, transport_right);
     speed_button(app, ui, now, transport_right);
     ui.add_space(4.0);
     let remote = now.is_some_and(|now| !now.local) && !app.targets_own_soloist();
@@ -1251,6 +1254,84 @@ fn speed_button(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, tran
         }
     });
 }
+
+/// The sleep timer, offered while the built-in player plays here, and only
+/// with room for it.
+fn sleep_button(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_right: f32) {
+    let timer = app.mix.sleep();
+    let here = now.filter(|now| now.local && !now.resuming && !app.settings.soloist_enabled);
+    let Some(now) = here else {
+        return;
+    };
+    let width = 18.0 + theme::ICON_BUTTON_PAD;
+    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - width;
+    if left - transport_right < TRANSPORT_GAP {
+        return;
+    }
+    let palette = app.palette;
+    let locale = app.locale;
+    let tip = match timer {
+        Some(Sleep::At(at)) => {
+            let left = at.saturating_duration_since(Instant::now());
+            // The count in the tooltip is told by the minute.
+            ui.ctx()
+                .request_repaint_after(std::time::Duration::from_secs(1));
+            let minutes = left.as_secs().div_ceil(60) as u32;
+            ngettext(
+                locale,
+                // Translators: {count} is a number of minutes.
+                "The music stops in {count} minute",
+                "The music stops in {count} minutes",
+                minutes,
+            )
+            .replace("{count}", &minutes.to_string())
+        }
+        Some(Sleep::EndOfSong) if now.is_episode => {
+            gettext(locale, "Stops at the end of this episode").into_owned()
+        }
+        Some(Sleep::EndOfSong) => gettext(locale, "Stops at the end of this song").into_owned(),
+        None => gettext(locale, "Sleep timer").into_owned(),
+    };
+    let colour = if timer.is_some() {
+        palette.accent
+    } else {
+        palette.secondary
+    };
+    let response = theme::icon_button(ui, Icon::Moon, 18.0, colour, palette.text, &tip);
+    let episode = now.is_episode;
+    fastframe_ui::Menu::new().show(&response, |menu| {
+        for minutes in SLEEP_MINUTES {
+            let label = ngettext(locale, "{count} minute", "{count} minutes", minutes)
+                .replace("{count}", &minutes.to_string());
+            if super::widgets::menu_item(menu, &palette, None, &label) {
+                let at = Instant::now() + std::time::Duration::from_secs(u64::from(minutes) * 60);
+                app.actions.push(Action::SetSleepTimer(Some(Sleep::At(at))));
+            }
+        }
+        let end = if episode {
+            gettext(locale, "End of this episode")
+        } else {
+            gettext(locale, "End of this song")
+        };
+        let check = (timer == Some(Sleep::EndOfSong)).then_some(Icon::Check);
+        if super::widgets::menu_item(menu, &palette, check, &end) {
+            app.actions
+                .push(Action::SetSleepTimer(Some(Sleep::EndOfSong)));
+        }
+        if timer.is_some()
+            && super::widgets::menu_item(
+                menu,
+                &palette,
+                Some(Icon::X),
+                &gettext(locale, "Turn off the timer"),
+            )
+        {
+            app.actions.push(Action::SetSleepTimer(None));
+        }
+    });
+}
+
+const SLEEP_MINUTES: [u32; 5] = [5, 15, 30, 45, 60];
 
 /// "1×" or "1.5×".
 fn speed_label(percent: u32) -> String {

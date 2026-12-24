@@ -1390,6 +1390,12 @@ async fn run_events(
         // no timer.
         let armed = watched(&lock(&state));
         let mut event = tokio::select! {
+            _ = audio.mix().asleep.notified() => {
+                if let Some(player) = player.upgrade() {
+                    crate::crossfade::sleep(&player, audio.mix());
+                }
+                continue;
+            }
             event = events.recv() => match event {
                 Some(event) => event,
                 None => break,
