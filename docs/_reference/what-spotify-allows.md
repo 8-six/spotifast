@@ -215,6 +215,7 @@ librespot provides:
   Spotify's other apps can show this computer's position behind until
   playback pauses or seeks, because librespot reports playback at normal
   speed.
+- A sleep timer with a fade out, for the built-in player.
 - Crossfade, which librespot does not offer. Spotifast mixes it in its own
   audio path, so it applies to the built-in player only and not to Soloist or
   other devices.

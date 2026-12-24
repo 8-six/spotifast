@@ -326,6 +326,15 @@ seek bar and your desktop's media controls follow, and the choice is kept for
 later episodes. Songs always play at normal speed. A narrow window hides the
 button.
 
+## Sleep timer
+
+While the built-in player plays, the moon in the player bar stops the music
+after 5 to 60 minutes, or at the end of the song or episode. The sound fades
+out over the last eight seconds, then playback pauses, on your phone's view
+of this computer too. Choosing the end of a song or episode keeps the next one
+at its start, ready for later. The timer is not kept after quitting
+Spotifast, and a narrow window hides the button.
+
 ## Crossfade
 
 **Settings → Playback → Crossfade** fades each song into the

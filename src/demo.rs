@@ -1753,6 +1753,14 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.podcast_speed = 150;
                 play_episode_here(app);
             }
+            // Music on this computer with a sleep timer running.
+            "sleep-timer" => {
+                play_here(app);
+                app.local.playback = crate::player::Playback::Paused;
+                app.mix.set_sleep(Some(crate::crossfade::Sleep::At(
+                    std::time::Instant::now() + std::time::Duration::from_secs(30 * 60),
+                )));
+            }
             // Settings filtered down to crossfade, set to four seconds.
             "settings-crossfade" => {
                 app.demo_settings_filter = Some("Crossfade".into());

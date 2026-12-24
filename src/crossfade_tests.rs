@@ -439,3 +439,90 @@ fn episodes_play_at_the_speed_asked_and_songs_do_not() {
     rig.decode(0.5, SECOND);
     assert_eq!(rig.heard().len() - before, SECOND);
 }
+
+fn timed(rig: &mut Rig, sleep: Sleep) -> SharedMix {
+    let settings = SharedMix::default();
+    settings.set_sleep(Some(sleep));
+    rig.control.mix().set_settings(Arc::clone(&settings));
+    settings
+}
+
+#[test]
+fn a_sleep_timer_fades_out_without_a_step_and_says_when_done() {
+    let mut rig = Rig::new(0);
+    rig.start_song("One", 1, 200);
+    timed(&mut rig, Sleep::At(Instant::now() + Duration::from_secs(2)));
+    rig.decode(0.5, 4 * SECOND);
+    let heard = rig.heard();
+    assert!(
+        heard.len().abs_diff(2 * SECOND) < SECOND / 10,
+        "{}",
+        heard.len()
+    );
+    assert!(heard.last().copied().unwrap() < 0.001);
+    assert!(
+        heard
+            .windows(2)
+            .all(|pair| (pair[0] - pair[1]).abs() < 0.001)
+    );
+    assert!(heard.windows(2).skip(2_000).all(|pair| pair[0] >= pair[1]));
+    assert!(rig.stage.asleep);
+}
+
+#[test]
+fn turning_the_timer_off_part_way_brings_the_sound_back_smoothly() {
+    let mut rig = Rig::new(0);
+    rig.start_song("One", 1, 200);
+    let settings = timed(&mut rig, Sleep::At(Instant::now() + SLEEP_FADE));
+    rig.decode(0.5, 4 * SECOND);
+    settings.set_sleep(None);
+    rig.decode(0.5, SECOND);
+    let heard = rig.heard();
+    assert_eq!(heard.last(), Some(&0.5));
+    assert!(
+        heard
+            .windows(2)
+            .all(|pair| (pair[0] - pair[1]).abs() < 0.001)
+    );
+}
+
+#[test]
+fn stopping_at_the_end_of_the_song_fades_it_and_keeps_the_next_quiet() {
+    let mut rig = Rig::new(4);
+    rig.start_song("One", 1, 200);
+    timed(&mut rig, Sleep::EndOfSong);
+    rig.decode(0.5, 20 * SECOND);
+    assert!(rig.control.mix().held() > SLEEP_FADE - Duration::from_millis(100));
+    rig.end_song();
+    rig.start_song("Two", 1, 200);
+    rig.decode(0.25, 10 * SECOND);
+    let heard = rig.heard();
+    assert_eq!(
+        heard.len(),
+        20 * SECOND,
+        "all of the song, none of the next"
+    );
+    assert!(heard.last().copied().unwrap() < 0.001);
+    let fade = frames_in(SLEEP_FADE) as usize;
+    assert_eq!(heard[heard.len() - fade - SECOND], 0.5);
+    assert!(
+        heard
+            .windows(2)
+            .all(|pair| (pair[0] - pair[1]).abs() < 0.001)
+    );
+    assert!(rig.stage.asleep);
+}
+
+#[test]
+fn the_last_song_of_all_fades_out_under_the_timer() {
+    let mut rig = Rig::new(0);
+    rig.start_song("One", 1, 200);
+    timed(&mut rig, Sleep::EndOfSong);
+    rig.control.mix().set_successor(false);
+    rig.decode(0.5, 20 * SECOND);
+    rig.end_song();
+    rig.stage.stop().unwrap();
+    let heard = rig.heard();
+    assert_eq!(heard.len(), 20 * SECOND);
+    assert!(heard.last().copied().unwrap() < 0.001);
+}

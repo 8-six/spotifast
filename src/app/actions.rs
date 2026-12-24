@@ -1487,6 +1487,7 @@ impl App {
                 }
             }
             Action::SetPodcastSpeed(percent) => self.set_podcast_speed(percent),
+            Action::SetSleepTimer(sleep) => self.mix.set_sleep(sleep),
             Action::ToggleEq => {
                 self.settings.eq_on = !self.settings.eq_on;
                 self.push_eq();

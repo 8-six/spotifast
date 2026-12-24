@@ -1537,6 +1537,8 @@ pub enum Action {
     /// Switch the equalizer's effect on the sound on or off.
     /// How fast podcast episodes play here, in percent.
     SetPodcastSpeed(u32),
+    /// Start, change or turn off the built-in player's sleep timer.
+    SetSleepTimer(Option<crate::crossfade::Sleep>),
     ToggleEq,
     SetEqBand(usize, f32),
     SetEqPreamp(f32),

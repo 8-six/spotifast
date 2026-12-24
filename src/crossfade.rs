@@ -20,7 +20,7 @@
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use librespot_metadata::audio::{AudioItem, UniqueFields};
 use librespot_playback::audio_backend::{Sink, SinkResult};
@@ -41,6 +41,28 @@ const CHANNELS: usize = NUM_CHANNELS as usize;
 /// The most frames handed on at once: 23 ms.
 const CHUNK: usize = 1024;
 
+/// How long the sleep timer takes to fade the sound out.
+pub const SLEEP_FADE: Duration = Duration::from_secs(8);
+
+/// The fastest the sleep timer's gain may move: all of it in 30 ms, so that
+/// turning the timer off part way through a fade does not click.
+const GAIN_STEP: f64 = 1.0 / (SAMPLE_RATE as f64 * 0.03);
+
+/// When the sleep timer stops the music.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Sleep {
+    At(Instant),
+    /// When the song or episode playing ends.
+    EndOfSong,
+}
+
+impl Sleep {
+    /// Whether a timer set for a time has already run out.
+    pub fn expired(self, now: Instant) -> bool {
+        matches!(self, Self::At(at) if at <= now)
+    }
+}
+
 /// A held stretch this short after a pause is not worth a seek.
 const RESYNC_AFTER: Duration = Duration::from_millis(100);
 
@@ -50,6 +72,7 @@ pub struct MixSettings {
     crossfade_ms: AtomicU32,
     /// Podcast speed in percent; zero is as good as never set.
     speed: AtomicU32,
+    sleep: Mutex<Option<Sleep>>,
 }
 
 pub type SharedMix = Arc<MixSettings>;
@@ -58,6 +81,21 @@ impl MixSettings {
     pub fn set_crossfade_seconds(&self, seconds: u8) {
         let seconds = u32::from(seconds.min(MAX_CROSSFADE_SECONDS));
         self.crossfade_ms.store(seconds * 1_000, Ordering::Relaxed);
+    }
+
+    pub fn set_sleep(&self, sleep: Option<Sleep>) {
+        *self.sleep.lock().unwrap_or_else(PoisonError::into_inner) = sleep;
+    }
+
+    /// The sleep timer set, unless its time has passed.
+    pub fn sleep(&self) -> Option<Sleep> {
+        let sleep = *self.sleep.lock().unwrap_or_else(PoisonError::into_inner);
+        sleep.filter(|sleep| !sleep.expired(Instant::now()))
+    }
+
+    /// The timer as set, including one that has just run out.
+    fn set_timer(&self) -> Option<Sleep> {
+        *self.sleep.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// How fast episodes play, in percent of normal speed.
@@ -94,6 +132,8 @@ pub enum Transition {
     Blend(u64),
     /// Play the next song right after the one before.
     Gapless,
+    /// Fade out the one before and stop: the sleep timer is up.
+    Stop,
     /// Drop what is held of the one before: it was replaced.
     Cut,
 }
@@ -118,6 +158,8 @@ pub struct MixControl {
     held: AtomicU64,
     /// Frames taken in to change the speed and not yet heard.
     stretching: AtomicU64,
+    /// Told when the sleep timer has faded the sound out.
+    pub asleep: tokio::sync::Notify,
 }
 
 impl MixControl {
@@ -125,11 +167,12 @@ impl MixControl {
         *self.settings.lock().unwrap_or_else(PoisonError::into_inner) = settings;
     }
 
+    fn settings(&self) -> SharedMix {
+        Arc::clone(&self.settings.lock().unwrap_or_else(PoisonError::into_inner))
+    }
+
     fn crossfade_frames(&self) -> u64 {
-        self.settings
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .crossfade_frames()
+        self.settings().crossfade_frames()
     }
 
     /// Drops whatever the sink holds.
@@ -168,19 +211,24 @@ impl MixControl {
         if self.music.load(Ordering::Relaxed) {
             100
         } else {
-            self.settings
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .podcast_speed()
+            self.settings().podcast_speed()
         }
     }
 
     /// Frames the sink keeps back before it hands any on.
     fn hold_frames(&self) -> u64 {
-        if self.music.load(Ordering::Relaxed) && self.successor.load(Ordering::Relaxed) {
-            self.crossfade_frames()
+        let settings = self.settings();
+        let crossfade =
+            if self.music.load(Ordering::Relaxed) && self.successor.load(Ordering::Relaxed) {
+                settings.crossfade_frames()
+            } else {
+                0
+            };
+        // Stopping at the end of the song needs its end held, to fade it.
+        if settings.set_timer() == Some(Sleep::EndOfSong) {
+            crossfade.max(frames_in(SLEEP_FADE))
         } else {
-            0
+            crossfade
         }
     }
 }
@@ -259,19 +307,37 @@ impl Follower {
             PlayerEvent::Stopped { .. } => {
                 self.ended = false;
                 self.song = None;
+                // Nothing is left for the timer to stop.
+                mix.settings().set_sleep(None);
             }
             PlayerEvent::TrackChanged { audio_item } => {
                 let next = Song::of(audio_item);
+                let sleeping = mix.settings().set_timer() == Some(Sleep::EndOfSong);
                 let chosen = transition(
                     mix.crossfade_frames(),
                     std::mem::take(&mut self.ended),
                     self.song.as_ref(),
                     &next,
                 );
+                let chosen = match chosen {
+                    Transition::Cut => chosen,
+                    _ if sleeping => Transition::Stop,
+                    _ => chosen,
+                };
                 mix.ending.store(false, Ordering::SeqCst);
                 mix.music.store(!next.episode, Ordering::Relaxed);
                 self.song = Some(next);
                 mix.decide(chosen);
+            }
+            PlayerEvent::Playing { .. }
+                if mix
+                    .settings()
+                    .set_timer()
+                    .is_some_and(|sleep| sleep.expired(Instant::now())) =>
+            {
+                // It ran out while nothing played.
+                mix.settings().set_sleep(None);
+                return self.follow(event, mix);
             }
             PlayerEvent::Playing { position_ms, .. }
             | PlayerEvent::PositionChanged { position_ms, .. }
@@ -288,6 +354,22 @@ impl Follower {
             _ => {}
         }
         None
+    }
+}
+
+/// Pauses once the sleep timer has faded the sound out. Spirc hears the
+/// pause from the player, so Spotify shows it too.
+pub fn sleep(player: &librespot_playback::player::Player, mix: &MixControl) {
+    let settings = mix.settings();
+    let timer = settings.set_timer();
+    if timer.is_none() {
+        return;
+    }
+    settings.set_sleep(None);
+    player.pause();
+    // Stopped at the end of a song, the next one waits at its start.
+    if timer == Some(Sleep::EndOfSong) {
+        player.seek(0);
     }
 }
 
@@ -365,6 +447,11 @@ pub struct Crossfader {
     room: Room,
     converter: Converter,
     stretcher: Stretcher,
+    /// The sleep timer's gain, its fade by the clock of the sound, and
+    /// whether it has finished.
+    gain: f64,
+    sleep_fade: Option<Fade>,
+    asleep: bool,
 }
 
 impl Crossfader {
@@ -387,6 +474,9 @@ impl Crossfader {
             control,
             converter: Converter::new(None),
             stretcher: Stretcher::default(),
+            gain: 1.0,
+            sleep_fade: None,
+            asleep: false,
         }
     }
 
@@ -464,6 +554,13 @@ impl Crossfader {
                     self.segments[1].decision = count;
                 }
             }
+            if self.segments[1].transition == Some(Transition::Stop) {
+                if front_frames == 0 {
+                    self.fall_asleep();
+                    return None;
+                }
+                return Some(self.emit(front_frames.min(CHUNK)));
+            }
             if front_frames == 0 {
                 self.segments.pop_front();
                 self.fade = None;
@@ -474,7 +571,9 @@ impl Crossfader {
                     self.segments.pop_front();
                     self.fade = None;
                 }
-                Some(Transition::Gapless) => return Some(self.emit(front_frames.min(CHUNK))),
+                Some(Transition::Gapless | Transition::Stop) => {
+                    return Some(self.emit(front_frames.min(CHUNK)));
+                }
                 Some(Transition::Blend(length)) => {
                     let length = length as usize;
                     if self.fade.is_none() && front_frames > length {
@@ -546,8 +645,70 @@ impl Crossfader {
         Some(out)
     }
 
-    /// Hands `samples` to the output, at the speed asked for.
+    /// The sleep timer is done: nothing more is heard until the player has
+    /// paused.
+    fn fall_asleep(&mut self) {
+        self.segments.clear();
+        self.fade = None;
+        self.stretcher.reset();
+        self.sleep_fade = None;
+        self.asleep = true;
+        self.publish();
+        self.control.mix().asleep.notify_one();
+    }
+
+    /// Applies the sleep timer's fade to `samples`, the last of which has
+    /// `after` frames of its song still to come.
+    fn quieten(&mut self, samples: &mut [f64], after: usize) {
+        let settings = self.control.mix().settings();
+        let fade = frames_in(SLEEP_FADE) as usize;
+        let ending = self.control.mix().ending.load(Ordering::SeqCst);
+        let stopping = settings.set_timer() == Some(Sleep::EndOfSong)
+            && (ending
+                || self
+                    .segments
+                    .get(1)
+                    .is_some_and(|next| next.transition == Some(Transition::Stop)));
+        match settings.set_timer() {
+            Some(Sleep::At(at)) if self.sleep_fade.is_none() => {
+                let left = at.saturating_duration_since(Instant::now());
+                if left <= SLEEP_FADE {
+                    self.sleep_fade = Some(Fade {
+                        done: 0,
+                        length: (frames_in(left) as usize).max(1),
+                    });
+                }
+            }
+            Some(Sleep::At(_)) => {}
+            _ => self.sleep_fade = None,
+        }
+        if self.sleep_fade.is_none() && !stopping && self.gain >= 1.0 {
+            return;
+        }
+        let frames = samples.len() / CHANNELS;
+        for (index, frame) in samples.as_chunks_mut::<CHANNELS>().0.iter_mut().enumerate() {
+            let target = if stopping {
+                let left = after + frames - 1 - index;
+                (left as f64 / fade as f64).min(1.0)
+            } else if let Some(run) = &mut self.sleep_fade {
+                let target = 1.0 - run.done as f64 / run.length as f64;
+                run.done = (run.done + 1).min(run.length);
+                target
+            } else {
+                1.0
+            };
+            self.gain += (target - self.gain).clamp(-GAIN_STEP, GAIN_STEP);
+            for sample in frame {
+                *sample *= self.gain;
+            }
+        }
+    }
+
+    /// Hands `samples` to the output, faded and at the speed asked for.
     fn forward(&mut self, mut samples: Vec<f64>, converter: &mut Converter) -> SinkResult<()> {
+        let after = self.segments.front().map_or(0, Segment::frames);
+        self.quieten(&mut samples, after);
+        let slept = self.sleep_fade.is_some_and(|run| run.done >= run.length);
         let speed = self.control.mix().speed();
         if speed != 100 {
             let mut stretched = Vec::new();
@@ -559,10 +720,13 @@ impl Crossfader {
             rest.append(&mut samples);
             samples = rest;
         }
-        if samples.is_empty() {
-            return Ok(());
+        if !samples.is_empty() {
+            self.inner.write(AudioPacket::Samples(samples), converter)?;
         }
-        self.inner.write(AudioPacket::Samples(samples), converter)
+        if slept {
+            self.fall_asleep();
+        }
+        Ok(())
     }
 }
 
@@ -596,19 +760,35 @@ impl Sink for Crossfader {
             self.converter = converter;
             self.clear();
         }
+        // The next sound is a new start.
+        self.asleep = false;
+        self.gain = 1.0;
+        self.sleep_fade = None;
         self.inner.stop()
     }
 
     fn write(&mut self, packet: AudioPacket, converter: &mut Converter) -> SinkResult<()> {
         if self.stale() {
             self.clear();
+            self.asleep = false;
+            self.gain = 1.0;
+            self.sleep_fade = None;
+        }
+        if self.asleep {
+            // Paced as sound would be, so the decoder does not race through
+            // the next song before the pause reaches it.
+            let samples = packet.samples().map_or(0, |samples| samples.len());
+            std::thread::sleep(length_of((samples / CHANNELS) as u64));
+            return Ok(());
         }
         let hold = self.control.mix().hold_frames();
         // With nothing to hold or held, the packet goes straight on.
         let as_it_is = hold == 0
             && self.segments.is_empty()
             && self.stretcher.is_empty()
-            && self.control.mix().speed() == 100;
+            && self.control.mix().speed() == 100
+            && self.control.mix().settings().set_timer().is_none()
+            && self.gain >= 1.0;
         if self.control.waiting_for_track() || as_it_is {
             let started = self.started.swap(UNREAD, Ordering::SeqCst);
             if started != UNREAD {
