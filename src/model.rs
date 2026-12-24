@@ -1468,7 +1468,6 @@ pub enum Action {
         track_uri: String,
         hidden: bool,
     },
-    RefreshQueue,
     CopyLink(String),
     /// Copy plain text, such as a song title or its artists.
     CopyText(String),
