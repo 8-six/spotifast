@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 00:39+0000\n"
+"POT-Creation-Date: 2026-12-24 00:49+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Spanish\n"
@@ -156,7 +156,7 @@ msgstr "Sin coincidencias."
 msgid "Sort by recently played"
 msgstr "Ordenar por reproducido recientemente"
 
-#: src/ui/sidebar.rs:2001 src/ui/player_bar.rs:879 src/ui/widgets.rs:1627
+#: src/ui/sidebar.rs:2001 src/ui/player_bar.rs:876 src/ui/widgets.rs:1627
 #: src/ui/artist.rs:817 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:384
 msgid "Play"
@@ -218,152 +218,151 @@ msgstr "{name}, carpeta, expandida"
 msgid "Home"
 msgstr "Inicio"
 
-#: src/ui/player_bar.rs:125
+#: src/ui/player_bar.rs:122
 msgid "Click to change the visualizer"
 msgstr "Haz clic para cambiar el visualizador"
 
-#: src/ui/player_bar.rs:444 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
+#: src/ui/player_bar.rs:441 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
 msgid "Nothing playing"
 msgstr "No se está reproduciendo nada"
 
-#: src/ui/player_bar.rs:450 src/app.rs:12538
+#: src/ui/player_bar.rs:447 src/app.rs:12538
 msgid "Pick a song, album, or playlist"
 msgstr "Elige una canción, un álbum o una playlist"
 
-#: src/ui/player_bar.rs:633 src/ui/widgets.rs:907
+#: src/ui/player_bar.rs:630 src/ui/widgets.rs:907
 msgid "Add to playlist"
 msgstr "Añadir a una playlist"
 
-#: src/ui/player_bar.rs:640 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
+#: src/ui/player_bar.rs:637 src/ui/widgets.rs:872 src/ui/widgets.rs:1397
 msgid "Save to Liked Songs"
 msgstr "Guardar en Canciones favoritas"
 
-#: src/ui/player_bar.rs:710 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:707 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Listo"
 
-#: src/ui/player_bar.rs:818 src/ui/player_bar.rs:825 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:815 src/ui/player_bar.rs:822 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Aleatorio"
 
-#: src/ui/player_bar.rs:842
+#: src/ui/player_bar.rs:839
 msgid "Previous"
 msgstr "Anterior"
 
-#: src/ui/player_bar.rs:857 src/ui/lyrics.rs:621 src/ui/widgets.rs:3438
+#: src/ui/player_bar.rs:854 src/ui/lyrics.rs:621 src/ui/widgets.rs:3438
 #: src/ui/widgets.rs:3509 src/ui/widgets.rs:3540 src/app.rs:17169
 #: src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: src/ui/player_bar.rs:877 src/ui/friends.rs:246 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:874 src/ui/friends.rs:246 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Pausar"
 
-#: src/ui/player_bar.rs:898
+#: src/ui/player_bar.rs:895
 msgid "Next"
 msgstr "Siguiente"
 
-#: src/ui/player_bar.rs:906
+#: src/ui/player_bar.rs:903
 msgid "Repeat"
 msgstr "Repetir"
 
-#: src/ui/player_bar.rs:910
+#: src/ui/player_bar.rs:907
 msgid "Repeat one"
 msgstr "Repetir una canción"
 
-#: src/ui/player_bar.rs:915
+#: src/ui/player_bar.rs:912
 msgid "Repeat off"
 msgstr "Desactivar repetición"
 
-#: src/ui/player_bar.rs:977
+#: src/ui/player_bar.rs:974
 msgid "Playback position (%)"
 msgstr "Posición de reproducción (%)"
 
-#: src/ui/player_bar.rs:1038 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1035 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "Salir de pantalla completa (Esc)"
 
-#: src/ui/player_bar.rs:1040 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1037 src/ui/lyrics.rs:234 src/ui/keys.rs:275
 msgid "Full screen lyrics"
 msgstr "Letra a pantalla completa"
 
-#: src/ui/player_bar.rs:1051
+#: src/ui/player_bar.rs:1048
 msgid "Volume (%)"
 msgstr "Volumen (%)"
 
-#: src/ui/player_bar.rs:1081
+#: src/ui/player_bar.rs:1078
 msgid "Unmute"
 msgstr "Activar sonido"
 
-#: src/ui/player_bar.rs:1083
+#: src/ui/player_bar.rs:1080
 msgid "Mute"
 msgstr "Silenciar"
 
-#: src/ui/player_bar.rs:1099
+#: src/ui/player_bar.rs:1096
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "El volumen de este dispositivo no se puede cambiar desde Spotifast"
 
-#: src/ui/player_bar.rs:1119 src/ui/devices.rs:400
+#: src/ui/player_bar.rs:1116 src/ui/devices.rs:400
 msgid "Connect to a device"
 msgstr "Conectar a un dispositivo"
 
-#: src/ui/player_bar.rs:1143 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1140 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "Cola"
 
-#: src/ui/player_bar.rs:1170 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1167 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
 msgid "Lyrics"
 msgstr "Letra"
 
-#: src/ui/player_bar.rs:1191 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1188 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "Actividad de escucha"
 
-#: src/ui/player_bar.rs:1244
+#: src/ui/player_bar.rs:1241
 msgid "Format"
 msgstr "Formato"
 
-#: src/ui/player_bar.rs:1246
+#: src/ui/player_bar.rs:1243
 msgid "lossless"
 msgstr "sin pérdida"
 
-#: src/ui/player_bar.rs:1252
+#: src/ui/player_bar.rs:1249
 msgid "Bit depth"
 msgstr "Profundidad de bits"
 
-#: src/ui/player_bar.rs:1256
+#: src/ui/player_bar.rs:1253
 msgid "Sample rate"
 msgstr "Frecuencia de muestreo"
 
-#: src/ui/player_bar.rs:1262
+#: src/ui/player_bar.rs:1259
 msgid "Bitrate"
 msgstr "Tasa de bits"
 
-#: src/ui/player_bar.rs:1269
+#: src/ui/player_bar.rs:1266
 msgid "Quality tier"
 msgstr "Nivel de calidad"
 
-#: src/ui/player_bar.rs:1276
+#: src/ui/player_bar.rs:1273
 msgid "Decoded as"
 msgstr "Decodificado como"
 
-#: src/ui/player_bar.rs:1281
+#: src/ui/player_bar.rs:1278
 msgid "Output"
 msgstr "Salida"
 
-#: src/ui/player_bar.rs:1284 src/ui/settings/appearance.rs:127
-#: src/ui/settings/appearance.rs:145
+#: src/ui/player_bar.rs:1281 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "Desactivado"
 
-#: src/ui/player_bar.rs:1286
+#: src/ui/player_bar.rs:1283
 msgid "On"
 msgstr "Activado"
 
-#: src/ui/player_bar.rs:1291
+#: src/ui/player_bar.rs:1288
 msgid "Normalization"
 msgstr "Normalización"
 
@@ -372,7 +371,7 @@ msgid "Recent"
 msgstr "Recientes"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:222
-#: src/ui/friends.rs:72 src/ui/mod.rs:775 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:773 src/window.rs:25
 msgid "Close"
 msgstr "Cerrar"
 
@@ -1234,7 +1233,7 @@ msgstr ""
 msgid "Choose a device from the devices menu first."
 msgstr "Primero elige un dispositivo en el menú de dispositivos."
 
-#: src/app.rs:17478 src/ui/mod.rs:556
+#: src/app.rs:17478 src/ui/mod.rs:554
 msgid "Spotify won't let this computer play this song right now."
 msgstr ""
 "Spotify no deja que esta computadora reproduzca esta canción ahora mismo."
@@ -1349,7 +1348,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast se conecta con el Client ID que registraste en Spotify."
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:457
-#: src/ui/mod.rs:531
+#: src/ui/mod.rs:529
 msgid "Register Spotifast"
 msgstr "Registrar Spotifast"
 
@@ -1410,7 +1409,7 @@ msgstr "Termina la autorización en tu navegador."
 msgid "Waiting for network…"
 msgstr "Esperando la red…"
 
-#: src/ui/settings/appearance.rs:22 src/ui/settings/appearance.rs:277
+#: src/ui/settings/appearance.rs:22 src/ui/settings/appearance.rs:259
 msgid "Theme"
 msgstr "Tema"
 
@@ -1422,11 +1421,11 @@ msgstr "Seguir el sistema usa tus colores de Omarchy."
 msgid "Follow system uses your desktop's light or dark appearance."
 msgstr "Seguir el sistema usa la apariencia clara u oscura de tu escritorio."
 
-#: src/ui/settings/appearance.rs:46 src/ui/settings/appearance.rs:278
+#: src/ui/settings/appearance.rs:46 src/ui/settings/appearance.rs:260
 msgid "How to make a theme"
 msgstr "Cómo crear un tema"
 
-#: src/ui/settings/appearance.rs:47 src/ui/settings/appearance.rs:279
+#: src/ui/settings/appearance.rs:47 src/ui/settings/appearance.rs:261
 msgid "Open themes folder"
 msgstr "Abrir la carpeta de temas"
 
@@ -1474,125 +1473,101 @@ msgstr ""
 "oscuros."
 
 #: src/ui/settings/appearance.rs:121
-msgid "Ambient light"
-msgstr "Luz ambiental"
-
-#: src/ui/settings/appearance.rs:124
-msgid ""
-"A soft light in the playing cover's colours moves behind the panels while "
-"music plays."
-msgstr ""
-"Una luz suave con los colores de la portada en reproducción se mueve detrás "
-"de los paneles mientras suena música."
-
-#: src/ui/settings/appearance.rs:128
-msgid "Glow"
-msgstr "Resplandor"
-
-#: src/ui/settings/appearance.rs:129
-msgid "Aurora"
-msgstr "Aurora"
-
-#: src/ui/settings/appearance.rs:130
-msgid "Breathe"
-msgstr "Respirar"
-
-#: src/ui/settings/appearance.rs:139
 msgid "Player bar visualizer"
 msgstr "Visualizador en la barra de reproducción"
 
-#: src/ui/settings/appearance.rs:142
+#: src/ui/settings/appearance.rs:124
 msgid ""
 "Show the song moving behind the player bar's controls while it plays here."
 msgstr ""
 "Muestra la canción en movimiento detrás de los controles de la barra de "
 "reproducción mientras suena aquí."
 
-#: src/ui/settings/appearance.rs:146
+#: src/ui/settings/appearance.rs:128
 msgid "Spectrum"
 msgstr "Espectro"
 
-#: src/ui/settings/appearance.rs:147
+#: src/ui/settings/appearance.rs:129
 msgid "Waveform"
 msgstr "Forma de onda"
 
-#: src/ui/settings/appearance.rs:157
+#: src/ui/settings/appearance.rs:139
 msgid "Click player bar to change visualizer"
 msgstr "Hacer clic en la barra de reproducción para cambiar el visualizador"
 
-#: src/ui/settings/appearance.rs:160
+#: src/ui/settings/appearance.rs:142
 msgid "Allow clicks on empty player bar space to cycle the visualizer."
 msgstr ""
 "Permitir que los clics en el espacio vacío de la barra de reproducción "
 "alternen el visualizador."
 
-#: src/ui/settings/appearance.rs:166
+#: src/ui/settings/appearance.rs:148
 msgid "Frame rate"
 msgstr "Cuadros por segundo"
 
-#: src/ui/settings/appearance.rs:169
+#: src/ui/settings/appearance.rs:151
 msgid ""
 "How often the player bar visualizer draws. Lower rates use fewer resources."
 msgstr ""
 "Con qué frecuencia dibuja el visualizador de la barra de reproducción. Las "
 "tasas más bajas usan menos recursos."
 
-#: src/ui/settings/appearance.rs:190
+#: src/ui/settings/appearance.rs:172
 msgid "Custom title bar"
 msgstr "Barra de título personalizada"
 
 #. Translators: a group of settings: language, zoom, compact lists and the title bar.
-#: src/ui/settings/appearance.rs:193
+#: src/ui/settings/appearance.rs:175
 msgid "Interface"
 msgstr "Interfaz"
 
-#: src/ui/settings/appearance.rs:196 src/ui/settings/appearance.rs:437
+#: src/ui/settings/appearance.rs:178 src/ui/settings/appearance.rs:419
 msgid "Language"
 msgstr "Idioma"
 
-#: src/ui/settings/appearance.rs:199
+#: src/ui/settings/appearance.rs:181
 msgid ""
 "System follows your computer's language. Untranslated text stays in English."
 msgstr ""
 "Sistema sigue el idioma de tu computadora. El texto sin traducir se muestra "
 "en inglés."
 
-#: src/ui/settings/appearance.rs:207
+#: src/ui/settings/appearance.rs:189
 msgid "Interface zoom"
 msgstr "Zoom de la interfaz"
 
-#: src/ui/settings/appearance.rs:211
+#: src/ui/settings/appearance.rs:193
 msgid "Ctrl+Plus and Ctrl+Minus work anywhere; Ctrl+0 resets."
 msgstr "Ctrl+Más y Ctrl+Menos funcionan en cualquier lado; Ctrl+0 restablece."
 
-#: src/ui/settings/appearance.rs:215
+#: src/ui/settings/appearance.rs:197
 msgid "Cmd+Plus and Cmd+Minus work anywhere; Cmd+0 resets."
 msgstr "Cmd+Más y Cmd+Menos funcionan en cualquier lado; Cmd+0 restablece."
 
-#: src/ui/settings/appearance.rs:222
+#: src/ui/settings/appearance.rs:204
 msgid "Compact library sidebar"
 msgstr "Barra lateral compacta"
 
-#: src/ui/settings/appearance.rs:223
+#: src/ui/settings/appearance.rs:205
 msgid "Show names without covers in the sidebar."
 msgstr "Muestra los nombres sin carátulas en la barra lateral."
 
-#: src/ui/settings/appearance.rs:227
+#: src/ui/settings/appearance.rs:209
 msgid "Compact track list"
 msgstr "Lista de canciones compacta"
 
-#: src/ui/settings/appearance.rs:228
+#: src/ui/settings/appearance.rs:210
 msgid "Show each track on one line without a cover."
 msgstr "Muestra cada canción en una línea, sin carátula."
 
-#: src/ui/settings/appearance.rs:235
+#: src/ui/settings/appearance.rs:217
 msgid ""
 "Draw Spotifast's own title bar and window buttons instead of the desktop's."
 msgstr ""
 "Dibuja la barra de título y los botones de ventana propios de Spotifast en "
 "lugar de los del escritorio."
 
-#: src/ui/settings/appearance.rs:410
+#: src/ui/settings/appearance.rs:392
 msgctxt "language"
 msgid "System"
 msgstr "Sistema"
@@ -2600,26 +2575,26 @@ msgstr "Sencillos y EP"
 msgid "Compilations"
 msgstr "Recopilatorios"
 
-#: src/settings.rs:165
+#: src/settings.rs:151
 msgctxt "theme"
 msgid "Dark"
 msgstr "Oscuro"
 
-#: src/settings.rs:166
+#: src/settings.rs:152
 msgctxt "theme"
 msgid "Light"
 msgstr "Claro"
 
-#: src/settings.rs:167
+#: src/settings.rs:153
 msgid "Follow system"
 msgstr "Seguir el sistema"
 
-#: src/settings.rs:193
+#: src/settings.rs:179
 msgctxt "proxy"
 msgid "Off"
 msgstr "Desactivado"
 
-#: src/settings.rs:194
+#: src/settings.rs:180
 msgctxt "proxy"
 msgid "System"
 msgstr "Sistema"
@@ -3427,11 +3402,11 @@ msgstr "Marca «Web API», acepta las condiciones y guarda."
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Pega el Client ID en el campo e inicia sesión."
 
-#: src/ui/mod.rs:523
+#: src/ui/mod.rs:521
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify va lento con el inicio de sesión compartido."
 
-#: src/ui/mod.rs:526
+#: src/ui/mod.rs:524
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3442,11 +3417,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:537 src/ui/mod.rs:569
+#: src/ui/mod.rs:535 src/ui/mod.rs:567
 msgid "Why?"
 msgstr "¿Por qué?"
 
-#: src/ui/mod.rs:560
+#: src/ui/mod.rs:558
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3456,23 +3431,23 @@ msgstr ""
 "arreglarlo, pero a veces se soluciona solo. Aún puedes escucharla en tu "
 "teléfono o en otro dispositivo con Spotify."
 
-#: src/ui/mod.rs:565
+#: src/ui/mod.rs:563
 msgid "Play on another device"
 msgstr "Reproducir en otro dispositivo"
 
-#: src/ui/mod.rs:618
+#: src/ui/mod.rs:616
 msgid "Close banner"
 msgstr "Cerrar aviso"
 
-#: src/ui/mod.rs:772
+#: src/ui/mod.rs:770
 msgid "Minimize"
 msgstr "Minimizar"
 
-#: src/ui/mod.rs:773
+#: src/ui/mod.rs:771
 msgid "Maximize"
 msgstr "Maximizar"
 
-#: src/ui/mod.rs:774
+#: src/ui/mod.rs:772
 msgid "Restore"
 msgstr "Restaurar"
 
@@ -3991,9 +3966,3 @@ msgstr ""
 "Spotifast necesita un controlador gráfico con OpenGL 2.0 o posterior, y este "
 "PC o máquina virtual no lo ofrece. Instala el controlador gráfico o activa "
 "la aceleración por GPU de la máquina virtual. ¿Abrir {url} para saber más?"
-
-#~ msgid "Playback settings applied"
-#~ msgstr "Ajustes de reproducción aplicados"
-
-#~ msgid "Playback settings applied."
-#~ msgstr "Ajustes de reproducción aplicados."

@@ -6,7 +6,7 @@ use super::{Row, Section};
 use crate::app::App;
 use crate::i18n::{gettext, pgettext};
 use crate::model::Action;
-use crate::settings::{AmbientLight, LanguageChoice, PlayerBarVis, ThemeChoice};
+use crate::settings::{LanguageChoice, PlayerBarVis, ThemeChoice};
 use crate::theme::{self, Icon, Palette};
 
 /// The guide to writing a palette file for the themes folder.
@@ -117,24 +117,6 @@ fn now_playing(app: &App) -> Section {
     Section::new(
         gettext(locale, "Now playing"),
         vec![
-            Row::choice(
-                gettext(locale, "Ambient light"),
-                gettext(
-                    locale,
-                    "A soft light in the playing cover's colours moves behind the panels while music plays.",
-                ),
-                vec![
-                    (AmbientLight::Off, gettext(locale, "Off")),
-                    (AmbientLight::Glow, gettext(locale, "Glow")),
-                    (AmbientLight::Aurora, gettext(locale, "Aurora")),
-                    (AmbientLight::Breathe, gettext(locale, "Breathe")),
-                ],
-                app.settings.ambient_light,
-                |app, light| {
-                    app.settings.ambient_light = light;
-                    true
-                },
-            ),
             Row::choice(
                 gettext(locale, "Player bar visualizer"),
                 gettext(

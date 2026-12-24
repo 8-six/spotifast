@@ -103,7 +103,7 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, page: egui::Rect) {
             ui.painter().rect(
                 outer,
                 egui::CornerRadius::same(theme::RADIUS),
-                palette.panel.to_opaque(),
+                palette.panel,
                 egui::Stroke::new(1.0, palette.outline),
                 egui::StrokeKind::Inside,
             );

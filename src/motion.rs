@@ -29,8 +29,6 @@ pub const INSTANT: f32 = 0.0;
 pub const FOLLOW: f32 = 0.45;
 /// Every colour derived from the album cover.
 pub const COLOR: f32 = 0.6;
-/// The ambient light rising or fading with play and pause.
-pub const AMBIENT: f32 = 1.2;
 
 /// How far, in points, something that appears rises into place.
 pub const RISE: f32 = 8.0;

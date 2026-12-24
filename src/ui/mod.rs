@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-mod ambient;
 pub mod artist;
 pub mod collection;
+mod cover_theme;
 pub(crate) mod devices;
 mod dialogs;
 pub(crate) mod friends;
@@ -73,12 +73,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     // The frame draws with the playing cover's colours under the dynamic
     // theme; the app's own palette comes back once it is drawn.
     let own_palette = app.palette;
-    app.palette = ambient::begin(app, ctx);
-    // The window's colour shows between the rounded panels, under the
-    // ambient light.
+    app.palette = cover_theme::begin(app, ctx);
+    // The window's colour shows between the rounded panels.
     ui.painter()
         .rect_filled(ui.max_rect(), 0.0, app.palette.window);
-    ambient::paint(app, ui, ui.max_rect());
     if titlebar_spans_window(cfg!(target_os = "macos"), fastframe_titlebar::enabled()) {
         fastframe_titlebar::drag(
             ui,

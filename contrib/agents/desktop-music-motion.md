@@ -1,6 +1,6 @@
 ---
 name: desktop-music-motion
-description: "Strict motion, transition, animation and layout rules for a desktop music client built with egui 0.38 and fastframe (a Spotifast fork) on Linux, Windows and macOS. Use when adding, changing or reviewing anything that moves, fades, resizes, reflows or repaints: hover and press states, page changes, side panels, player bar, queue, lyrics, album colours, ambient light, popups, dialogs, toasts, drag and drop, window breakpoints, reduced motion, idle CPU."
+description: "Strict motion, transition, animation and layout rules for a desktop music client built with egui 0.38 and fastframe (a Spotifast fork) on Linux, Windows and macOS. Use when adding, changing or reviewing anything that moves, fades, resizes, reflows or repaints: hover and press states, page changes, side panels, player bar, queue, lyrics, album colours, popups, dialogs, toasts, drag and drop, window breakpoints, reduced motion, idle CPU."
 ---
 
 # Desktop music client: motion and layout
@@ -11,7 +11,7 @@ MUST and NEVER are binding. A rule here gives way only to an explicit instructio
 
 ## 0. Before writing anything
 
-1. Read `src/motion.rs`, `src/ui/ambient.rs`, `src/theme.rs` (sizes and radii), `src/ui/mod.rs` (window composition), and `AGENTS.md` / `CONTRIBUTING.md`.
+1. Read `src/motion.rs`, `src/ui/cover_theme.rs`, `src/theme.rs` (sizes and radii), `src/ui/mod.rs` (window composition), and `AGENTS.md` / `CONTRIBUTING.md`.
 2. Extend what exists. Do not add a second motion module or an animation crate.
 3. Keep the product's settled shape: one look tinted by the album, light and dark; no round shapes (radius 8 for large, 6 for controls, at most a quarter of the short side); full screen is the lyrics view with no extra buttons; the player bar keeps its buttons and hides those that do not fit.
 4. Check every egui call against the version in `Cargo.lock`. Do not invent methods or parameters.
@@ -41,10 +41,9 @@ Use these names. No duration, curve, distance or spring number appears as a lite
 | `EMPHASIS` | 0.30 | page arriving, panel opening, lyrics line lighting up |
 | `FOLLOW` | 0.45 | programmatic scroll that follows the song |
 | `COLOR` | 0.60 | every colour derived from the album cover |
-| `AMBIENT` | 1.20 | ambient light rising or fading with play and pause |
 
 - An exit is never longer than its entrance, and is shorter for anything that entered at `STANDARD` or more. Dialogs are the one exception (section 8).
-- No tween started by the user exceeds 0.30, except `FOLLOW`, `COLOR` and `AMBIENT`, which block nothing. Springs are set by response, not duration.
+- No tween started by the user exceeds 0.30, except `FOLLOW` and `COLOR`, which block nothing. Springs are set by response, not duration.
 - `QUICK`, `STANDARD`, `EMPHASIS` and `RISE` already exist in `motion.rs`; add the others beside them. When a fastframe component exposes a speed, map it to these values through the app's look, so both systems move alike.
 
 ### 2.2 Curves
@@ -188,11 +187,11 @@ Only these may overshoot or scale past rest. One hero moment at a time per surfa
 
 ## 7. Album colour
 
-- One source: the colours of the playing cover. Accent, window and panel tint, player bar tint, header wash of the playing item and ambient light all cross-fade **together** over `COLOR`, `STEADY`.
+- NEVER an animated or glowing background behind the panels: the owner had it removed. Surfaces are flat and solid.
+- One source: the colours of the playing cover. Accent, window and panel tint, player bar tint, and the header wash of the playing item all cross-fade **together** over `COLOR`, `STEADY`.
 - Until the new cover's colours arrive, keep the previous ones. Never pass through the default accent between two songs.
 - Text and icons stay readable at every step: apply the existing luminance limits to the interpolated colour.
 - Colour changes NEVER use a spring.
-- Ambient light: rises and fades with `AMBIENT`; drifts slowly at 20 frames a second or less; panels keep at least 90 % opacity; it is decoration and follows section 9.
 
 ## 8. Surfaces
 
@@ -223,13 +222,13 @@ Only these may overshoot or scale past rest. One hero moment at a time per surfa
 
 ### 9.1 Reduced motion
 - On when the system asks (already read on Linux, Windows and macOS) **or** when the app's own "Reduce motion" setting is on (add it under Appearance).
-- Then: every duration is 0, springs return their target, scale stays 1, no programmatic scroll animation, ambient light and visualizer hold a still frame, playing bars become the static audio-lines icon, spinners are still.
+- Then: every duration is 0, springs return their target, scale stays 1, no programmatic scroll animation, the visualizer holds a still frame, playing bars become the static audio-lines icon, spinners are still.
 - Colour, fill, icon and position still change, instantly. No information is lost.
 - Test it: each new animation needs a case proving it is instant.
 
 ### 9.2 Focus and visibility
 
-| Window | Interaction motion | Continuous motion (visualizer, ambient, playing bars) | Information (clock, seek bar, sung line) |
+| Window | Interaction motion | Continuous motion (visualizer, playing bars) | Information (clock, seek bar, sung line) |
 | --- | --- | --- | --- |
 | Focused | on | on, at its rate | live |
 | Visible, not focused | finishes what started | **holds its frame, asks for nothing** | clock and seek bar once a second; sung line at its timestamp, no animation |
@@ -240,7 +239,7 @@ Only these may overshoot or scale past rest. One hero moment at a time per surfa
 
 ### 9.3 Frames
 - `request_repaint()` only while a value is changing. Timers and slow loops use `request_repaint_after`.
-- Rates: visualizer as the user set it; ambient 20 a second; playing bars 15 a second.
+- Rates: visualizer as the user set it; playing bars 15 a second.
 - Ask only when the thing is visible (`is_rect_visible`).
 - No allocation or layout work added per frame just to animate.
 - Never block the UI thread; decode and colour extraction stay off it.
@@ -306,13 +305,11 @@ Let page minimum be the larger of 480 and the top bar's least width. As the wind
 These come from reading the code; only the egui behaviour was run. Re-check each before fixing.
 
 1. `motion::toggle` uses an eased `animate_bool`: card hover and the rising play button jump when the pointer leaves midway. Replace with **tween**.
-2. The ambient light takes the cover colours directly, so it snaps on a new song, and can pass through the accent while they load.
-3. Ambient drift follows the frame clock, so it jumps after a pause in frames; unfocused it still draws at 10 frames a second, and visualizers run at half rate instead of holding.
-4. Playing bars keep drawing when the window is not focused.
-5. The full-screen queue column's edge fade uses a literal 0.15 s and ignores reduced motion.
-6. The side lyrics panel switches to bold halfway through lighting a line (possible rewrap), and keys its state by line number only.
-7. The window minimum width grows while a right panel is open, which contradicts 10.2.
-8. Player bar tint (0.45 s) and theme colours (1.0 s) move at different speeds.
+2. Playing bars keep drawing when the window is not focused.
+3. The full-screen queue column's edge fade uses a literal 0.15 s and ignores reduced motion.
+4. The side lyrics panel switches to bold halfway through lighting a line (possible rewrap), and keys its state by line number only.
+5. The window minimum width grows while a right panel is open, which contradicts 10.2.
+6. Player bar tint (0.45 s) and theme colours (1.0 s) move at different speeds.
 
 ## 13. Review checklist
 

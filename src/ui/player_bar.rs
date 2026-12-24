@@ -48,10 +48,7 @@ pub(crate) fn end_tint_session(ctx: &egui::Context) {
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     // The bar sits on the window, below the rounded panels.
-    let fill = super::ambient::player_bar_fill(
-        ui.ctx(),
-        eased_fill(ui.ctx(), palette.window, app.now_playing_tint()),
-    );
+    let fill = eased_fill(ui.ctx(), palette.window, app.now_playing_tint());
     egui::Panel::bottom("player-bar")
         .exact_size(theme::PLAYER_BAR_HEIGHT)
         .resizable(false)
