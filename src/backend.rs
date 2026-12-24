@@ -7270,6 +7270,28 @@ fn read_incremental_playlist_cache_file(path: &std::path::Path) -> std::io::Resu
     })
 }
 
+/// For the `app::perf` benchmarks: a playlist cache as the app writes it.
+#[cfg(all(test, feature = "demo"))]
+pub(crate) fn write_playlist_cache_for_perf(
+    path: &std::path::Path,
+    items: Vec<PlaylistItem>,
+) -> std::io::Result<()> {
+    let total = items.len() as u32;
+    write_incremental_playlist_cache_file(
+        path,
+        "perf".into(),
+        PlaylistCacheRows::Replace(items),
+        total,
+        None,
+    )
+}
+
+/// For the `app::perf` benchmarks: the rows read back.
+#[cfg(all(test, feature = "demo"))]
+pub(crate) fn read_playlist_cache_for_perf(path: &std::path::Path) -> std::io::Result<usize> {
+    read_incremental_playlist_cache_file(path).map(|cache| cache.items.len())
+}
+
 /// Keep writes in command order without making the command loop wait for disk.
 async fn store_playlist_caches(
     mut writes: mpsc::Receiver<PlaylistCacheJob>,

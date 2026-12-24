@@ -49,6 +49,8 @@ mod media_controls;
 mod notices;
 mod now_playing;
 mod pages;
+#[cfg(all(test, feature = "demo"))]
+mod perf;
 mod persistence;
 mod playback;
 mod playback_queue;
