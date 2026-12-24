@@ -4300,7 +4300,14 @@ msgstr "Wstrzymaj wszystko"
 msgid "Retry all"
 msgstr "Ponów wszystko"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "Pobrane w innej jakości niż jakość pobierania: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "W toku"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count} pobrany element ma inną jakość"
+msgstr[1] "{count} pobrane elementy mają inną jakość"
+msgstr[2] "{count} pobranych elementów ma inną jakość"

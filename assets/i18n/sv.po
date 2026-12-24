@@ -4241,7 +4241,13 @@ msgstr "Pausa alla"
 msgid "Retry all"
 msgstr "Försök igen med alla"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "Hämtningar i en annan kvalitet än hämtningskvaliteten: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "Pågår"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count} nedladdning har annan kvalitet"
+msgstr[1] "{count} nedladdningar har annan kvalitet"

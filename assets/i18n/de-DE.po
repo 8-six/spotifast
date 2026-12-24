@@ -4302,7 +4302,13 @@ msgstr "Alle anhalten"
 msgid "Retry all"
 msgstr "Alle erneut versuchen"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "Downloads in einer anderen als der Downloadqualität: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "In Bearbeitung"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count} Download hat eine andere Qualität"
+msgstr[1] "{count} Downloads haben eine andere Qualität"

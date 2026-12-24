@@ -4198,7 +4198,12 @@ msgstr "모두 일시 정지"
 msgid "Retry all"
 msgstr "모두 다시 시도"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "다운로드 음질과 다른 음질의 항목: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "진행 중"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count}개의 다운로드가 다른 음질입니다"

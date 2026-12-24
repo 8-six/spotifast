@@ -4250,7 +4250,12 @@ msgstr "すべて一時停止"
 msgid "Retry all"
 msgstr "すべて再試行"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "ダウンロード音質と異なる音質の項目: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "進行中"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count}件のダウンロードは別の音質です"

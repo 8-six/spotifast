@@ -4304,7 +4304,14 @@ msgstr "Призупинити все"
 msgid "Retry all"
 msgstr "Повторити все"
 
-#: src/ui/downloads.rs:587
-#, rust-format
-msgid "Downloads made at another quality than the download quality: {count}"
-msgstr "Завантаження з якістю, відмінною від якості завантаження: {count}"
+#: src/ui/downloads.rs:808
+msgid "In progress"
+msgstr "Виконується"
+
+#. Translators: {count} is a number of downloads.
+#: src/ui/downloads.rs:675
+msgid "{count} download uses another quality"
+msgid_plural "{count} downloads use another quality"
+msgstr[0] "{count} завантаження в іншій якості"
+msgstr[1] "{count} завантаження в іншій якості"
+msgstr[2] "{count} завантажень в іншій якості"

@@ -1800,9 +1800,21 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                             theme::medium(14.0),
                             name_color,
                         );
+                        // Downloaded, or on its way: a small mark first.
+                        let mut subtitle_left = text_left;
+                        if app.downloads_account().is_some() && is_downloaded(app, entry) {
+                            Icon::CircleArrowDown.image(palette.accent, 12.0).paint_at(
+                                ui,
+                                Rect::from_center_size(
+                                    pos2(text_left + 6.0, rect.center().y + 10.0),
+                                    Vec2::splat(12.0),
+                                ),
+                            );
+                            subtitle_left += 16.0;
+                        }
                         crate::bidi::paint_line(
                             &painter,
-                            text_left,
+                            subtitle_left,
                             text_right,
                             rect.center().y + 10.0,
                             &entry.subtitle,
