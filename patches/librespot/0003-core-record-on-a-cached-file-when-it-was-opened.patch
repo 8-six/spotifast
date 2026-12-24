@@ -1,0 +1,78 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Spotifast <patches@invalid>
+Date: Thu, 24 Dec 2026 01:18:57 +0000
+Subject: core: record on a cached file when it was opened
+
+The size limiter keeps access times in memory and reads them back from
+the disk, where relatime or noatime may never have written them. Eviction
+by age then takes songs played yesterday before ones never replayed.
+---
+ core/src/cache.rs | 34 +++++++++++++++++++++++++++++++++-
+ 1 file changed, 33 insertions(+), 1 deletion(-)
+
+diff --git a/core/src/cache.rs b/core/src/cache.rs
+index c057960d92ebf021601e55e56f32d2fd60ce02dc..3edfe3744dc5ee6ef5674a5bcc966cbc37315aa4 100644
+--- a/core/src/cache.rs
++++ b/core/src/cache.rs
+@@ -3,7 +3,7 @@ use std::os::unix::fs::{MetadataExt, OpenOptionsExt};
+ use std::{
+     cmp::Reverse,
+     collections::HashMap,
+-    fs::{self, File},
++    fs::{self, File, FileTimes},
+     io::{self, Read, Write},
+     path::{Path, PathBuf},
+     sync::{
+@@ -262,6 +262,19 @@ impl FsSizeLimiter {
+     }
+ }
+ 
++/// Records on the file when it was last used, which the file system may not
++/// (`relatime`, `noatime`), so that whoever evicts by age, here after a
++/// restart or in an application, sees it. Best effort.
++fn mark_used(path: &Path) {
++    let marked = File::options()
++        .write(true)
++        .open(path)
++        .and_then(|file| file.set_times(FileTimes::new().set_accessed(SystemTime::now())));
++    if let Err(e) = marked {
++        debug!("Could not mark {path:?} as used: {e}");
++    }
++}
++
+ /// Writes `contents` to a temporary file beside `path` and renames it there,
+ /// so that `path` never names part of a file.
+ fn write_atomically<F: Read>(path: &Path, contents: &mut F) -> io::Result<u64> {
+@@ -456,6 +469,7 @@ impl Cache {
+                         error!("limiter could not touch {path:?}");
+                     }
+                 }
++                mark_used(&path);
+                 Some(file)
+             }
+             Err(e) => {
+@@ -563,6 +577,24 @@ mod test {
+         fs::remove_dir_all(root).unwrap();
+     }
+ 
++    #[test]
++    fn opening_a_cached_file_marks_it_used() {
++        let root = std::env::temp_dir().join(format!("librespot-used-{}", std::process::id()));
++        let cache = Cache::new(None, None, Some(root.as_path()), None).unwrap();
++        let id = FileId::from_raw(&[0x6b; 20]);
++        let path = cache.save_file(id, &mut &[1; 4][..]).unwrap();
++        let long_ago = ordered_time(1_000);
++        File::options()
++            .write(true)
++            .open(&path)
++            .unwrap()
++            .set_times(FileTimes::new().set_accessed(long_ago))
++            .unwrap();
++        assert!(cache.file(id).is_some());
++        assert!(fs::metadata(&path).unwrap().accessed().unwrap() > long_ago);
++        fs::remove_dir_all(root).unwrap();
++    }
++
+     #[test]
+     fn test_size_limiter() {
+         let mut limiter = SizeLimiter::new(1000);
