@@ -1,5 +1,5 @@
-//! The dynamic theme: an accent and a trace of colour in every surface,
-//! taken from the playing cover.
+//! The "Cover colour" theme: the window, the panels, the fills and the accent
+//! take the playing cover's hue.
 
 use egui::{Color32, Context, Id};
 
@@ -84,6 +84,9 @@ fn cross_fade(ctx: &Context, base: Palette, target: Palette) -> Palette {
         surface_active: fade("surface-active", target.surface_active),
         outline: fade("outline", target.outline),
         overlay: fade("overlay", target.overlay),
+        text: fade("text", target.text),
+        secondary: fade("secondary", target.secondary),
+        dim: fade("dim", target.dim),
         ..target
     }
 }
@@ -136,11 +139,13 @@ fn vivid(color: Color32, dark: bool) -> Color32 {
     readable(Color32::from(hsva), dark)
 }
 
-/// How much of the cover's colour every surface takes on.
-const SURFACE_TINT: f32 = 0.05;
+/// How much of the cover's hue the text takes.
+const TEXT_TINT: f32 = 0.06;
 
-/// `palette` with the cover's colour as its accent and a trace of it in
-/// its surfaces.
+/// `palette` in the cover's hue: its accent, and every surface in steps of
+/// that hue, the window darkest on a dark palette, the panel a step lighter
+/// and fills lighter again; on a light one, pale tints in the same order as
+/// its greys. Text turns a little warm or cool with it.
 pub fn themed(palette: Palette, cover: Color32) -> Palette {
     let accent = vivid(cover, palette.dark);
     let towards_text = if palette.dark {
@@ -148,20 +153,63 @@ pub fn themed(palette: Palette, cover: Color32) -> Palette {
     } else {
         Color32::BLACK
     };
-    // A trace of the cover in every surface, the same in each, so panels,
-    // tiles and chips keep their steps apart.
-    let trace = |color: Color32| super::blend(color, cover, SURFACE_TINT);
+    // Hue and saturation as they look: the cover's gamma-encoded channels,
+    // not linear light.
+    let [r, g, b, _] = cover.to_array().map(|channel| f32::from(channel) / 255.0);
+    let (hue, saturation, _) = egui::ecolor::hsv_from_rgb([r, g, b]);
+    let saturation = saturation.clamp(0.4, 0.75);
+    // A surface's saturation, as a share of the cover's, and its value.
+    let tone = |share: f32, value: f32| {
+        let [r, g, b] = egui::ecolor::rgb_from_hsv((hue, saturation * share, value))
+            .map(|channel| (channel * 255.0).round() as u8);
+        Color32::from_rgb(r, g, b)
+    };
+    // window, panel, surface, hover, active, outline, overlay
+    let steps: [(f32, f32); 7] = if palette.dark {
+        [
+            (1.0, 0.07),
+            (0.9, 0.125),
+            (0.8, 0.19),
+            (0.75, 0.23),
+            (0.7, 0.25),
+            (0.75, 0.21),
+            (0.8, 0.19),
+        ]
+    } else {
+        [
+            (0.14, 0.935),
+            (0.05, 1.0),
+            (0.13, 0.95),
+            (0.14, 0.93),
+            (0.11, 0.915),
+            (0.14, 0.92),
+            (0.07, 1.0),
+        ]
+    };
+    let [
+        window,
+        panel,
+        surface,
+        surface_hover,
+        surface_active,
+        outline,
+        overlay,
+    ] = steps.map(|(share, value)| tone(share, value));
+    let text = |color: Color32| super::blend(color, accent, TEXT_TINT);
     Palette {
         accent,
         accent_hover: super::blend(accent, towards_text, 0.12),
         on_accent: on_accent(accent),
-        window: trace(palette.window),
-        panel: trace(palette.panel),
-        surface: trace(palette.surface),
-        surface_hover: trace(palette.surface_hover),
-        surface_active: trace(palette.surface_active),
-        outline: trace(palette.outline),
-        overlay: trace(palette.overlay),
+        window,
+        panel,
+        surface,
+        surface_hover,
+        surface_active,
+        outline,
+        overlay,
+        text: text(palette.text),
+        secondary: text(palette.secondary),
+        dim: text(palette.dim),
         ..palette
     }
 }
@@ -209,7 +257,6 @@ mod tests {
                 let themed = themed(base, cover);
                 let gap = (luminance(themed.accent) - luminance(themed.on_accent)).abs();
                 assert!(gap > 0.35, "{cover:?} on {}", base.dark);
-                assert_eq!(themed.text, base.text);
             }
         }
     }
@@ -246,5 +293,41 @@ mod tests {
         assert_eq!(remember_cover(&ctx, Some(&[])), kept, "still being read");
         assert!(remember_cover(&ctx, None).is_empty(), "nothing plays");
         assert!(remember_cover(&ctx, Some(&[])).is_empty());
+    }
+
+    /// Every hue keeps the text readable on every surface it colours, in
+    /// both appearances.
+    #[test]
+    fn every_cover_hue_keeps_the_text_readable() {
+        let contrast = |a: Color32, b: Color32| {
+            let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
+            a.max(b) / a.min(b)
+        };
+        for base in [Palette::dark(), Palette::light()] {
+            for degrees in (0..360).step_by(5) {
+                for (saturation, value) in [(1.0, 1.0), (0.6, 0.4), (0.3, 0.9)] {
+                    let [r, g, b] =
+                        egui::ecolor::rgb_from_hsv((degrees as f32 / 360.0, saturation, value))
+                            .map(|channel| (channel * 255.0).round() as u8);
+                    let palette = themed(base, Color32::from_rgb(r, g, b));
+                    for surface in [
+                        palette.window,
+                        palette.panel,
+                        palette.surface,
+                        palette.surface_hover,
+                        palette.surface_active,
+                        palette.overlay,
+                    ] {
+                        for ink in [palette.text, palette.secondary] {
+                            let ratio = contrast(ink, surface);
+                            assert!(
+                                ratio >= 4.5,
+                                "{degrees}° {saturation} {value}: {ink:?} on {surface:?} is {ratio}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
     }
 }

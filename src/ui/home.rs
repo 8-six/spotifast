@@ -4,8 +4,11 @@ use std::sync::Arc;
 
 use egui::{CornerRadius, Rect, Sense, Vec2, pos2, vec2};
 
-use crate::api::models::{Album, Episode, PlayableItem, Playlist, Show, pick_image};
+use crate::api::models::{
+    Album, Episode, Image, PlayableItem, Playlist, Show, join_names, pick_image,
+};
 use crate::app::App;
+use crate::home_sections::{HomeItem, HomeShelf};
 use crate::i18n::{gettext, pgettext};
 use crate::model::{Action, Loadable, Page, RowContext, TopPeriod};
 use crate::theme::{self, Icon};
@@ -39,14 +42,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         });
         return;
     }
-    ui.add_space(6.0);
-    let greeting = crate::util::greeting(app.locale);
-    theme::text(ui, greeting.as_ref(), theme::bold(30.0), palette.text);
-    ui.add_space(10.0);
     let filter = filter_chips(app, ui);
-    ui.add_space(12.0);
-    quick_access(app, ui, filter);
     ui.add_space(16.0);
+    continue_tiles(app, ui, filter);
 
     if filter == Filter::Podcasts {
         if !podcasts(app, ui) {
@@ -60,11 +58,11 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         return;
     }
-    release_feature(app, ui);
-    if app.settings.home.made_for_you.visible {
+    if app.settings.home.made_for_you.visible && !spotify_shelves(app, ui) {
         made_for_you(app, ui);
         top_mixes(app, ui);
     }
+    release_feature(app, ui);
     new_releases(app, ui);
     recently_played(app, ui);
     if filter == Filter::All {
@@ -253,168 +251,285 @@ fn quick_access_tiles(app: &App) -> Vec<Tile> {
     tiles
 }
 
-fn quick_access(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
-    let palette = app.palette;
-    let mut tiles = quick_access_tiles(app);
-    tiles.retain(|tile| filter.admits(&tile.page));
-    let available = ui.available_width();
-    let columns = ((available / 300.0).floor() as usize).clamp(2, 4);
-    let gap = 10.0;
-    let tile_width = (available - gap * (columns as f32 - 1.0)) / columns as f32;
-    // Only whole rows: a short last row reads as a hole.
-    if tiles.len() > columns {
-        tiles.truncate(tiles.len() / columns * columns);
+/// A Continue tile's padding, cover and height.
+const TILE_PADDING: f32 = 14.0;
+const TILE_COVER: f32 = 92.0;
+const CONTINUE_HEIGHT: f32 = TILE_COVER + 2.0 * TILE_PADDING;
+const TILE_GAP: f32 = 12.0;
+/// A stacked tile's height and cover.
+const SLIM_HEIGHT: f32 = 64.0;
+const SLIM_COVER: f32 = 48.0;
+/// How many places Home offers to go on with.
+const CONTINUE_TILES: usize = 3;
+/// The width three full tiles need.
+const THREE_ACROSS: f32 = 720.0;
+
+/// What a Continue tile says under its name, and how far that song was.
+struct Stopped {
+    line: String,
+    progress: Option<f32>,
+}
+
+/// The song `tile` was left at, as far as the app knows it: the playing
+/// one, or the last the play history names, with its place in the list when
+/// that list is loaded.
+fn stopped_at(app: &App, tile: &Tile, here: bool) -> Stopped {
+    let now = app.now_playing().filter(|_| here);
+    let last = app
+        .home
+        .recently_played
+        .get()
+        .into_iter()
+        .flatten()
+        .find(|play| {
+            play.context.as_ref().map(|context| context.uri.as_str()) == tile.uri.as_deref()
+        });
+    let (uri, name) = match &now {
+        Some(now) => (Some(now.uri.clone()), Some(now.title.clone())),
+        None => (
+            last.map(|play| play.track.uri.clone()),
+            last.map(|play| play.track.name.clone()),
+        ),
+    };
+    let place = uri.and_then(|uri| {
+        let (position, total) = match &tile.page {
+            Page::Playlist(id) => {
+                let page = app.playlist_pages.get(id)?;
+                let position =
+                    page.items.items.iter().position(|entry| {
+                        entry.item.as_ref().is_some_and(|item| item.uri() == uri)
+                    })?;
+                (position, page.items.total.map(|total| total as usize)?)
+            }
+            _ => return None,
+        };
+        // Translators: {done} and {total} are counts of songs.
+        Some(
+            gettext(app.locale, "{done} of {total}")
+                .replace("{done}", &(position + 1).to_string())
+                .replace("{total}", &total.to_string()),
+        )
+    });
+    let line = match (name, place) {
+        (Some(name), Some(place)) => format!("{name} • {place}"),
+        (Some(name), None) => name,
+        (None, _) => String::new(),
+    };
+    let progress = now
+        .filter(|now| now.duration_ms > 0)
+        .map(|now| now.position_ms as f32 / now.duration_ms as f32);
+    Stopped { line, progress }
+}
+
+/// Three tiles across or one under another, never two and a lone third.
+fn continue_columns(available: f32) -> usize {
+    if available >= THREE_ACROSS {
+        CONTINUE_TILES
+    } else {
+        1
     }
-    let rows = tiles.len().div_ceil(columns);
-    for row in 0..rows {
+}
+
+/// The top of Home: the places last played from, each ready to go on with.
+fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
+    let palette = app.palette;
+    // Until the history arrives nothing is known of where one left off, and
+    // tiles must not trade places under the pointer.
+    let waiting = matches!(
+        app.home.recently_played,
+        Loadable::Loading | Loadable::NotLoaded
+    );
+    let tiles: Vec<Tile> = quick_access_tiles(app)
+        .into_iter()
+        .filter(|tile| filter.admits(&tile.page) && tile.uri.is_some() && tile.song.is_none())
+        .take(CONTINUE_TILES)
+        .collect();
+    if tiles.is_empty() && !waiting {
+        return;
+    }
+    theme::text(
+        ui,
+        gettext(app.locale, "Continue where you left off"),
+        theme::bold(20.0),
+        palette.text,
+    );
+    ui.add_space(10.0);
+    let available = ui.available_width();
+    let columns = continue_columns(available);
+    let width = (available - TILE_GAP * (columns as f32 - 1.0)) / columns as f32;
+    // Stacked, they are short rows rather than a page of tiles.
+    let slim = columns == 1;
+    let height = if slim { SLIM_HEIGHT } else { CONTINUE_HEIGHT };
+    if waiting {
+        let mut left = CONTINUE_TILES;
+        while left > 0 {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = TILE_GAP;
+                for _ in 0..columns.min(left) {
+                    widgets::skeleton_tile(ui, &palette, app.locale, vec2(width, height));
+                }
+            });
+            left -= columns.min(left);
+            ui.add_space(TILE_GAP - ui.spacing().item_spacing.y);
+        }
+        ui.add_space(12.0);
+        return;
+    }
+    for row in tiles.chunks(columns) {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing.x = gap;
-            for column in 0..columns {
-                let Some(Tile {
-                    image,
-                    name,
-                    page,
-                    uri,
-                    liked,
-                    owned_playlist,
-                    song,
-                }) = tiles.get(row * columns + column)
-                else {
-                    break;
-                };
-                let (rect, response) =
-                    ui.allocate_exact_size(vec2(tile_width, TILE_HEIGHT), Sense::click());
-                if ui.is_rect_visible(rect) {
-                    let hovered = ui.rect_contains_pointer(rect);
-                    let focused = response.has_focus();
-                    let lit = crate::motion::transition(
-                        ui.ctx(),
-                        response.id.with("lit"),
-                        hovered || focused,
-                        crate::motion::QUICK,
-                        crate::motion::QUICK,
-                    );
-                    let fill = palette.surface.lerp_to_gamma(palette.surface_hover, lit);
-                    ui.painter().rect_filled(rect, CornerRadius::same(6), fill);
-                    let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
-                    if *liked {
-                        super::sidebar::liked_cover(ui, cover, 6.0);
-                    } else {
-                        widgets::paint_cover(
-                            ui,
-                            &palette,
-                            image.as_deref(),
-                            cover,
-                            6.0,
-                            Icon::Music,
-                            Some(app.backend.art()),
-                        );
-                    }
-                    let context_here =
-                        uri.is_some() && app.playing_context_uri().as_deref() == uri.as_deref();
-                    let playing_here = context_here && app.believed_playing();
-                    // The button rises in under the pointer or the keyboard,
-                    // and stays on what is playing.
-                    let shown = crate::motion::transition(
-                        ui.ctx(),
-                        response.id.with("play"),
-                        uri.is_some() && (hovered || focused || context_here),
-                        crate::motion::STANDARD,
-                        crate::motion::QUICK,
-                    );
-                    let play_room = 12.0 + 40.0 * shown;
-                    let text_rect = Rect::from_min_max(
-                        pos2(cover.right() + 12.0, rect.top()),
-                        pos2(rect.right() - play_room, rect.bottom()),
-                    );
-                    crate::bidi::paint_line(
-                        &ui.painter().with_clip_rect(text_rect),
-                        text_rect.left(),
-                        text_rect.right(),
-                        rect.center().y,
-                        name,
-                        theme::bold(14.5),
-                        if context_here {
-                            palette.accent
-                        } else {
-                            palette.text
-                        },
-                    );
-                    if shown > 0.0
-                        && let Some(uri) = uri
-                    {
-                        let button = Rect::from_center_size(
-                            pos2(
-                                rect.right() - 28.0,
-                                rect.center().y + crate::motion::RISE * (1.0 - shown),
-                            ),
-                            Vec2::splat(40.0),
-                        );
-                        let mut child =
-                            ui.new_child(egui::UiBuilder::new().max_rect(button).layout(
-                                egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
-                            ));
-                        child.multiply_opacity(shown);
-                        if theme::circle_button(
-                            &mut child,
-                            if playing_here {
-                                Icon::PauseFilled
-                            } else {
-                                Icon::PlayFilled
-                            },
-                            40.0,
-                            palette.accent,
-                            palette.accent_hover,
-                            palette.on_accent,
-                            &gettext(app.locale, if playing_here { "Pause" } else { "Play" }),
-                        )
-                        .clicked()
-                        {
-                            if context_here {
-                                app.actions.push(Action::TogglePlay);
-                            } else if song.is_some() {
-                                app.actions.push(Action::PlayUris {
-                                    uris: vec![uri.clone()],
-                                    index: 0,
-                                });
-                            } else {
-                                app.actions.push(Action::PlayContext {
-                                    uri: uri.clone(),
-                                    offset_uri: None,
-                                    offset_index: None,
-                                });
-                            }
-                        }
-                    }
-                }
-                theme::focus_ring(ui, &response);
-                if response.clicked() {
-                    let cover = Rect::from_min_size(rect.min, Vec2::splat(TILE_HEIGHT));
-                    super::flight::leave(ui.ctx(), cover, image.as_deref(), 6.0);
-                    app.actions.push(Action::Open(page.clone()));
-                }
-                if !liked && let Some(uri) = uri {
-                    fastframe_ui::Menu::new()
-                        .id(ui.make_persistent_id(("quick-access-menu", uri)))
-                        .show_context(&response, |ui| match song {
-                            Some(track) => widgets::item_menu(
-                                ui,
-                                app,
-                                &PlayableItem::Track(track.clone()),
-                                None,
-                                None,
-                            ),
-                            None => widgets::context_menu_items(
-                                ui,
-                                app,
-                                uri,
-                                name,
-                                owned_playlist.as_ref(),
-                            ),
-                        });
-                }
+            ui.spacing_mut().item_spacing.x = TILE_GAP;
+            for tile in row {
+                continue_tile(app, ui, tile, vec2(width, height));
             }
         });
+        ui.add_space(TILE_GAP - ui.spacing().item_spacing.y);
+    }
+    ui.add_space(12.0);
+}
+
+fn continue_tile(app: &mut App, ui: &mut egui::Ui, tile: &Tile, size: Vec2) {
+    let palette = app.palette;
+    let Some(uri) = tile.uri.clone() else {
+        return;
+    };
+    let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+    let slim = size.y < CONTINUE_HEIGHT;
+    let padding = if slim { 8.0 } else { TILE_PADDING };
+    let art = if slim { SLIM_COVER } else { TILE_COVER };
+    response
+        .widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), &tile.name));
+    theme::focus_ring(ui, &response);
+    let here = app.playing_context_uri().as_deref() == Some(uri.as_str());
+    let playing = here && app.believed_playing();
+    let cover = Rect::from_min_size(rect.min + Vec2::splat(padding), Vec2::splat(art));
+    if ui.is_rect_visible(rect) {
+        let tint = if tile.liked {
+            Some(egui::Color32::from_rgb(0x50, 0x38, 0xa0))
+        } else {
+            tile.image
+                .as_deref()
+                .and_then(|image| app.tint_for(Some(image)))
+        };
+        let lit = crate::motion::transition(
+            ui.ctx(),
+            response.id.with("lit"),
+            ui.rect_contains_pointer(rect) || response.has_focus(),
+            crate::motion::QUICK,
+            crate::motion::QUICK,
+        );
+        let fill =
+            super::collection::band_color(&palette, tint).lerp_to_gamma(palette.text, 0.06 * lit);
+        ui.painter().rect_filled(rect, 10.0, fill);
+        if tile.liked {
+            super::sidebar::liked_cover(ui, cover, 6.0);
+        } else {
+            widgets::paint_cover(
+                ui,
+                &palette,
+                tile.image.as_deref(),
+                cover,
+                6.0,
+                Icon::Music,
+                Some(app.backend.art()),
+            );
+        }
+        let stopped = stopped_at(app, tile, here);
+        let left = cover.right() + padding;
+        let right = rect.right() - if slim { 56.0 } else { padding };
+        crate::bidi::paint_line(
+            ui.painter(),
+            left,
+            right,
+            cover.top() + if slim { 15.0 } else { 14.0 },
+            &tile.name,
+            theme::bold(16.0),
+            palette.text,
+        );
+        crate::bidi::paint_line(
+            ui.painter(),
+            left,
+            right,
+            cover.top() + if slim { 34.0 } else { 36.0 },
+            &stopped.line,
+            theme::regular(12.5),
+            palette.secondary,
+        );
+        if let Some(progress) = stopped.progress {
+            let track = Rect::from_min_max(
+                pos2(rect.left() + 10.0, rect.bottom() - 6.0),
+                pos2(rect.right() - 10.0, rect.bottom() - 3.0),
+            );
+            ui.painter()
+                .rect_filled(track, 1.5, palette.text.gamma_multiply(0.14));
+            let mut done = track;
+            done.set_width(track.width() * progress.clamp(0.0, 1.0));
+            ui.painter().rect_filled(done, 1.5, palette.accent);
+        }
+    }
+    // Under the words, or in a slim row at its right end.
+    let button = if slim {
+        Rect::from_center_size(
+            pos2(rect.right() - 28.0, rect.center().y),
+            Vec2::splat(36.0),
+        )
+    } else {
+        Rect::from_min_size(
+            pos2(cover.right() + padding, cover.bottom() - 36.0),
+            Vec2::splat(36.0),
+        )
+    };
+    let (fill, hover, glyph) = if here {
+        (palette.accent, palette.accent_hover, palette.on_accent)
+    } else {
+        (
+            palette.text.gamma_multiply(0.14),
+            palette.text.gamma_multiply(0.24),
+            palette.text,
+        )
+    };
+    let icon = if playing {
+        Icon::PauseFilled
+    } else {
+        Icon::PlayFilled
+    };
+    let label = format!(
+        "{} {}",
+        gettext(app.locale, if playing { "Pause" } else { "Play" }),
+        tile.name
+    );
+    let play = theme::filled_button_in_cell(
+        ui,
+        response.id.with("play"),
+        button,
+        icon,
+        36.0,
+        fill,
+        hover,
+        glyph,
+        &label,
+    );
+    if play.clicked() {
+        app.actions.push(if here {
+            Action::TogglePlay
+        } else {
+            Action::PlayContext {
+                uri: uri.clone(),
+                offset_uri: None,
+                offset_index: None,
+            }
+        });
+    }
+    theme::focus_ring(ui, &response);
+    if response.clicked() {
+        super::flight::leave(ui.ctx(), cover, tile.image.as_deref(), 6.0);
+        app.actions.push(Action::Open(tile.page.clone()));
+    }
+    if !tile.liked {
+        fastframe_ui::Menu::new()
+            .id(ui.make_persistent_id(("quick-access-menu", &uri)))
+            .show_context(&response, |ui| {
+                widgets::context_menu_items(ui, app, &uri, &tile.name, tile.owned_playlist.as_ref())
+            });
     }
 }
 
@@ -438,7 +553,7 @@ fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     };
     widgets::shelf(ui, &palette, "made-for-you", &title, |ui| {
         if playlists.is_empty() && loading {
-            widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
+            widgets::skeleton_large_cards(ui, &palette, app.locale, 7);
         } else if playlists.is_empty()
             && let Some(message) = &failure
         {
@@ -466,6 +581,119 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
         &gettext(app.locale, "Your top mixes"),
         |ui| playlist_cards(app, ui, "home-top_mixes-menu", &playlists),
     );
+}
+
+/// Spotify's own Home sections, in its order and with its titles, in place of
+/// Made for you and the top mixes. False while there are none to draw. The
+/// untitled section is Spotify's quick tiles, whose place Continue takes.
+fn spotify_shelves(app: &mut App, ui: &mut egui::Ui) -> bool {
+    let shelves: Vec<HomeShelf> = app
+        .home
+        .shelves
+        .get()
+        .into_iter()
+        .flatten()
+        .filter(|shelf| !shelf.title.is_empty() && !shelf.items.is_empty())
+        .cloned()
+        .collect();
+    let palette = app.palette;
+    for (index, shelf) in shelves.iter().enumerate() {
+        // The leading section has the large cards Made for you leads with.
+        let large = index == 0;
+        widgets::shelf(ui, &palette, &shelf.uri, &shelf.title, |ui| {
+            for item in &shelf.items {
+                match item {
+                    HomeItem::Playlist(playlist) => playlist_shelf(
+                        app,
+                        ui,
+                        "home-section-playlist-menu",
+                        std::slice::from_ref(playlist),
+                        large,
+                    ),
+                    HomeItem::Album(album) => section_card(
+                        app,
+                        ui,
+                        &album.images,
+                        &album.name,
+                        &join_names(album.artists.iter().map(|artist| artist.name.as_str())),
+                        &album.uri,
+                        Page::Album(album.id.clone()),
+                        CardShape {
+                            round: false,
+                            large,
+                        },
+                    ),
+                    HomeItem::Artist(artist) => {
+                        let kind = gettext(app.locale, "Artist");
+                        section_card(
+                            app,
+                            ui,
+                            &artist.images,
+                            &artist.name,
+                            &kind,
+                            &artist.uri,
+                            Page::Artist(artist.id.clone()),
+                            CardShape { round: true, large },
+                        );
+                    }
+                }
+            }
+        });
+    }
+    !shelves.is_empty()
+}
+
+#[derive(Clone, Copy)]
+struct CardShape {
+    round: bool,
+    large: bool,
+}
+
+/// An album's or an artist's card on one of Spotify's sections.
+#[allow(clippy::too_many_arguments)]
+fn section_card(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    images: &[Image],
+    name: &str,
+    subtitle: &str,
+    uri: &str,
+    page: Page,
+    CardShape { round, large }: CardShape,
+) {
+    let card_art = app.art_px(if large {
+        widgets::LARGE_CARD_ART
+    } else {
+        widgets::CARD_ART
+    });
+    let context_here = app.playing_context_uri().as_deref() == Some(uri);
+    let playing_here = context_here && app.believed_playing();
+    let cover = if round {
+        widgets::CardCover::portrait(playing_here)
+    } else {
+        widgets::CardCover::square(playing_here)
+    };
+    let cover = widgets::CardCover { large, ..cover };
+    let card = widgets::card(ui, app, pick_image(images, card_art), name, subtitle, cover);
+    if card.play {
+        app.actions.push(if context_here {
+            Action::TogglePlay
+        } else {
+            Action::PlayContext {
+                uri: uri.to_string(),
+                offset_uri: None,
+                offset_index: None,
+            }
+        });
+    }
+    if card.clicked {
+        app.actions.push(Action::Open(page));
+    }
+    fastframe_ui::Menu::new()
+        .id(ui.make_persistent_id(("home-section-menu", uri)))
+        .show_context(&card.response, |ui| {
+            widgets::context_menu_items(ui, app, uri, name, None)
+        });
 }
 
 /// The newest release from a followed artist, on its own: who it is, and
@@ -527,7 +755,7 @@ fn release_feature(app: &mut App, ui: &mut egui::Ui) {
     });
     ui.add_space(8.0);
     const ART: f32 = 128.0;
-    let width = ui.available_width().min(640.0);
+    let width = ui.available_width();
     let (rect, response) = ui.allocate_exact_size(vec2(width, ART + 24.0), Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &album.name));
     let lit = crate::motion::transition(
@@ -612,7 +840,7 @@ fn release_feature(app: &mut App, ui: &mut egui::Ui) {
         app.actions.push(Action::ToggleSaved(album.uri.clone()));
     }
     let mut cell = in_cell(ui, play_rect);
-    if theme::circle_button(
+    if theme::filled_button(
         &mut cell,
         if playing_here {
             Icon::PauseFilled
@@ -1291,6 +1519,13 @@ fn recommendations(app: &mut App, ui: &mut egui::Ui) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn continue_tiles_are_never_two_and_one() {
+        for width in 200..2000 {
+            assert_ne!(super::continue_columns(width as f32), 2, "at {width}");
+        }
+    }
+
     use super::*;
     use crate::api::models::ResumePoint;
 

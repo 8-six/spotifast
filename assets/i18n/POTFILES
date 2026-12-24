@@ -55,11 +55,16 @@ src/ui/radio.rs
 src/ui/search.rs
 src/ui/show.rs
 src/ui/topbar.rs
+src/ui/navigation.rs
 src/ui/update.rs
 src/util.rs
 src/vis.rs
 src/window.rs
+src/downloads/app.rs
+src/ui/downloads.rs
+src/ui/skeleton.rs
 src/app/smart.rs
 src/ui/smart_shuffle.rs
 src/ui/stats.rs
 src/ui/local_files.rs
+src/app/local_library.rs

@@ -552,6 +552,8 @@ impl App {
                     self.ensure_loaded(Page::Artist(id));
                 }
             }
+            // Retried above, with the Library's own list.
+            Page::Playlists => {}
             Page::Albums => {
                 if !self.library.albums.loaded_once || self.library.albums.error.is_some() {
                     self.library.albums.error = None;

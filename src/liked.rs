@@ -668,9 +668,15 @@ fn track_timestamp(track: &SavedTrack) -> Option<jiff::Timestamp> {
 }
 
 pub async fn read(path: &std::path::Path, account: &str) -> Option<Cache> {
-    let bytes = tokio::fs::read(path).await.ok()?;
-    let cache: Cache = serde_json::from_slice(&bytes).ok()?;
-    cache.valid_for(account).then_some(cache)
+    let (path, account) = (path.to_owned(), account.to_owned());
+    // Thousands of songs take long enough to parse to hold up the runtime.
+    tokio::task::spawn_blocking(move || {
+        let bytes = std::fs::read(path).ok()?;
+        let cache: Cache = serde_json::from_slice(&bytes).ok()?;
+        cache.valid_for(&account).then_some(cache)
+    })
+    .await
+    .ok()?
 }
 
 /// Replaces the cache whole, on a file worker: the write waits for the disk.

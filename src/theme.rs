@@ -40,25 +40,25 @@ pub struct Palette {
 
 impl Palette {
     pub fn dark() -> Self {
-        // Neutral greys on black, the way Spotify's desktop app lays its
-        // panels out: the window shows between rounded panels.
+        // Dark grey panels on a black window, in Spotify's colours, with
+        // soft fills for fields and buttons rather than outlines.
         Self {
             dark: true,
             window: Color32::from_rgb(0x00, 0x00, 0x00),
             panel: Color32::from_rgb(0x12, 0x12, 0x12),
-            surface: Color32::from_rgb(0x1f, 0x1f, 0x1f),
-            surface_hover: Color32::from_rgb(0x2a, 0x2a, 0x2a),
-            surface_active: Color32::from_rgb(0x33, 0x33, 0x33),
-            outline: Color32::from_rgb(0x29, 0x29, 0x29),
+            surface: Color32::from_rgb(0x24, 0x24, 0x24),
+            surface_hover: Color32::from_rgb(0x2e, 0x2e, 0x2e),
+            surface_active: Color32::from_rgb(0x3a, 0x3a, 0x3a),
+            outline: Color32::from_rgb(0x27, 0x27, 0x27),
             text: Color32::from_rgb(0xff, 0xff, 0xff),
-            secondary: Color32::from_rgb(0xb3, 0xb3, 0xb3),
-            dim: Color32::from_rgb(0x7c, 0x7c, 0x7c),
+            secondary: Color32::from_rgb(0xa7, 0xa7, 0xa7),
+            dim: Color32::from_rgb(0x70, 0x70, 0x70),
             accent: Color32::from_rgb(0x1e, 0xd7, 0x60),
             accent_hover: Color32::from_rgb(0x3b, 0xe4, 0x77),
             on_accent: Color32::from_rgb(0x00, 0x00, 0x00),
             danger: Color32::from_rgb(0xf1, 0x5e, 0x6c),
             warning: Color32::from_rgb(0xff, 0xa4, 0x2b),
-            overlay: Color32::from_rgb(0x28, 0x28, 0x28),
+            overlay: Color32::from_rgb(0x24, 0x24, 0x24),
             shadow: Color32::from_black_alpha(160),
             tint: Color32::TRANSPARENT,
         }
@@ -67,15 +67,15 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xe9, 0xea, 0xec),
+            window: Color32::from_rgb(0xe9, 0xe9, 0xe9),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xf1, 0xf2, 0xf4),
-            surface_hover: Color32::from_rgb(0xe6, 0xe7, 0xea),
-            surface_active: Color32::from_rgb(0xda, 0xdc, 0xe0),
-            outline: Color32::from_rgb(0xdd, 0xdf, 0xe3),
-            text: Color32::from_rgb(0x12, 0x12, 0x12),
-            secondary: Color32::from_rgb(0x55, 0x57, 0x5c),
-            dim: Color32::from_rgb(0x8a, 0x8d, 0x93),
+            surface: Color32::from_rgb(0xed, 0xed, 0xed),
+            surface_hover: Color32::from_rgb(0xe4, 0xe4, 0xe4),
+            surface_active: Color32::from_rgb(0xd9, 0xd9, 0xd9),
+            outline: Color32::from_rgb(0xe6, 0xe6, 0xe6),
+            text: Color32::from_rgb(0x00, 0x00, 0x00),
+            secondary: Color32::from_rgb(0x5c, 0x5c, 0x5c),
+            dim: Color32::from_rgb(0x8c, 0x8c, 0x8c),
             accent: Color32::from_rgb(0x15, 0xa6, 0x4a),
             accent_hover: Color32::from_rgb(0x12, 0x8f, 0x40),
             on_accent: Color32::WHITE,
@@ -262,11 +262,15 @@ pub const CONTROL_WASH: f32 = 0.08;
 pub const CONTROL_HOVER_WASH: f32 = 0.14;
 /// The window's colour between its rounded panels, and around them.
 pub const PANEL_GAP: i8 = 8;
+/// The corners of those panels.
+pub const PANEL_RADIUS: u8 = 10;
+/// The corners of buttons, fields and drop-downs.
+pub const BUTTON_RADIUS: u8 = 9;
 pub const RADIUS_SMALL: u8 = 4;
 /// The corners of controls: buttons, chips, fields, badges and avatars.
 pub const CONTROL_RADIUS: u8 = 6;
 
-/// No shape in Spotifast is round. What would be a disc or a pill takes the
+/// No control in Spotifast is round. What would be a disc or a pill takes the
 /// radius every other corner uses: a panel's for large shapes, a control's
 /// for the rest, never more than a quarter of `side`, the shorter side.
 pub fn corner_for(side: f32) -> f32 {
@@ -278,8 +282,7 @@ pub fn corner_for(side: f32) -> f32 {
 }
 
 /// `radius` for a shape whose shorter side is `side`, at most a circle's.
-/// Circles are for artists, people and the play buttons; covers ask for
-/// their small corner.
+/// Circles are for artists and people; covers ask for their small corner.
 pub fn capped_corner(radius: f32, side: f32) -> f32 {
     radius.min(side / 2.0)
 }
@@ -303,16 +306,16 @@ pub fn dot_stroke(painter: &egui::Painter, center: egui::Pos2, radius: f32, stro
         egui::StrokeKind::Middle,
     );
 }
-pub const ROW_HEIGHT: f32 = 56.0;
-pub const COMPACT_ROW_HEIGHT: f32 = 48.0;
+pub const ROW_HEIGHT: f32 = 58.0;
+pub const COMPACT_ROW_HEIGHT: f32 = 50.0;
 /// The compact track list: one line, no cover.
 pub const THIN_ROW_HEIGHT: f32 = 36.0;
-pub const PLAYER_BAR_HEIGHT: f32 = 88.0;
+pub const PLAYER_BAR_HEIGHT: f32 = 76.0;
 /// The narrowest either right-hand panel goes. The queue and the lyrics
 /// take the same edge and swap places there, so a width that suits one
 /// has to suit the other, or the window would jump on the swap.
 pub const SIDE_PANEL_MIN_WIDTH: f32 = 280.0;
-pub const TOP_BAR_HEIGHT: f32 = 56.0;
+pub const TOP_BAR_HEIGHT: f32 = 60.0;
 pub const CUSTOM_TOP_BAR_HEIGHT: f32 = 48.0;
 
 /// Keep the custom Windows header close to its 36-point caption controls.
@@ -700,33 +703,46 @@ fastframe_icons::icons! {
 pub fn panel_frame(palette: &Palette, gaps: egui::Margin) -> egui::Frame {
     egui::Frame::new()
         .fill(palette.panel)
-        .corner_radius(RADIUS)
+        .corner_radius(PANEL_RADIUS)
         .outer_margin(gaps)
 }
 
 /// The gaps a panel keeps: from the window's edge or a neighbour on the
-/// sides asked for, and from the window's top and the player bar.
+/// sides asked for, and from the player bar. The top bar needs none.
 pub fn panel_gaps(left: bool, right: bool) -> egui::Margin {
     egui::Margin {
         left: if left { PANEL_GAP } else { 0 },
         right: if right { PANEL_GAP } else { 0 },
-        top: PANEL_GAP,
+        top: 0,
         bottom: PANEL_GAP,
     }
 }
 
+/// The fine line round panels, fields and groups of controls: a trace of the
+/// text's colour, so it shows on every palette without drawing the eye.
+pub fn hairline(palette: &Palette) -> Stroke {
+    Stroke::new(1.0, palette.text.gamma_multiply(0.12))
+}
+
 /// Rounds the corners of a panel drawn with [`panel_frame`] over whatever
 /// its contents drew there, such as a cover's wash or a scrolled row, by
-/// painting the window's colour just outside the curve. `rect` is the
+/// painting the window's colour just outside the curve, and draws its
+/// fine border. `rect` is the
 /// panel's whole rect, gaps included.
 pub fn round_panel(ui: &egui::Ui, rect: Rect, gaps: egui::Margin, palette: &Palette) {
     let ctx = ui.ctx();
     let painter = egui::Painter::new(ctx.clone(), ui.layer_id(), ctx.content_rect());
     painter.rect_stroke(
         rect - gaps,
-        RADIUS,
-        Stroke::new(f32::from(RADIUS) * 0.5, palette.window),
+        PANEL_RADIUS,
+        Stroke::new(f32::from(PANEL_RADIUS) * 0.5, palette.window),
         egui::StrokeKind::Outside,
+    );
+    painter.rect_stroke(
+        rect - gaps,
+        PANEL_RADIUS,
+        hairline(palette),
+        egui::StrokeKind::Inside,
     );
 }
 
@@ -769,10 +785,10 @@ pub fn focus_stroke(ui: &egui::Ui) -> Stroke {
 /// centered layout to the box's top edge and the glyph lands off-center.
 pub const ICON_BUTTON_PAD: f32 = 12.0;
 
-/// A frameless icon control whose colour lifts on hover: a fastframe-ui
-/// icon-only button drawn with fastframe-ui's `FramelessIcon` (or
-/// [`crate::look::PlayIconStyle`] for a play triangle), at the control size
-/// nearest `size + ICON_BUTTON_PAD`.
+/// A bare icon control, its rounded square showing under the pointer or the
+/// keyboard, whose colour lifts on hover: a
+/// fastframe-ui icon-only button drawn with [`crate::look::IconStyle`], at the
+/// control size nearest `size + ICON_BUTTON_PAD`.
 pub fn icon_button(
     ui: &mut egui::Ui,
     icon: Icon,
@@ -842,6 +858,7 @@ pub fn icon_button_in_cell(
 }
 
 /// Builds an icon button and hands it to `show`.
+#[allow(clippy::too_many_arguments, reason = "the pieces of one icon button")]
 fn show_icon_button(
     ctx: &egui::Context,
     icon: Icon,
@@ -860,16 +877,12 @@ fn show_icon_button(
         .size(control)
         .height(height)
         .icon_size(size);
-    let frameless = play_glyph_offset(icon, size) == Vec2::ZERO;
-    if frameless && hidden {
+    if hidden && play_glyph_offset(icon, size) == Vec2::ZERO {
         // Hidden, it would paint nothing anyway: skip loading its icon,
         // which every row would pay every frame.
         show(button.style(&Unpainted))
-    } else if frameless {
-        let style = fastframe_ui::button_styles::FramelessIcon { color, hover };
-        show(button.style(&style))
     } else {
-        let style = crate::look::PlayIconStyle {
+        let style = crate::look::IconStyle {
             icon,
             size,
             color,
@@ -894,6 +907,17 @@ fn name_icon_button(ui: &egui::Ui, response: Response, tooltip: &str) -> Respons
     }
 }
 
+/// The corner of a button `side` points tall that holds an icon: every button
+/// is a rounded square. Buttons with words round
+/// at [`RADIUS`].
+pub fn button_radius(side: f32) -> f32 {
+    if side > 44.0 {
+        12.0
+    } else {
+        f32::from(BUTTON_RADIUS)
+    }
+}
+
 /// The side of the square `icon_button` draws for a `size`-point icon:
 /// its control size's height.
 pub fn icon_button_side(ctx: &egui::Context, size: f32) -> f32 {
@@ -902,7 +926,7 @@ pub fn icon_button_side(ctx: &egui::Context, size: f32) -> f32 {
 }
 
 /// The style of an icon button drawn at zero opacity, which would paint
-/// nothing: it lays out as `FramelessIcon` does.
+/// nothing: it lays out as [`crate::look::IconStyle`] does.
 struct Unpainted;
 
 impl fastframe_ui::ButtonStyle for Unpainted {
@@ -958,7 +982,7 @@ pub fn logo(ui: &egui::Ui, center: egui::Pos2, diameter: f32) {
     );
 }
 
-pub fn circle_button(
+pub fn filled_button(
     ui: &mut egui::Ui,
     icon: Icon,
     diameter: f32,
@@ -968,19 +992,19 @@ pub fn circle_button(
     tooltip: &str,
 ) -> Response {
     let (rect, response) = ui.allocate_exact_size(Vec2::splat(diameter), Sense::click());
-    paint_circle_button(
+    paint_filled_button(
         ui, rect, response, icon, diameter, fill, fill_hover, icon_color, tooltip,
     )
 }
 
-/// A [`circle_button`] in `cell`, as it is in a centred, justified child Ui
+/// A [`filled_button`] in `cell`, as it is in a centred, justified child Ui
 /// over the cell, without that Ui: it senses the whole cell, as `id`, and
 /// paints at `diameter` in the middle.
 #[allow(
     clippy::too_many_arguments,
-    reason = "circle_button's own arguments and where to draw it"
+    reason = "filled_button's own arguments and where to draw it"
 )]
-pub fn circle_button_in_cell(
+pub fn filled_button_in_cell(
     ui: &egui::Ui,
     id: egui::Id,
     cell: Rect,
@@ -997,7 +1021,7 @@ pub fn circle_button_in_cell(
         .align_size_within_rect(Vec2::splat(diameter), cell)
         .round_ui();
     let response = ui.interact(cell, id, Sense::click());
-    paint_circle_button(
+    paint_filled_button(
         ui, rect, response, icon, diameter, fill, fill_hover, icon_color, tooltip,
     )
 }
@@ -1005,9 +1029,9 @@ pub fn circle_button_in_cell(
 /// Names and paints a circle button at `rect`, sensed by `response`.
 #[allow(
     clippy::too_many_arguments,
-    reason = "circle_button's own arguments and where it landed"
+    reason = "filled_button's own arguments and where it landed"
 )]
-fn paint_circle_button(
+fn paint_filled_button(
     ui: &egui::Ui,
     rect: Rect,
     response: Response,
@@ -1023,9 +1047,10 @@ fn paint_circle_button(
     if ui.is_rect_visible(rect) {
         let hovered = response.hovered();
         let grow = if hovered { 1.05 } else { 1.0 };
-        let radius = diameter / 2.0 * grow;
+        let face = Rect::from_center_size(rect.center(), Vec2::splat(diameter * grow));
         let fill = if hovered { fill_hover } else { fill };
-        ui.painter().circle_filled(rect.center(), radius, fill);
+        ui.painter()
+            .rect_filled(face, button_radius(face.width()), fill);
         let icon_size = diameter * 0.46;
         let offset = play_glyph_offset(icon, icon_size);
         let icon_rect =
@@ -1040,9 +1065,9 @@ fn paint_circle_button(
     }
 }
 
-/// A disc the size of a [`circle_button`] whose icon is replaced by a
+/// A rounded square the size of a [`filled_button`] whose icon is replaced by a
 /// spinner: the pressed play button itself shows that Spotify is reacting.
-pub fn circle_spinner(
+pub fn button_spinner(
     ui: &mut egui::Ui,
     diameter: f32,
     fill: Color32,
@@ -1055,7 +1080,7 @@ pub fn circle_spinner(
     });
     if ui.is_rect_visible(rect) {
         ui.painter()
-            .circle_filled(rect.center(), diameter / 2.0, fill);
+            .rect_filled(rect, button_radius(diameter), fill);
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
             egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
         ));
@@ -1068,8 +1093,58 @@ pub fn circle_spinner(
     }
 }
 
-/// A pill-shaped text button: filled for the primary action, outlined
-/// otherwise (fastframe-ui's `Pill`).
+/// The height of a page's Play button and of the buttons beside it.
+pub const PLAY_HEIGHT: f32 = 38.0;
+
+/// A page's Play: a wide accent button, its icon and word.
+pub fn play_button(ui: &mut egui::Ui, palette: &Palette, icon: Icon, label: &str) -> Response {
+    let galley = crate::bidi::layout_line(ui.painter(), label, semibold(14.0), palette.on_accent);
+    let width = (galley.size().x + 14.0 + 8.0 + 40.0).max(108.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, PLAY_HEIGHT), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
+    if ui.is_rect_visible(rect) {
+        let mut fill = if response.hovered() {
+            palette.accent_hover
+        } else {
+            palette.accent
+        };
+        if !ui.is_enabled() {
+            fill = fill.gamma_multiply(0.45);
+        }
+        ui.painter().rect_filled(rect, RADIUS, fill);
+        let left = rect.center().x - (14.0 + 8.0 + galley.size().x) / 2.0;
+        paint_icon(
+            ui,
+            icon,
+            Rect::from_min_size(egui::pos2(left, rect.center().y - 7.0), Vec2::splat(14.0)),
+            14.0,
+            palette.on_accent,
+        );
+        let at = egui::pos2(left + 22.0, rect.center().y - galley.size().y / 2.0);
+        ui.painter().galley(at, galley, palette.on_accent);
+    }
+    focus_ring(ui, &response);
+    response
+}
+
+/// [`play_button`] while the press is being carried out: a spinner in it.
+pub fn play_button_waiting(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(108.0, PLAY_HEIGHT), Sense::hover());
+    response.widget_info(|| {
+        egui::WidgetInfo::labeled(egui::Role::ProgressIndicator, ui.is_enabled(), label)
+    });
+    if ui.is_rect_visible(rect) {
+        ui.painter().rect_filled(rect, RADIUS, palette.accent);
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
+            egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+        ));
+        spinner(&mut child, 20.0, palette.on_accent);
+    }
+    response.on_hover_text(label)
+}
+
+/// A text button: filled for the primary action, outlined
+/// otherwise (fastframe-ui's `Pill` font).
 pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: bool) -> Response {
     let role = if primary {
         fastframe_ui::ButtonRole::Primary
@@ -1081,6 +1156,16 @@ pub fn pill_button(ui: &mut egui::Ui, _palette: &Palette, label: &str, primary: 
             .role(role)
             .size(fastframe_ui::Size::Medium)
             .style(&crate::look::ActionStyle),
+    )
+}
+
+/// A filter chip: fully round, the chosen one filled.
+pub fn chip(ui: &mut egui::Ui, label: &str, active: bool) -> Response {
+    ui.add(
+        fastframe_ui::Button::new(label)
+            .selected(active)
+            .size(fastframe_ui::Size::XSmall)
+            .style(&crate::look::CHIP),
     )
 }
 
@@ -1174,7 +1259,7 @@ fn soft_button_inner(
         } else {
             palette.surface
         };
-        ui.painter().rect_filled(rect, CONTROL_RADIUS, fill);
+        ui.painter().rect_filled(rect, RADIUS, fill);
         let mut x = rect.left() + padding.x;
         if let Some(icon) = icon {
             let icon = if dismiss.is_some() && hovered {
@@ -1307,6 +1392,21 @@ pub fn text(
     )
 }
 
+/// Text that wraps onto as many lines as it needs, for sentences a narrow
+/// window or a longer language must not cut.
+pub fn paragraph(
+    ui: &mut egui::Ui,
+    text: impl Into<String>,
+    font: egui::FontId,
+    color: Color32,
+) -> Response {
+    ui.add(
+        egui::Label::new(egui::RichText::new(text).font(font).color(color))
+            .wrap()
+            .selectable(false),
+    )
+}
+
 /// Single-line text that acts like a link: underlines on hover, clickable.
 pub fn link(
     ui: &mut egui::Ui,
@@ -1349,7 +1449,7 @@ pub fn link(
 }
 
 pub fn section_title(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
-    text(ui, label, bold(17.0), palette.text)
+    text(ui, label, bold(20.0), palette.text)
 }
 
 pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
@@ -1360,11 +1460,11 @@ pub fn subtle(ui: &mut egui::Ui, palette: &Palette, label: &str) -> Response {
 pub(crate) mod tests {
     use super::*;
 
-    /// The play disc's hover follows the palette's text (#1426): the
+    /// The play button's hover follows the palette's text (#1426): the
     /// built-in dark theme's is white as it always was, a custom theme's
     /// stays that theme's colour, and a light palette keeps its text.
     #[test]
-    fn the_play_discs_hover_follows_the_palettes_text() {
+    fn the_play_buttons_hover_follows_the_palettes_text() {
         assert_eq!(Palette::dark().text_hover(), Color32::WHITE);
         assert_eq!(Palette::light().text_hover(), Palette::light().text);
 
@@ -1376,6 +1476,43 @@ pub(crate) mod tests {
         assert_ne!(hover, Color32::WHITE);
         assert_eq!((hover.r(), hover.g()), (0xff, 0x00), "{hover:?}");
         assert!(hover.b() >= 0x3c && hover.b() < 0x50, "{hover:?}");
+    }
+
+    /// Every button is a rounded square, play included: none paints a circle
+    /// or rounds a side into one.
+    #[test]
+    fn buttons_are_rounded_squares() {
+        let ctx = egui::Context::default();
+        let palette = Palette::dark();
+        apply(&ctx, &palette);
+        let mut faces = Vec::new();
+        let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
+            faces.push(
+                filled_button(
+                    ui,
+                    Icon::PlayFilled,
+                    56.0,
+                    palette.accent,
+                    palette.accent_hover,
+                    palette.on_accent,
+                    "Play",
+                )
+                .rect,
+            );
+        });
+        output.textures_delta.clear();
+
+        let face = output
+            .shapes
+            .iter()
+            .find_map(|clipped| match &clipped.shape {
+                egui::epaint::Shape::Rect(rect) if rect.fill == palette.accent => Some(rect),
+                _ => None,
+            })
+            .expect("the button's face is a rectangle");
+        assert_eq!(face.rect, faces[0]);
+        assert_eq!(face.corner_radius.nw, button_radius(56.0) as u8);
+        assert!(f32::from(face.corner_radius.nw) < face.rect.width() / 3.0);
     }
 
     /// The settings switch and the slider handle are rounded squares,
@@ -1446,7 +1583,7 @@ pub(crate) mod tests {
     }
 
     /// A button placed in its cell (`icon_button_in_cell`,
-    /// `circle_button_in_cell`) senses, hovers and paints as it did in a
+    /// `filled_button_in_cell`) senses, hovers and paints as it did in a
     /// centred, justified child Ui over the cell, where the transport's
     /// buttons and a song row's Like and More sat before.
     #[test]
@@ -1510,7 +1647,7 @@ pub(crate) mod tests {
             )
         };
         let disc_child: &Draw = &move |ui, cell| {
-            circle_button(
+            filled_button(
                 &mut child(ui, cell),
                 Icon::PlayFilled,
                 29.0,
@@ -1521,7 +1658,7 @@ pub(crate) mod tests {
             )
         };
         let disc_in_cell: &Draw = &move |ui, cell| {
-            circle_button_in_cell(
+            filled_button_in_cell(
                 ui,
                 id,
                 cell,
@@ -1878,7 +2015,7 @@ pub(crate) mod tests {
                 spinner(ui, 16.0, Color32::WHITE);
             },
             |ui| {
-                circle_spinner(ui, 32.0, Color32::BLACK, Color32::WHITE, "Loading");
+                button_spinner(ui, 32.0, Color32::BLACK, Color32::WHITE, "Loading");
             },
         ];
         for add in spinners {

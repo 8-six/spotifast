@@ -9,6 +9,7 @@ pub(crate) mod devices;
 mod dialogs;
 pub(crate) mod downloads;
 mod flight;
+pub mod flow;
 pub(crate) mod friends;
 pub mod home;
 mod keys;
@@ -16,7 +17,9 @@ pub mod library;
 mod line;
 pub mod local_files;
 pub mod login;
+mod lyric_light;
 mod lyrics;
+mod navigation;
 pub mod new_releases;
 mod now_playing;
 pub mod player_bar;
@@ -37,7 +40,6 @@ pub mod widgets;
 
 use egui::{Align2, Color32, Context, CornerRadius, Frame, Id, Margin, Rect, Stroke, vec2};
 
-use crate::api::models::pick_image;
 use crate::app::App;
 use crate::backend::AuthStatus;
 use crate::i18n::gettext;
@@ -109,7 +111,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         );
     }
     let playing_view = now_playing::progress(app, ctx);
-    player_bar::show(app, ui);
+    let player = player_bar::reserve(app, ui);
     // The room above the player bar, which the Now Playing view covers.
     let above = ui.available_rect_before_wrap();
     if app.lyrics_fullscreen.is_some() {
@@ -124,9 +126,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             .show_separator_line(false)
             .frame(Frame::new())
             .show(ui, |ui| topbar::show(app, ui));
-        if app.settings.sidebar_visible {
-            sidebar::show(app, ui);
-        }
+        sidebar::show(app, ui);
         let beside = right_panel_fits(ctx);
         if beside && app.show_queue_panel {
             queue::side_panel(app, ui);
@@ -146,6 +146,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
     if playing_view > 0.0 {
         now_playing::show(app, ui, above, playing_view);
     }
+    player_bar::draw(app, ui, player);
     keep_room_for_panels(app, ctx);
     devices::popup(app, ctx);
     dialogs::show(app, ctx);
@@ -169,7 +170,7 @@ fn startup_shell(app: &App, ui: &mut egui::Ui) {
             (ui.max_rect().width() * 0.3).max(SIDEBAR_MIN_WIDTH),
         )
     } else {
-        0.0
+        sidebar::RAIL_WIDTH
     };
     let palette = app.palette;
     skeleton::shell(ui, &palette, library, &message);
@@ -179,7 +180,11 @@ fn startup_shell(app: &App, ui: &mut egui::Ui) {
 /// than its monitor. Keep the base minimum on very small screens. The right
 /// panel is never counted: it closes when the window has no room for it.
 fn main_min_width(page: f32, sidebar: bool, monitor: Option<f32>) -> f32 {
-    let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
+    let sidebar = if sidebar {
+        SIDEBAR_MIN_WIDTH
+    } else {
+        sidebar::RAIL_WIDTH
+    };
     let desired = sidebar + page;
     // Keep room for the native window frame on a portrait display, even
     // when the library would prefer more width than the screen can hold.
@@ -201,7 +206,11 @@ const REOPEN_MARGIN: f32 = 46.0;
 /// beside the library and a page of `page` points. `open` is whether it held
 /// it last time.
 fn holds_right_panel(width: f32, page: f32, sidebar: bool, open: bool) -> bool {
-    let sidebar = if sidebar { SIDEBAR_MIN_WIDTH } else { 0.0 };
+    let sidebar = if sidebar {
+        SIDEBAR_MIN_WIDTH
+    } else {
+        sidebar::RAIL_WIDTH
+    };
     let needed =
         page.max(PAGE_MIN_BESIDE_PANEL) + theme::SIDE_PANEL_MIN_WIDTH + sidebar + PANEL_GAP_ROOM;
     width >= needed + if open { 0.0 } else { REOPEN_MARGIN }
@@ -383,68 +392,14 @@ where
     }
 }
 
-fn page_tint(app: &mut App) -> Option<Color32> {
-    let page = app.page().clone();
-    let image = match &page {
-        Page::Playlist(id) => app
-            .playlist_pages
-            .get(id)
-            .and_then(|page| page.playlist.get())
-            .or_else(|| app.known_playlist(id))
-            .and_then(|playlist| pick_image(&playlist.images, 64))
-            .map(str::to_string),
-        Page::Album(id) => app
-            .album_pages
-            .get(id)
-            .and_then(|page| page.album.get())
-            .or_else(|| app.known_album(id))
-            .and_then(|album| pick_image(&album.images, 64))
-            .map(str::to_string),
-        Page::Artist(id) | Page::ArtistLikedSongs(id) => app
-            .artist_pages
-            .get(id)
-            .and_then(|page| page.artist.get())
-            .or_else(|| app.known_artist(id))
-            .and_then(|artist| pick_image(&artist.images, 64))
-            .map(str::to_string),
-        Page::Show(id) => app
-            .show_pages
-            .get(id)
-            .and_then(|page| page.show.get())
-            .or_else(|| app.known_show(id))
-            .and_then(|show| pick_image(&show.images, 64))
-            .map(str::to_string),
-        Page::Radio(seed) => pick_image(&app.radio_images(seed), 64).map(str::to_string),
-        Page::LikedSongs => {
-            return app
-                .settings
-                .accent_from_art
-                .then_some(Color32::from_rgb(0x50, 0x38, 0xc8));
-        }
-        _ => None,
-    };
-    if !app.settings.accent_from_art && image.is_some() {
-        return None;
-    }
-    match image {
-        Some(url) => app.tint_for(Some(&url)).or_else(|| app.now_playing_tint()),
-        None => app.now_playing_tint(),
-    }
-}
-
 fn central(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
-    let tint = page_tint(app);
     let gaps = theme::panel_gaps(true, true);
     let response = egui::CentralPanel::default()
         .frame(theme::panel_frame(&palette, gaps))
         .show(ui, |ui| {
             let rect = ui.max_rect();
             let page = app.page().clone();
-            let overview = matches!(
-                page,
-                Page::Home | Page::Search | Page::Settings | Page::Queue
-            );
             // The wash belongs to the page's hero, so it scrolls away with
             // it. The page's offset is known once it has been laid out, so
             // the previous frame's serves.
@@ -457,7 +412,7 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                 if app.album_pages.get(id).is_some_and(|page| page.prerelease.is_some()));
             // Countdown pages own their hero gradient. The generic artwork wash
             // otherwise leaves an unrelated color band behind the search bar.
-            if !countdown && let Some((top, bottom)) = header_wash(&palette, overview, tint) {
+            if !countdown && let Some((top, bottom)) = header_wash(&palette) {
                 widgets::paint_vertical_gradient(ui, header_rect(rect, scrolled), top, bottom);
             }
             ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
@@ -465,7 +420,9 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
             // colour, which shows as a pale band over a cover's tint; the
             // page casts a shadow under the header instead.
             ui.spacing_mut().scroll.fade.strength = 0.0;
+            let under_gap = ui.cursor().top();
             ui.add_space(8.0);
+            let under_top = ui.cursor().top();
             // One banner at a time: a song that will not play matters more
             // than a slow app, which waits its turn.
             if app.dialog.is_none() && page != Page::Settings {
@@ -477,6 +434,17 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                     slow_banner(app, ui);
                 }
             }
+            // A header's band paints from the panel's top edge, or from under
+            // a banner when one is showing.
+            let banner = ui.cursor().top() > under_top;
+            let top = if banner {
+                ui.cursor().top()
+            } else {
+                under_gap.min(rect.top())
+            };
+            let reach = Rect::from_min_max(egui::pos2(rect.left(), top), rect.max);
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(collection::band_clip_id(), reach));
             let page_key = page.encode();
             flight::turn(ui.ctx(), &page_key);
             let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
@@ -519,9 +487,11 @@ fn central(app: &mut App, ui: &mut egui::Ui) {
                                 Page::NewReleases => new_releases::page(app, ui),
                                 Page::Search => search::show(app, ui),
                                 Page::LikedSongs => collection::liked(app, ui),
-                                Page::Albums | Page::Artists | Page::Podcasts | Page::Episodes => {
-                                    library::show(app, ui, page)
-                                }
+                                Page::Playlists
+                                | Page::Albums
+                                | Page::Artists
+                                | Page::Podcasts
+                                | Page::Episodes => library::show(app, ui, page),
                                 Page::Playlist(id) => collection::playlist(app, ui, &id),
                                 Page::Album(id) => collection::album(app, ui, &id),
                                 Page::Artist(id) => artist::show(app, ui, &id),
@@ -703,27 +673,9 @@ fn banner(
         });
 }
 
-/// The gradient behind a page's header, top to bottom: the art's colour
-/// blended into the page's panel, stronger on a cover's own page than on an
-/// overview, or else the palette's `tint` fading out, whose alpha is its
-/// strength. `None` leaves the plain window.
-fn header_wash(
-    palette: &theme::Palette,
-    overview: bool,
-    art: Option<Color32>,
-) -> Option<(Color32, Color32)> {
-    // A cover without a hue would only lay a grey band over the page.
-    let art = art.filter(|art| crate::images::has_hue([art.r(), art.g(), art.b()]));
-    if let Some(art) = art {
-        // A light page takes a soft wash, or a bright cover floods it.
-        let strength = match (palette.dark, overview) {
-            (true, false) => 0.85,
-            (true, true) => 0.45,
-            (false, false) => 0.45,
-            (false, true) => 0.2,
-        };
-        return Some((blend(palette.panel, art, strength), palette.panel));
-    }
+/// The wash behind a page's header: only a theme's own `tint`, whose alpha
+/// is its strength. The design is flat, so a cover lays none.
+fn header_wash(palette: &theme::Palette) -> Option<(Color32, Color32)> {
     (palette.tint.a() > 0).then_some((palette.tint, Color32::TRANSPARENT))
 }
 
@@ -1018,36 +970,23 @@ mod tests {
         assert!(!holds_right_panel(1001.0, 420.0, true, true));
         assert!(!holds_right_panel(1047.0, 420.0, true, false));
         assert!(holds_right_panel(1048.0, 420.0, true, false));
-        assert!(holds_right_panel(800.0, 420.0, false, true), "no library");
+        assert!(
+            holds_right_panel(880.0, 420.0, false, true),
+            "collapsed library"
+        );
         assert!(!holds_right_panel(1002.0, 600.0, true, true), "wider page");
     }
 
-    /// A page fades from its cover's colour while art tints the interface,
-    /// otherwise from the palette's own wash, and from nothing when the
-    /// palette has none.
+    /// A page's wash is the theme's own tint, and nothing without one.
     #[test]
     fn the_header_fades_from_the_art_or_the_palettes_wash() {
         let mut palette = theme::Palette::dark();
-        assert_eq!(header_wash(&palette, false, None), None);
-
-        let art = Color32::from_rgb(0x50, 0x38, 0xc8);
-        let (page, _) = header_wash(&palette, false, Some(art)).unwrap();
-        let (overview, _) = header_wash(&palette, true, Some(art)).unwrap();
-        assert_eq!(page, blend(palette.panel, art, 0.85));
-        assert_eq!(overview, blend(palette.panel, art, 0.45));
-        let light = theme::Palette::light();
-        let (soft, _) = header_wash(&light, false, Some(art)).unwrap();
-        assert_eq!(soft, blend(light.panel, art, 0.45), "gentler on light");
+        assert_eq!(header_wash(&palette), None);
 
         palette.tint = Color32::from_black_alpha(24);
         assert_eq!(
-            header_wash(&palette, false, None),
+            header_wash(&palette),
             Some((palette.tint, Color32::TRANSPARENT))
-        );
-        assert_eq!(
-            header_wash(&palette, false, Some(art)).unwrap().0,
-            page,
-            "art wins over the wash"
         );
     }
 

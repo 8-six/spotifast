@@ -13,7 +13,7 @@ MUST and NEVER are binding. A rule here gives way only to an explicit instructio
 
 1. Read `src/motion.rs`, `src/ui/cover_theme.rs`, `src/theme.rs` (sizes and radii), `src/ui/mod.rs` (window composition), and `AGENTS.md` / `CONTRIBUTING.md`.
 2. Extend what exists. Do not add a second motion module or an animation crate.
-3. Keep the product's settled shape: one look tinted by the album, light and dark; radius 8 for large and 6 for controls and covers; play buttons, artist pictures and avatars are circles and filter chips are pills; full screen is the lyrics view with no extra buttons; the player bar keeps its buttons and hides those that do not fit.
+3. Keep the product's settled shape: one look tinted by the album, light and dark; radius 8 for large and 6 for controls and covers; every button, play included, is a rounded square (corner about 0.28 of the side for icon buttons, 8 for text buttons and filter chips); artist pictures and avatars are circles; full screen is the lyrics view with no extra buttons; the player bar keeps its buttons and hides those that do not fit.
 4. Check every egui call against the version in `Cargo.lock`. Do not invent methods or parameters.
 5. Check section 12 (known gaps) against the current code and fix the ones your change touches.
 

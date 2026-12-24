@@ -102,7 +102,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             if let Some(show) = &preview {
                 show_hero(app, ui, show, None);
             } else if app.network_reachable {
-                super::skeleton::hero(ui, &app.palette, app.locale);
+                super::skeleton::hero(ui, &app.palette, app.locale, false, true);
             } else {
                 ui.add_space(40.0);
             }
@@ -195,6 +195,7 @@ fn show_hero(app: &mut App, ui: &mut egui::Ui, show: &Show, preview: Option<&Sho
             byline_tooltip: None,
             avatar: None,
             round: false,
+            spare: Vec::new(),
         },
     );
 }
@@ -213,14 +214,14 @@ fn show_actions(
         ui.spacing_mut().item_spacing.x = 18.0;
         if let Some(latest) = latest {
             if app.play_pending(&latest.uri) {
-                theme::circle_spinner(
+                theme::button_spinner(
                     ui,
                     56.0,
                     palette.accent,
                     palette.on_accent,
                     &gettext(locale, "Starting…"),
                 );
-            } else if theme::circle_button(
+            } else if theme::filled_button(
                 ui,
                 Icon::PlayFilled,
                 56.0,
@@ -343,7 +344,7 @@ pub fn episode_row(
         palette.secondary,
         text_rect.width(),
         2,
-        None,
+        Some(crate::bidi::ELLIPSIS),
     );
     let description_rect = Rect::from_min_size(
         pos2(text_left, text_rect.top() + 26.0),
@@ -370,14 +371,14 @@ pub fn episode_row(
         Icon::PlayFilled
     };
     if app.play_pending(&episode.uri) {
-        theme::circle_spinner(
+        theme::button_spinner(
             &mut child,
             32.0,
             palette.text,
             palette.window,
             &gettext(locale, "Starting…"),
         );
-    } else if theme::circle_button(
+    } else if theme::filled_button(
         &mut child,
         icon,
         32.0,

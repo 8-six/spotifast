@@ -45,14 +45,14 @@ pub fn colors(palette: &Palette) -> Colors {
     // headings are its style's (`ui::collection::SongTableStyle`).
     colors.table.background = Color32::TRANSPARENT;
     colors.table.head = Color32::TRANSPARENT;
-    colors.table.row_border = Color32::TRANSPARENT;
+    colors.table.row_border = palette.outline;
     colors
 }
 
 /// The heights Spotifast's controls come in, by fastframe-ui size: the
 /// 28-point icon button, the 30-point soft button and 30-point toolbar
 /// icons, the 32-point pill, and the player's 38-point controls.
-const HEIGHTS: [f32; 4] = [28.0, 30.0, 32.0, 38.0];
+const HEIGHTS: [f32; 4] = [28.0, 32.0, 32.0, 38.0];
 
 /// Spotifast's look: fastframe's, with Spotifast's corners, control
 /// heights, menu rows and shadows, in `palette`.
@@ -115,19 +115,17 @@ pub fn size_for(edge: f32) -> Size {
     [Size::XSmall, Size::Small, Size::Medium, Size::Large][index]
 }
 
-/// A play triangle's frameless icon: fastframe-ui's
-/// [`FramelessIcon`](fastframe_ui::button_styles::FramelessIcon), moved by
-/// the triangle's optical offset ([`crate::theme::play_glyph_offset`]),
-/// which fastframe-ui's style has no room for. Every other icon button
-/// draws with fastframe-ui's own.
-pub struct PlayIconStyle {
+/// An icon button: its glyph on a quiet rounded square, the same surface for
+/// every one. A play triangle is moved by its optical offset
+/// ([`crate::theme::play_glyph_offset`]).
+pub struct IconStyle {
     pub icon: Icon,
     pub size: f32,
     pub color: Color32,
     pub hover: Color32,
 }
 
-impl ButtonStyle for PlayIconStyle {
+impl ButtonStyle for IconStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let state = button.state;
         let tint = if !state.enabled {
@@ -142,6 +140,17 @@ impl ButtonStyle for PlayIconStyle {
         } else {
             self.size
         };
+        let radius = crate::theme::button_radius(button.rect.height());
+        if state.enabled && (state.hovered || state.pressed || state.focused) {
+            button.painter().rect_filled(
+                button.rect,
+                radius,
+                button
+                    .tokens()
+                    .foreground
+                    .gamma_multiply(crate::theme::CONTROL_WASH),
+            );
+        }
         let icon_rect = Rect::from_center_size(
             button.rect.center() + crate::theme::play_glyph_offset(self.icon, size),
             Vec2::splat(size),
@@ -151,9 +160,11 @@ impl ButtonStyle for PlayIconStyle {
     }
 }
 
-/// The muted rounded button of row and header actions: a surface fill
-/// that lifts on hover, inverted while selected.
-pub struct SoftStyle;
+/// The quiet button of row and header actions: a soft fill that lifts on
+/// hover, inverted while selected. Filter chips are its round `pill`.
+pub struct SoftStyle {
+    pub pill: bool,
+}
 
 impl ButtonStyle for SoftStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
@@ -175,8 +186,13 @@ impl ButtonStyle for SoftStyle {
         } else {
             theme.foreground
         };
-        // A pill: filters and choices read as one family.
-        button.paint_frame(button.rect.height() / 2.0, fill, None);
+        let radius = if self.pill {
+            button.rect.height() / 2.0
+        } else {
+            f32::from(RADIUS)
+        };
+        let border = (!state.selected).then(|| theme.foreground.gamma_multiply(0.1));
+        button.paint_frame(radius, fill, border);
         button.paint_content(ui, text, false);
         focus_ring(ui, button);
     }
@@ -197,7 +213,7 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
     if button.state.focused {
         button.painter().rect_stroke(
             button.rect.expand(2.0),
-            4.0,
+            crate::theme::button_radius(button.rect.height()).min(f32::from(RADIUS)) + 2.0,
             crate::theme::focus_stroke(ui),
             StrokeKind::Outside,
         );
@@ -205,7 +221,39 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
 }
 
 /// The styles, shared so a `Button::style` can borrow them for `'static`.
-pub static SOFT: SoftStyle = SoftStyle;
+/// A button with no box until it is pointed at, for a list's own row of
+/// controls.
+pub struct QuietStyle;
+pub static QUIET: QuietStyle = QuietStyle;
+
+impl ButtonStyle for QuietStyle {
+    fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
+        let theme = button.tokens();
+        let state = button.state;
+        if state.hovered || state.pressed {
+            button.paint_frame(
+                f32::from(RADIUS),
+                theme.foreground.gamma_multiply(crate::theme::CONTROL_WASH),
+                None,
+            );
+        }
+        button.paint_content(ui, theme.muted_foreground, false);
+        focus_ring(ui, button);
+    }
+
+    fn font(
+        &self,
+        _ctx: &egui::Context,
+        _theme: &Tokens,
+        _size: Size,
+        _tint: Option<fastframe_ui::Tint>,
+    ) -> egui::FontId {
+        crate::theme::medium(12.5)
+    }
+}
+
+pub static SOFT: SoftStyle = SoftStyle { pill: false };
+pub static CHIP: SoftStyle = SoftStyle { pill: true };
 
 /// The settings switch: fastframe's switch with the controls' corners in
 /// place of a pill, so its track and thumb match every other control.
@@ -267,14 +315,14 @@ impl fastframe_ui::ToggleStyle for SwitchStyle {
     }
 }
 
-/// The text button of main actions such as Follow or Save: filled for the
-/// primary action, outlined otherwise, with the controls' corners.
+/// The text button of main actions such as Follow or Save: filled in the
+/// accent for the primary action, softly otherwise.
 pub struct ActionStyle;
 
 impl ButtonStyle for ActionStyle {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let theme = button.tokens();
-        let radius = f32::from(CONTROL_RADIUS);
+        let radius = f32::from(RADIUS);
         if button.paint_colors(ui, theme, radius) {
             return;
         }
@@ -289,17 +337,13 @@ impl ButtonStyle for ActionStyle {
             button.paint_frame(radius, fill, None);
             theme.primary.foreground
         } else {
-            let edge = if hovered {
-                theme.foreground
+            // A soft fill, as every other button.
+            let wash = if hovered {
+                crate::theme::CONTROL_HOVER_WASH
             } else {
-                theme.muted_foreground
+                crate::theme::CONTROL_WASH
             };
-            button.painter().rect_stroke(
-                button.rect,
-                radius,
-                egui::Stroke::new(1.0, edge),
-                StrokeKind::Inside,
-            );
+            button.paint_frame(radius, theme.foreground.gamma_multiply(wash), None);
             theme.foreground
         };
         let text = if state.enabled {

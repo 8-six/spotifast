@@ -1225,7 +1225,7 @@ fn shuffle_toggle_on_another_collection_keeps_playing_context_until_play() {
     assert_ne!(playing_context, other_collection);
     app.open(Page::Playlist("pl0".into()));
 
-    click_collection_action(&ctx, &mut app, other_collection, egui::pos2(87.0, 28.0));
+    click_collection_action(&ctx, &mut app, other_collection, egui::pos2(75.0, 24.0));
     assert!(!app.playing_context_shuffle());
     assert_eq!(
         app.playing_context_uri().as_deref(),

@@ -26,8 +26,20 @@ impl<T> Cache<T> {
     }
 }
 
-pub async fn read<T: DeserializeOwned>(path: &std::path::Path, account: &str) -> Option<T> {
-    let bytes = tokio::fs::read(path).await.ok()?;
+pub async fn read<T: DeserializeOwned + Send + 'static>(
+    path: &std::path::Path,
+    account: &str,
+) -> Option<T> {
+    let (path, account) = (path.to_owned(), account.to_owned());
+    tokio::task::spawn_blocking(move || read_blocking(&path, &account))
+        .await
+        .ok()?
+}
+
+/// [`read`] on the calling thread, for the start of the app, where the first
+/// frame waits for the snapshot.
+pub fn read_blocking<T: DeserializeOwned>(path: &std::path::Path, account: &str) -> Option<T> {
+    let bytes = std::fs::read(path).ok()?;
     let cache: Cache<T> = serde_json::from_slice(&bytes).ok()?;
     (cache.version == VERSION && cache.account_id == account).then_some(cache.data)
 }

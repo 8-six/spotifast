@@ -27,6 +27,11 @@ fn colours(app: &App) -> Section {
     );
     let detail = if !detail.is_empty() {
         detail
+    } else if app.settings.dynamic_theme {
+        gettext(
+            locale,
+            "Cover colour takes the whole app's colour from the playing cover.",
+        )
     } else if app.custom_themes.follows_omarchy() {
         gettext(locale, "Follow system uses your Omarchy colours.")
     } else {
@@ -61,14 +66,6 @@ fn colours(app: &App) -> Section {
                     "Use the current cover's colour on pages and the player bar.",
                 ),
                 |settings| &mut settings.accent_from_art,
-            ),
-            Row::switch(
-                gettext(locale, "Dynamic theme"),
-                gettext(
-                    locale,
-                    "Take the accent colour and a trace of the panels' colour from the playing cover.",
-                ),
-                |settings| &mut settings.dynamic_theme,
             ),
         ],
     )
@@ -261,12 +258,17 @@ fn theme_picker(app: &mut App, ui: &mut Ui) {
     let themes_folder = gettext(locale, "Open themes folder");
     ui.with_layout(Layout::top_down(Align::Max), |ui| {
         ui.spacing_mut().item_spacing.y = 8.0;
-        let selected = app
-            .settings
-            .custom_theme
-            .as_deref()
-            .map(|filename| fastframe_theme::display_name(filename).into())
-            .unwrap_or_else(|| app.settings.theme.label(locale));
+        let cover_title = gettext(locale, "Cover colour");
+        let cover = app.settings.dynamic_theme;
+        let selected = if cover {
+            cover_title.clone()
+        } else {
+            app.settings
+                .custom_theme
+                .as_deref()
+                .map(|filename| fastframe_theme::display_name(filename).into())
+                .unwrap_or_else(|| app.settings.theme.label(locale))
+        };
         let response = egui::ComboBox::from_id_salt("appearance_theme")
             .selected_text(selected.as_ref())
             .width(200.0_f32.min(ui.available_width()))
@@ -274,7 +276,9 @@ fn theme_picker(app: &mut App, ui: &mut Ui) {
                 for choice in ThemeChoice::ALL {
                     if ui
                         .selectable_label(
-                            app.settings.custom_theme.is_none() && app.settings.theme == choice,
+                            !cover
+                                && app.settings.custom_theme.is_none()
+                                && app.settings.theme == choice,
                             choice.label(locale).as_ref(),
                         )
                         .clicked()
@@ -282,13 +286,18 @@ fn theme_picker(app: &mut App, ui: &mut Ui) {
                         app.actions.push(Action::SetTheme(choice));
                     }
                 }
+                if ui.selectable_label(cover, cover_title.as_ref()).clicked() {
+                    app.actions.push(Action::SetCoverTheme);
+                }
                 if app.custom_themes.picker_themes().next().is_some() {
                     ui.separator();
                 }
                 for theme in app.custom_themes.picker_themes() {
                     if ui
                         .selectable_label(
-                            app.settings.custom_theme.as_deref() == Some(theme.filename.as_str()),
+                            !cover
+                                && app.settings.custom_theme.as_deref()
+                                    == Some(theme.filename.as_str()),
                             fastframe_theme::display_name(&theme.filename),
                         )
                         .clicked()

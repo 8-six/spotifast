@@ -86,6 +86,7 @@ impl App {
                     self.user = Some(user);
                     let page = self.page().clone();
                     self.ensure_loaded(page);
+                    self.confirm_previewed_pages();
                     if let Some(now) = self.now_playing() {
                         self.request_contains(vec![now.uri]);
                     }

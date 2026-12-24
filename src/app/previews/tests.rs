@@ -172,3 +172,161 @@ fn a_refused_preview_still_sends_a_release_at_the_same_level() {
     assert!(app.queued_remote_volume.is_none());
     app.backend.shutdown();
 }
+
+fn disk_rows(uris: &[&str]) -> Option<PlaylistCache> {
+    Some(PlaylistCache {
+        snapshot: "saved".into(),
+        items: uris
+            .iter()
+            .map(|uri| PlaylistItem {
+                item: Some(PlayableItem::Track(Track {
+                    uri: (*uri).into(),
+                    ..Track::default()
+                })),
+                ..PlaylistItem::default()
+            })
+            .collect(),
+        total: uris.len() as u32,
+        next_offset: None,
+        appendable: true,
+    })
+}
+
+/// A previewing app on playlist `a`, with the library and its rows read.
+fn previewing_a_playlist() -> App {
+    let mut app = headless_app();
+    app.backend.set_offline(true);
+    app.open(Page::Playlist("a".into()));
+    app.start_preview("alice".into());
+    app.receive_account_caches(
+        "alice",
+        app.account_caches_generation,
+        cached_playlists(&["a"]),
+        None,
+    );
+    let generation = app.playlist_pages["a"].generation;
+    app.receive_playlist_cache(
+        "alice",
+        "a",
+        generation,
+        disk_rows(&["spotify:track:one", "spotify:track:two"]),
+    );
+    app
+}
+
+/// The playlist on screen at startup shows its saved songs before Spotify
+/// has confirmed the account, and asks the network for nothing until then.
+#[test]
+fn a_preview_shows_the_open_playlists_saved_songs() {
+    let mut app = previewing_a_playlist();
+    let page = &app.playlist_pages["a"];
+    assert_eq!(page.items.items.len(), 2);
+    assert!(
+        page.playlist.get().is_some(),
+        "headed from the library list"
+    );
+    assert!(app.backend.take_playlist_item_requests().is_empty());
+    assert!(app.saved_pending.is_empty(), "nothing asked yet");
+
+    app.handle_auth(AuthStatus::Connected {
+        username: "alice".into(),
+    });
+    app.handle_api(ApiResponse::Me(Ok(User {
+        id: "alice".into(),
+        ..User::default()
+    })));
+    let page = &app.playlist_pages["a"];
+    assert!(!page.previewed);
+    assert!(page.header_check, "the header is read again");
+    assert_eq!(page.items.items.len(), 2, "the rows stay meanwhile");
+    assert!(app.saved_pending.contains("spotify:track:one"));
+}
+
+/// The header read after confirmation replaces rows saved at a snapshot
+/// the playlist has since left.
+#[test]
+fn a_previewed_playlist_changed_meanwhile_is_reloaded() {
+    let mut app = previewing_a_playlist();
+    app.handle_auth(AuthStatus::Connected {
+        username: "alice".into(),
+    });
+    app.handle_api(ApiResponse::Me(Ok(User {
+        id: "alice".into(),
+        ..User::default()
+    })));
+    app.backend.take_playlist_item_requests();
+    let generation = app.playlist_pages["a"].generation;
+    let mut header = app.playlist_pages["a"].playlist.get().unwrap().clone();
+    header.snapshot_id = Some("changed".into());
+    app.handle_api(ApiResponse::Playlist {
+        id: "a".into(),
+        generation,
+        result: Ok(header),
+    });
+    assert!(
+        !app.backend.take_playlist_item_requests().is_empty(),
+        "the rows are read again"
+    );
+}
+
+/// Songs saved for one account never stay on screen for another.
+#[test]
+fn another_account_drops_the_previewed_playlist() {
+    let mut app = previewing_a_playlist();
+    app.handle_auth(AuthStatus::Connected {
+        username: "bob".into(),
+    });
+    app.handle_api(ApiResponse::Me(Ok(User {
+        id: "bob".into(),
+        ..User::default()
+    })));
+    assert!(
+        app.playlist_pages
+            .get("a")
+            .is_none_or(|page| page.items.items.is_empty())
+    );
+}
+
+/// The rows may be read before the library list their header comes from.
+#[test]
+fn a_preview_adopts_rows_read_before_the_library_list() {
+    let mut app = headless_app();
+    app.backend.set_offline(true);
+    app.open(Page::Playlist("a".into()));
+    app.start_preview("alice".into());
+    let generation = app.playlist_pages["a"].generation;
+    app.receive_playlist_cache("alice", "a", generation, disk_rows(&["spotify:track:one"]));
+    assert!(
+        app.playlist_pages["a"].items.items.is_empty(),
+        "no header yet"
+    );
+    app.receive_account_caches(
+        "alice",
+        app.account_caches_generation,
+        cached_playlists(&["a"]),
+        None,
+    );
+    assert_eq!(app.playlist_pages["a"].items.items.len(), 1);
+}
+
+/// The window's first frame already has the last account's library: it is
+/// read before the app is handed to the window, not answered later.
+#[test]
+fn a_preview_has_the_cached_library_before_the_first_frame() {
+    let mut app = headless_app();
+    app.backend.set_offline(true);
+    let path = app.dirs.library_cache_file("alice");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    std::fs::write(
+        &path,
+        serde_json::to_vec(&serde_json::json!({
+            "version": 1,
+            "account_id": "alice",
+            "data": cached_playlists(&["a", "b"]),
+        }))
+        .unwrap(),
+    )
+    .unwrap();
+    app.start_preview("alice".into());
+    assert_eq!(listed_playlists(&app), playlist_ids(&["a", "b"]));
+}

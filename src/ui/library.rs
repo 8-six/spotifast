@@ -1,9 +1,10 @@
-//! Full-page library grids: albums, artists, podcasts, episodes.
+//! The Library tab: grids of playlists, albums, artists, podcasts and
+//! episodes, chosen by their pills.
 
 use crate::api::models::{join_names, pick_image};
 use crate::app::App;
 use crate::i18n::gettext;
-use crate::model::{Action, Page};
+use crate::model::{Action, Loadable, Page};
 use crate::theme::{self, Icon};
 
 use super::widgets;
@@ -12,31 +13,51 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
     let palette = app.palette;
     ui.add_space(8.0);
     let locale = app.locale;
-    let (title, empty_title, empty_body) = match page {
+    let (empty_title, empty_body) = match page {
+        Page::Playlists => (
+            gettext(locale, "No playlists yet"),
+            gettext(locale, "Playlists you create or follow appear here."),
+        ),
         Page::Albums => (
-            gettext(locale, "Albums"),
             gettext(locale, "No saved albums"),
             gettext(locale, "Saved albums appear here."),
         ),
         Page::Artists => (
-            gettext(locale, "Artists"),
             gettext(locale, "No followed artists"),
             gettext(locale, "Followed artists appear here."),
         ),
         Page::Podcasts => (
-            gettext(locale, "Podcasts"),
             gettext(locale, "No podcasts yet"),
             gettext(locale, "Followed podcasts appear here."),
         ),
         _ => (
-            gettext(locale, "Episodes"),
             gettext(locale, "No saved episodes"),
             gettext(locale, "Saved episodes appear here."),
         ),
     };
-    theme::text(ui, title.as_ref(), theme::bold(28.0), palette.text);
+    ui.horizontal(|ui| {
+        theme::text(
+            ui,
+            gettext(locale, "Library"),
+            theme::bold(28.0),
+            palette.text,
+        );
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            let label = gettext(locale, "Your listening");
+            if theme::soft_button(ui, &palette, Some(Icon::Music), &label, false).clicked() {
+                app.actions.push(Action::Open(Page::Stats));
+            }
+            let label = gettext(locale, "Local files");
+            if theme::soft_button(ui, &palette, Some(Icon::Disc), &label, false).clicked() {
+                app.actions.push(Action::Open(Page::LocalFiles));
+            }
+        });
+    });
+    ui.add_space(12.0);
+    kind_pills(app, ui, &page);
     ui.add_space(14.0);
     match page {
+        Page::Playlists => playlists(app, ui, page, &empty_title, &empty_body),
         Page::Albums => {
             let card_height = widgets::card_row_height(ui);
             let count = app.library.albums.items.len();
@@ -244,6 +265,100 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
             );
         }
     }
+}
+
+/// The kinds the Library holds, one grid each.
+fn kind_pills(app: &mut App, ui: &mut egui::Ui, page: &Page) {
+    let locale = app.locale;
+    let kinds = [
+        (Page::Playlists, gettext(locale, "Playlists")),
+        (Page::Albums, gettext(locale, "Albums")),
+        (Page::Artists, gettext(locale, "Artists")),
+        (Page::Podcasts, gettext(locale, "Podcasts")),
+        (Page::Episodes, gettext(locale, "Episodes")),
+    ];
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
+        for (kind, label) in &kinds {
+            let chosen = kind == page;
+            if theme::chip(ui, label, chosen).clicked() && !chosen {
+                app.actions.push(Action::Open(kind.clone()));
+            }
+        }
+    });
+}
+
+fn playlists(app: &mut App, ui: &mut egui::Ui, page: Page, empty_title: &str, empty_body: &str) {
+    let card_height = widgets::card_row_height(ui);
+    let count = app.library.playlists.get().map_or(0, Vec::len);
+    let card_art = app.art_px(widgets::CARD_ART);
+    widgets::warm_card_covers(ui, app, count, card_height, |index| {
+        let playlist = app.library.playlists.get()?.get(index)?;
+        pick_image(&playlist.images, card_art).map(str::to_owned)
+    });
+    widgets::virtual_wrapped_cards(ui, count, card_height, |ui, index| {
+        let Some(playlist) = app
+            .library
+            .playlists
+            .get()
+            .and_then(|list| list.get(index))
+            .cloned()
+        else {
+            return;
+        };
+        let uri = playlist.uri.clone();
+        let context_here = app.playing_context_uri().as_deref() == Some(uri.as_str());
+        let playing_here = context_here && app.believed_playing();
+        let card = widgets::card(
+            ui,
+            app,
+            pick_image(&playlist.images, card_art),
+            &playlist.name,
+            playlist.owner_name(),
+            widgets::CardCover::square(playing_here),
+        );
+        if card.play {
+            app.actions.push(if context_here {
+                Action::TogglePlay
+            } else {
+                Action::PlayContext {
+                    uri: uri.clone(),
+                    offset_uri: None,
+                    offset_index: None,
+                }
+            });
+        }
+        if card.clicked {
+            app.actions
+                .push(Action::Open(Page::Playlist(playlist.id.clone())));
+        }
+        let owned = app.user_id().is_some_and(|id| playlist.owned_by(id));
+        fastframe_ui::Menu::new()
+            .id(ui.make_persistent_id(("library-playlist-menu", &uri)))
+            .show_context(&card.response, |ui| {
+                widgets::context_menu_items(
+                    ui,
+                    app,
+                    &uri,
+                    &playlist.name,
+                    owned.then_some(&playlist),
+                )
+            });
+    });
+    let empty = app.library.playlists.get().is_some_and(Vec::is_empty);
+    let loading = matches!(app.library.playlists, Loadable::Loading);
+    footer(
+        app,
+        ui,
+        page,
+        loading,
+        None,
+        false,
+        empty,
+        empty_title,
+        empty_body,
+        Icon::Library,
+    );
 }
 
 #[allow(clippy::too_many_arguments)]

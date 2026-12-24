@@ -313,8 +313,10 @@ pub struct Settings {
     pub accent_from_art: bool,
     /// A spectrum or waveform of the playing song behind the player bar.
     pub player_bar_vis: PlayerBarVis,
-    /// Take the accent and a trace of the panels' colour from the playing
-    /// cover.
+    /// The "Cover colour" theme: the whole app takes the playing cover's
+    /// hue. Earlier versions wrote `dynamic_theme`, on by default and far
+    /// fainter, so that value is not a choice of this theme.
+    #[serde(rename = "cover_theme")]
     pub dynamic_theme: bool,
     /// Allow clicks on the player bar background to cycle visualizer modes.
     pub player_bar_vis_click: bool,
@@ -386,6 +388,8 @@ pub struct Settings {
     /// Explicit order per Library shelf. Missing shelves keep their previous
     /// behaviour; selecting another order never deletes the local arrangement.
     pub library_sort: std::collections::BTreeMap<LibraryShelf, LibrarySort>,
+    /// The order of the Library with no filter, which mixes every shelf.
+    pub library_mixed_sort: LibrarySort,
     /// Show only playlists owned by the signed-in account in the playlist shelf.
     pub library_by_you: bool,
     /// The library shows only what is downloaded.
@@ -480,7 +484,7 @@ impl Default for Settings {
             home: HomeSettings::default(),
             accent_from_art: true,
             player_bar_vis: PlayerBarVis::Off,
-            dynamic_theme: true,
+            dynamic_theme: false,
             player_bar_vis_click: true,
             visualizer_fps: 60,
             volume: (u16::MAX as u32 * 70 / 100) as u16,
@@ -488,7 +492,7 @@ impl Default for Settings {
             art_expanded: false,
             sidebar_compact: false,
             sidebar_grid: false,
-            sidebar_width: 250.0,
+            sidebar_width: 272.0,
             lyrics_width: 360.0,
             queue_width: 360.0,
             tracklist_compact: false,
@@ -511,6 +515,7 @@ impl Default for Settings {
             liked_songs_pinned: true,
             sidebar_order: Vec::new(),
             library_sort: std::collections::BTreeMap::new(),
+            library_mixed_sort: LibrarySort::RecentlyPlayed,
             library_by_you: false,
             library_downloaded: false,
             zoom: 1.0,
@@ -1318,6 +1323,23 @@ mod tests {
         assert!(restored.sidebar_compact);
     }
 
+    /// Settings from before the mixed Library could be sorted keep its order
+    /// by what was played, and a chosen order is remembered.
+    #[test]
+    fn the_mixed_library_order_defaults_to_recently_played_and_round_trips() {
+        use crate::settings::LibrarySort;
+
+        let older: Settings = serde_json::from_str("{}").unwrap();
+        assert_eq!(older.library_mixed_sort, LibrarySort::RecentlyPlayed);
+        let chosen = Settings {
+            library_mixed_sort: LibrarySort::Name,
+            ..Settings::default()
+        };
+        let saved = serde_json::to_string(&chosen).unwrap();
+        let read: Settings = serde_json::from_str(&saved).unwrap();
+        assert_eq!(read.library_mixed_sort, LibrarySort::Name);
+    }
+
     #[test]
     fn library_grid_round_trips_and_older_settings_keep_the_list() {
         let old: Settings = serde_json::from_str("{}").unwrap();
@@ -1730,6 +1752,9 @@ pub struct SessionState {
     /// Separate Mac output fader. Absent in older sessions means unity gain.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soloist_output_volume: Option<u8>,
+    /// The lyrics' translation was turned off; absent shows it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub lyrics_translation_hidden: bool,
     /// The level Soloist's player was left at; it forgets it between launches.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub soloist_volume: Option<u8>,
@@ -2001,5 +2026,13 @@ mod local_folder_tests {
         let text = settings.encode().unwrap();
         assert!(!text.contains("local_files_folder"), "{text}");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_old_dynamic_theme_does_not_choose_cover_colour() {
+        let old: Settings = serde_json::from_str(r#"{"dynamic_theme": true}"#).unwrap();
+        assert!(!old.dynamic_theme);
+        let chosen: Settings = serde_json::from_str(r#"{"cover_theme": true}"#).unwrap();
+        assert!(chosen.dynamic_theme);
     }
 }

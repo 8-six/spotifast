@@ -911,11 +911,17 @@ pub struct LyricsBackdrop {
     uri: Option<String>,
     requested: bool,
     retry_at: Option<Instant>,
-    pending: Option<std::sync::mpsc::Receiver<Result<Option<egui::ColorImage>, String>>>,
+    pending: Option<std::sync::mpsc::Receiver<Result<Backdrop, String>>>,
     texture: Option<egui::TextureHandle>,
     /// Whether `texture` has no see-through pixel.
     opaque: bool,
+    /// The main colours of the artwork `texture` shows.
+    palette: Vec<[u8; 3]>,
 }
+
+/// What is made of an artwork off the UI thread: the blurred picture, `None`
+/// when it would not decode, and its main colours.
+type Backdrop = (Option<egui::ColorImage>, Vec<[u8; 3]>);
 
 /// How long a backdrop whose artwork failed to download waits to ask again.
 const BACKDROP_RETRY: Duration = Duration::from_secs(3);
@@ -940,6 +946,7 @@ impl LyricsBackdrop {
                 uri: uri.map(str::to_owned),
                 texture: self.texture.take().filter(|_| uri.is_some()),
                 opaque: self.opaque,
+                palette: std::mem::take(&mut self.palette),
                 ..Default::default()
             };
         }
@@ -957,7 +964,12 @@ impl LyricsBackdrop {
                 let result = match inner.fetch(&url).await {
                     Ok(bytes) => inner
                         .runtime
-                        .spawn_blocking(move || blurred_background(&bytes, LYRICS_BLUR))
+                        .spawn_blocking(move || {
+                            (
+                                blurred_background(&bytes, LYRICS_BLUR),
+                                art_palette(&bytes).unwrap_or_default(),
+                            )
+                        })
                         .await
                         .map_err(|error| error.to_string()),
                     Err(error) => Err(error),
@@ -968,7 +980,8 @@ impl LyricsBackdrop {
         }
         if let Some(receiver) = &self.pending {
             match receiver.try_recv() {
-                Ok(Ok(image)) => {
+                Ok(Ok((image, palette))) => {
+                    self.palette = palette;
                     self.opaque = image
                         .as_ref()
                         .is_some_and(|image| image.pixels().iter().all(|pixel| pixel.a() == 255));
@@ -987,6 +1000,12 @@ impl LyricsBackdrop {
             }
         }
         self.texture.as_ref()
+    }
+
+    /// The main colours of the artwork whose backdrop was last handed out,
+    /// the accent first; empty for a cover without any.
+    pub fn palette(&self) -> &[[u8; 3]] {
+        &self.palette
     }
 
     /// Whether the backdrop last handed out fills its whole picture. A

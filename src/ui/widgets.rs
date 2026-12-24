@@ -22,7 +22,7 @@ pub const CARD_ART: f32 = CARD_WIDTH - 24.0;
 /// The cover of a leading shelf's card.
 pub const LARGE_CARD_ART: f32 = 196.0;
 pub const CARD_GAP: f32 = 14.0;
-pub const PAGE_PADDING: f32 = 24.0;
+pub const PAGE_PADDING: f32 = 32.0;
 
 /// Draws an image (or a placeholder) in a square.
 pub fn cover(
@@ -574,7 +574,7 @@ fn rows_ahead(
 
 /// The side of a song row's cover.
 fn row_cover_size(compact: bool) -> f32 {
-    if compact { 36.0 } else { 40.0 }
+    if compact { 38.0 } else { 42.0 }
 }
 
 /// A wrapping grid of cards, laid out row by row so only visible cards are
@@ -585,7 +585,10 @@ pub fn virtual_wrapped_cards(
     card_height: f32,
     card: impl FnMut(&mut Ui, usize),
 ) {
-    bleed(ui, |ui| wrapped_cards(ui, count, card_height, card));
+    // Both ways: a card's padding lies outside the column on each side.
+    egui::Frame::new()
+        .outer_margin(egui::Margin::symmetric(-CARD_INSET, 0))
+        .show(ui, |ui| wrapped_cards(ui, count, card_height, card));
 }
 
 fn wrapped_cards(
@@ -601,6 +604,12 @@ fn wrapped_cards(
     let row_width = ui.available_width().max(CARD_WIDTH);
     let cards_per_row = grid_columns(row_width);
     let row_count = count.div_ceil(cards_per_row);
+    // The cards share the whole row, so no strip is left at its right.
+    let shared = (row_width - spacing * (cards_per_row - 1) as f32) / cards_per_row as f32;
+    let art = (shared - 2.0 * f32::from(CARD_INSET)).max(CARD_ART);
+    let card_height = card_height + art - CARD_ART;
+    let art_id = card_art_id();
+    ui.data_mut(|data| data.insert_temp(art_id, art));
     // CARD_GAP is already in the row height. Do not also inherit item_spacing.y.
     let previous_spacing = ui.spacing().item_spacing;
     ui.spacing_mut().item_spacing.y = 0.0;
@@ -618,7 +627,13 @@ fn wrapped_cards(
         });
         ui.allocate_space(vec2(row_width, CARD_GAP));
     });
+    ui.data_mut(|data| data.remove::<f32>(art_id));
     ui.spacing_mut().item_spacing = previous_spacing;
+}
+
+/// The cover side the grid being drawn asks its cards to take.
+fn card_art_id() -> egui::Id {
+    egui::Id::unique("grid-card-art")
 }
 
 /// How many cards a row of [`virtual_wrapped_cards`] `width` points wide
@@ -1855,7 +1870,7 @@ fn columns(width: f32, row: &TrackRow<'_>) -> Columns {
     Columns {
         number: if row.compact { 0.0 } else { 44.0 },
         cover: if row.show_cover {
-            if row.compact { 44.0 } else { 52.0 }
+            if row.compact { 50.0 } else { 52.0 }
         } else {
             0.0
         },
@@ -2314,9 +2329,9 @@ pub(crate) fn paint_row_fill(
 
 /// A hovered song row's fill.
 pub(crate) fn row_hover_fill(palette: &Palette) -> Color32 {
-    palette
-        .surface_hover
-        .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+    // Between the panel and a field, so a hovered row stays quieter than
+    // the row that is chosen.
+    palette.panel.lerp_to_gamma(palette.surface, 0.62)
 }
 
 /// Starts dragging the row's song, or the picked songs when the row is
@@ -2422,7 +2437,7 @@ pub(crate) fn number_cell(
 /// (`play`) the cover carries the play control: hover shows it, a click
 /// uses it, and what plays shows there.
 /// A song row's cover, in points.
-pub(crate) const COVER_SIZE: f32 = 40.0;
+pub(crate) const COVER_SIZE: f32 = 42.0;
 
 pub(crate) fn cover_cell(
     ui: &mut Ui,
@@ -2531,7 +2546,7 @@ pub(crate) fn title_cell(
     ui.set_clip_rect(title_rect.intersect(clip));
     if row.thin {
         let mut line = Line::new(ui, id, title_rect, 6.0);
-        line.text(row.item.name(), theme::medium(14.0), title_color);
+        line.text(row.item.name(), theme::semibold(14.0), title_color);
         match row.item {
             PlayableItem::Track(track) => {
                 super::downloads::row_mark(&mut line, app, row.item.uri());
@@ -2988,37 +3003,49 @@ pub(crate) fn row_clicks(
             });
         }
     }
-    fastframe_ui::Menu::new().show_context(response, |ui| {
-        // Right-clicking one of several picked rows acts on all of
-        // them; on anything else it is the ordinary single-song menu,
-        // including a picked row that is the only one picked.
-        if row.picked && row.picked_songs.len() > 1 {
-            // Every picked row shares this table's context, so one
-            // editable playlist covers the whole selection, including
-            // a sorted or filtered view where removal stays URI-based.
-            let editable = match row.context {
-                RowContext::Context {
-                    editable_playlist: Some(playlist),
-                    ..
-                }
-                | RowContext::View {
-                    editable_playlist: Some(playlist),
-                    ..
-                } => Some(playlist),
-                _ => None,
-            };
-            picked_menu(ui, app, row.picked_songs, row.picked_positions, editable);
-        } else {
-            item_menu_at(
-                ui,
-                app,
-                row.item,
-                Some(row.context),
-                Some(row.index),
-                row.position,
-            );
-        }
-    });
+    // A right click on the song's artist or album lands on the link, not
+    // the row: the row's menu answers it too.
+    let menu = response.id.with("fastframe-context-menu");
+    if ui.is_enabled()
+        && ui.input(|input| input.pointer.secondary_clicked())
+        && ui.rect_contains_pointer(response.rect)
+        && let Some(at) = ui.input(|input| input.pointer.interact_pos())
+    {
+        fastframe_ui::Menu::open_at(ui.ctx(), menu, at);
+    }
+    fastframe_ui::Menu::new()
+        .id(menu)
+        .show_context(response, |ui| {
+            // Right-clicking one of several picked rows acts on all of
+            // them; on anything else it is the ordinary single-song menu,
+            // including a picked row that is the only one picked.
+            if row.picked && row.picked_songs.len() > 1 {
+                // Every picked row shares this table's context, so one
+                // editable playlist covers the whole selection, including
+                // a sorted or filtered view where removal stays URI-based.
+                let editable = match row.context {
+                    RowContext::Context {
+                        editable_playlist: Some(playlist),
+                        ..
+                    }
+                    | RowContext::View {
+                        editable_playlist: Some(playlist),
+                        ..
+                    } => Some(playlist),
+                    _ => None,
+                };
+                picked_menu(ui, app, row.picked_songs, row.picked_positions, editable);
+            } else {
+                item_menu_at(
+                    ui,
+                    app,
+                    row.item,
+                    Some(row.context),
+                    Some(row.index),
+                    row.position,
+                );
+            }
+        });
     pick
 }
 
@@ -3211,11 +3238,15 @@ impl CardCover {
 
 /// Fixed height of a [`card`] row for virtualised grids.
 pub fn card_row_height(ui: &mut Ui) -> f32 {
+    card_height(ui, CARD_ART)
+}
+
+/// The height of a card whose cover is `image_size` a side.
+pub fn card_height(ui: &mut Ui, image_size: f32) -> f32 {
     const PAD: f32 = 12.0;
     const TITLE_GAP: f32 = 10.0;
     const SUBTITLE_GAP: f32 = 2.0;
     const BOTTOM_PAD: f32 = 8.0;
-    let image_size = CARD_ART;
     let title_font = theme::semibold(14.0);
     let subtitle_font = theme::regular(12.5);
     let (title_row, subtitle_row) = ui.fonts_mut(|fonts| {
@@ -3247,7 +3278,12 @@ pub fn card(
     const TITLE_GAP: f32 = 10.0;
     const SUBTITLE_GAP: f32 = 2.0;
     const BOTTOM_PAD: f32 = 8.0;
-    let image_size = if large { LARGE_CARD_ART } else { CARD_ART };
+    let image_size = if large {
+        LARGE_CARD_ART
+    } else {
+        ui.data(|data| data.get_temp::<f32>(card_art_id()))
+            .unwrap_or(CARD_ART)
+    };
     let text_width = image_size;
     let title_font = theme::semibold(14.0);
     let subtitle_font = theme::regular(12.5);
@@ -3286,15 +3322,6 @@ pub fn card(
             crate::motion::QUICK,
             crate::motion::QUICK,
         );
-        if lit > 0.0 {
-            ui.painter().rect_filled(
-                rect,
-                CornerRadius::same(theme::RADIUS),
-                palette
-                    .surface_hover
-                    .gamma_multiply(if palette.dark { 0.8 } else { 1.0 } * lit),
-            );
-        }
         let image_rect = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(image_size));
         let radius = if circular { image_size / 2.0 } else { 6.0 };
         paint_shadow(ui, &palette, image_rect, radius);
@@ -3307,6 +3334,13 @@ pub fn card(
             if circular { Icon::User } else { Icon::Music },
             Some(app.backend.art()),
         );
+        if lit > 0.0 {
+            ui.painter().rect_filled(
+                image_rect,
+                CornerRadius::same(radius.min(127.0) as u8),
+                Color32::from_white_alpha((22.0 * lit) as u8),
+            );
+        }
         let text_left = rect.left() + PAD;
         let title_galley = ellipsized(ui, title, title_font, palette.text, text_width, 1);
         let title_rect = Rect::from_min_size(
@@ -3363,8 +3397,10 @@ pub fn card(
                     spread: 0,
                     color: Color32::from_black_alpha((100.0 * shown) as u8),
                 };
-                ui.painter()
-                    .add(shadow.as_shape(button_rect, CornerRadius::same(22)));
+                ui.painter().add(shadow.as_shape(
+                    button_rect,
+                    CornerRadius::same(theme::button_radius(44.0) as u8),
+                ));
             }
             let mut child = ui.new_child(
                 UiBuilder::new()
@@ -3375,7 +3411,7 @@ pub fn card(
             if shown < 1.0 && !(hovered || focused) {
                 child.disable();
             }
-            play = theme::circle_button(
+            play = theme::filled_button(
                 &mut child,
                 if playing {
                     Icon::PauseFilled
@@ -3432,7 +3468,7 @@ pub fn linked_shelf(
     ui.add_space(8.0);
     let mut clicked = false;
     shelf_heading(ui, palette, id, |ui| {
-        clicked = theme::link(ui, title, theme::bold(17.0), palette.text).clicked();
+        clicked = theme::link(ui, title, theme::bold(20.0), palette.text).clicked();
     });
     shelf_cards(ui, id, add_contents);
     clicked
@@ -3651,7 +3687,8 @@ pub fn grid(ui: &mut Ui, add_contents: impl FnOnce(&mut Ui)) {
 }
 
 pub use super::skeleton::{
-    cards as skeleton_cards, cards_filling as skeleton_cards_filling, rows as skeleton_rows,
+    cards as skeleton_cards, cards_filling as skeleton_cards_filling,
+    large_cards as skeleton_large_cards, rows as skeleton_rows, tile as skeleton_tile,
 };
 
 pub fn loading_row(ui: &mut Ui, palette: &Palette, locale: Locale) {
@@ -3738,16 +3775,25 @@ pub fn thin_slider(
     thin_slider_at(ui, palette, id, label, value, rect, wheel_step)
 }
 
-/// A [`thin_slider`] over `rect`, without a place in `ui`'s layout.
-pub fn thin_slider_at(
+/// What a slider did this frame and how it stands, for painting it.
+struct SliderState {
+    event: SliderEvent,
+    response: egui::Response,
+    shown: f32,
+    /// Under the pointer, the keyboard or a drag.
+    active: bool,
+}
+
+/// The behaviour of a slider over `rect`, without its painting: dragging,
+/// clicking, the wheel, the arrow keys and screen readers.
+fn slider_at(
     ui: &Ui,
-    palette: &Palette,
     id: egui::Id,
     label: &str,
     value: f32,
     rect: Rect,
     wheel_step: Option<f32>,
-) -> SliderEvent {
+) -> SliderState {
     let response = ui.interact(rect, id, Sense::click_and_drag());
     let dragging_value = ui.data(|data| data.get_temp::<f32>(id));
     let pointer_value = response
@@ -3834,11 +3880,35 @@ pub fn thin_slider_at(
             node.add_action(Action::Increment);
         }
     });
+    let active = response.hovered()
+        || response.has_focus()
+        || response.dragged()
+        || dragging_value.is_some();
+    SliderState {
+        event,
+        response,
+        shown,
+        active,
+    }
+}
+
+/// A [`thin_slider`] over `rect`, without a place in `ui`'s layout.
+pub fn thin_slider_at(
+    ui: &Ui,
+    palette: &Palette,
+    id: egui::Id,
+    label: &str,
+    value: f32,
+    rect: Rect,
+    wheel_step: Option<f32>,
+) -> SliderEvent {
+    let SliderState {
+        event,
+        shown,
+        active,
+        ..
+    } = slider_at(ui, id, label, value, rect, wheel_step);
     if ui.is_rect_visible(rect) {
-        let active = response.hovered()
-            || response.has_focus()
-            || response.dragged()
-            || dragging_value.is_some();
         let bar = Rect::from_center_size(rect.center(), vec2(rect.width(), 4.0));
         let track_color = if palette.dark {
             Color32::from_white_alpha(50)
@@ -3864,6 +3934,58 @@ pub fn thin_slider_at(
     event
 }
 
+/// The height of the edge slider's line at rest and under the pointer, and
+/// of the strip above the window's edge that takes the pointer.
+const EDGE_LINE: (f32, f32) = (3.0, 5.0);
+pub const EDGE_HIT: f32 = 12.0;
+
+/// The seek line glued to the bottom of `rect`, across its whole width: it
+/// thickens under the pointer, shows a thumb and says the time there.
+pub fn edge_slider(
+    ui: &Ui,
+    palette: &Palette,
+    id: egui::Id,
+    label: &str,
+    value: f32,
+    rect: Rect,
+    time_at: impl Fn(f32) -> String,
+) -> SliderEvent {
+    let hit = Rect::from_min_max(pos2(rect.left(), rect.bottom() - EDGE_HIT), rect.max);
+    let SliderState {
+        event,
+        response,
+        shown,
+        active,
+    } = slider_at(ui, id, label, value, hit, None);
+    let height = if active { EDGE_LINE.1 } else { EDGE_LINE.0 };
+    let track = Rect::from_min_max(pos2(rect.left(), rect.bottom() - height), rect.max);
+    // The part not yet played is a faint accent.
+    ui.painter()
+        .rect_filled(track, 0.0, palette.accent.gamma_multiply(0.22));
+    let mut filled = track;
+    filled.set_width(track.width() * shown.clamp(0.0, 1.0));
+    ui.painter().rect_filled(filled, 0.0, palette.accent);
+    if active {
+        theme::dot(
+            ui.painter(),
+            pos2(
+                filled
+                    .right()
+                    .clamp(track.left() + 6.0, track.right() - 6.0),
+                track.center().y - 3.0,
+            ),
+            6.0,
+            palette.text,
+        );
+    }
+    theme::focus_ring(ui, &response);
+    if let Some(pointer) = response.hover_pos() {
+        let at = ((pointer.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
+        response.on_hover_text_at_pointer(time_at(at));
+    }
+    event
+}
+
 /// A tab-like chip row: returns the newly selected index, if any.
 pub fn chips<T: PartialEq + Copy>(
     ui: &mut Ui,
@@ -3876,7 +3998,7 @@ pub fn chips<T: PartialEq + Copy>(
     chip_row(ui, id, palette.panel, |ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
-            let chip = theme::soft_button(ui, palette, None, label, *value == current);
+            let chip = theme::chip(ui, label, *value == current);
             if chip.clicked() {
                 chip.scroll_to_me(None);
                 selected = Some(*value);
@@ -3890,7 +4012,7 @@ pub fn chips<T: PartialEq + Copy>(
 /// many rows as they need, so every choice is in sight.
 pub fn wrapped_chips<T: PartialEq + Copy>(
     ui: &mut Ui,
-    palette: &Palette,
+    _palette: &Palette,
     options: &[(T, &str)],
     current: T,
 ) -> Option<T> {
@@ -3898,7 +4020,7 @@ pub fn wrapped_chips<T: PartialEq + Copy>(
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 8.0;
         for (value, label) in options {
-            if theme::soft_button(ui, palette, None, label, *value == current).clicked() {
+            if theme::chip(ui, label, *value == current).clicked() {
                 selected = Some(*value);
             }
         }
@@ -3924,20 +4046,73 @@ pub fn chip_row(
     // setting.
     let style = std::sync::Arc::clone(ui.style());
     ui.style_mut().always_scroll_the_only_direction = true;
-    let row = egui::ScrollArea::horizontal()
+    let mut area = egui::ScrollArea::horizontal()
         .id_salt(id)
         .animated(false)
         .auto_shrink([false, true])
-        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden)
-        .show(ui, |ui| {
-            ui.horizontal(add_contents);
-        });
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+    // Where an arrow asked to go last frame.
+    let asked = id.with("asked");
+    if let Some(x) = ui.data_mut(|data| data.remove_temp::<f32>(asked)) {
+        area = area.horizontal_scroll_offset(x);
+    }
+    let row = area.show(ui, |ui| {
+        ui.horizontal(add_contents);
+    });
     ui.set_style(style);
-    let rect = row.inner_rect;
-    let hidden = row.content_size.x - row.state.clamped_offset().x - rect.width();
+    // The area's rect can reach past the chips; the row is as tall as they are.
+    let rect = Rect::from_min_size(
+        row.inner_rect.min,
+        vec2(row.inner_rect.width(), row.content_size.y),
+    );
+    let at = row.state.clamped_offset().x;
+    let hidden = row.content_size.x - at - rect.width();
+    let step = rect.width() * 0.6;
+    let mut moved = None;
     if hidden > 0.5 {
         edge_fade(ui, rect, fill, CHIP_FADE);
+        if chip_arrow(ui, rect, fill, id.with("onward"), Icon::ChevronRight, true) {
+            moved = Some(at + step.min(hidden));
+        }
     }
+    if at > 0.5 && chip_arrow(ui, rect, fill, id.with("back"), Icon::ChevronLeft, false) {
+        moved = Some((at - step).max(0.0));
+    }
+    if let Some(x) = moved {
+        ui.data_mut(|data| data.insert_temp(asked, x));
+        ui.ctx().request_repaint();
+    }
+}
+
+/// The small square arrow at a chip row's end while there is more that way.
+/// Gives whether it was clicked.
+fn chip_arrow(
+    ui: &mut Ui,
+    row: Rect,
+    fill: egui::Color32,
+    id: egui::Id,
+    icon: Icon,
+    right: bool,
+) -> bool {
+    let x = if right {
+        row.right() - 11.0
+    } else {
+        row.left() + 11.0
+    };
+    let rect = Rect::from_center_size(pos2(x, row.center().y), Vec2::splat(22.0));
+    ui.painter().rect_filled(rect, theme::RADIUS_SMALL, fill);
+    // For the pointer alone: the keyboard walks the chips themselves, which
+    // scroll into view, so the arrows are no stops on the way.
+    let response = ui.interact(rect, id, Sense::CLICK);
+    if response.hovered() {
+        ui.painter().rect_filled(
+            rect,
+            theme::RADIUS_SMALL,
+            ui.visuals().widgets.hovered.weak_bg_fill,
+        );
+    }
+    theme::paint_icon(ui, icon, rect, 14.0, ui.visuals().text_color());
+    response.clicked()
 }
 
 /// A text input with the native clipboard actions and a selection-aware menu.
@@ -4031,18 +4206,32 @@ pub fn search_field(
 ) -> egui::Response {
     let height = 34.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+    let refocus = id.with("refocus");
+    if ui
+        .data_mut(|data| data.remove_temp::<bool>(refocus))
+        .is_some()
+    {
+        ui.memory_mut(|memory| memory.request_focus(id));
+    }
     let has_focus = ui.memory(|memory| memory.has_focus(id));
     let fill = if has_focus {
         palette.surface_hover
     } else {
         palette.surface
     };
-    ui.painter().rect_filled(rect, theme::CONTROL_RADIUS, fill);
+    ui.painter().rect_filled(rect, theme::BUTTON_RADIUS, fill);
     if has_focus {
         ui.painter().rect_stroke(
             rect,
-            theme::CONTROL_RADIUS,
+            theme::BUTTON_RADIUS,
             Stroke::new(1.5, palette.text.gamma_multiply(0.6)),
+            egui::StrokeKind::Inside,
+        );
+    } else {
+        ui.painter().rect_stroke(
+            rect,
+            theme::BUTTON_RADIUS,
+            theme::hairline(palette),
             egui::StrokeKind::Inside,
         );
     }
@@ -4114,7 +4303,10 @@ pub fn search_field(
         .clicked()
         {
             text.clear();
-            ui.memory_mut(|memory| memory.request_focus(id));
+            // Asked again next frame: the pointer's release is still a click
+            // outside the text, which drops a focus given now.
+            ui.data_mut(|data| data.insert_temp(refocus, true));
+            ui.ctx().request_repaint();
         }
     }
     response
@@ -5313,9 +5505,7 @@ mod tests {
                             .secondary
                             .gamma_multiply(if focused { 0.30 } else { 0.20 })
                     } else {
-                        palette
-                            .surface_hover
-                            .gamma_multiply(if palette.dark { 0.7 } else { 1.0 })
+                        row_hover_fill(&palette)
                     }]
                 );
                 if focused {

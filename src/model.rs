@@ -118,6 +118,8 @@ pub enum Page {
     NewReleases,
     Search,
     LikedSongs,
+    /// The Library tab's grids.
+    Playlists,
     Albums,
     Artists,
     Podcasts,
@@ -148,6 +150,7 @@ impl Page {
             Page::NewReleases => "new-releases".into(),
             Page::Search => "search".into(),
             Page::LikedSongs => "liked".into(),
+            Page::Playlists => "playlists".into(),
             Page::Albums => "albums".into(),
             Page::Artists => "artists".into(),
             Page::Podcasts => "podcasts".into(),
@@ -174,6 +177,7 @@ impl Page {
             "new-releases" => Page::NewReleases,
             "search" => Page::Search,
             "liked" => Page::LikedSongs,
+            "playlists" => Page::Playlists,
             "albums" => Page::Albums,
             "artists" => Page::Artists,
             "podcasts" => Page::Podcasts,
@@ -954,6 +958,9 @@ pub struct PlaylistPage {
     pub cache_restored_through: Option<u32>,
     /// Items read from disk, waiting for the live snapshot to confirm.
     pub pending_cache: Option<PlaylistCache>,
+    /// The header and rows shown come from disk, before Spotify has
+    /// confirmed the account. Once it has, the header is read again.
+    pub previewed: bool,
     /// Songs added here that may sit beyond the loaded prefix. They are known
     /// members immediately, even before Spotify's next read catches up.
     pub local_additions: std::collections::BTreeSet<String>,
@@ -1529,6 +1536,8 @@ pub enum Action {
     LyricsLineShown(LyricsPosition),
     FollowLyrics,
     PauseLyricsFollow,
+    /// Shows or hides the translation under each line.
+    ToggleLyricsTranslation,
     RetryLyrics,
     ToggleDevicesPopup,
     /// Ask GitHub for the latest release and report the result to the user.
@@ -1538,6 +1547,8 @@ pub enum Action {
     InstallUpdate,
     SettingsChanged,
     SetTheme(crate::settings::ThemeChoice),
+    /// Choose the theme that takes its colours from the playing cover.
+    SetCoverTheme,
     /// Draw the interface in this language from the next frame on.
     SetLanguage(crate::settings::LanguageChoice),
     OpenThemesFolder,
@@ -1552,6 +1563,8 @@ pub enum Action {
         shelf: crate::settings::LibraryShelf,
         sort: crate::settings::LibrarySort,
     },
+    /// The order of the unfiltered Library: recently played or added, or name.
+    SetLibraryMixedSort(crate::settings::LibrarySort),
     SetLibraryGrid(bool),
     ToggleLibraryFolder(String),
     ArrangeLibrary {

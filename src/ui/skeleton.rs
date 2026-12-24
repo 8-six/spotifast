@@ -9,6 +9,7 @@ use egui::{Color32, CornerRadius, Painter, Rect, Sense, Ui, Vec2, pos2, vec2};
 use crate::i18n::{Locale, gettext};
 use crate::theme::{self, Palette};
 
+use super::collection::{HEADER_GAP, HEADER_HEIGHT};
 use super::widgets::{CARD_ART, CARD_GAP, CARD_WIDTH};
 
 /// How often the wave moves: slow light needs no more.
@@ -121,6 +122,161 @@ pub fn rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
     }
 }
 
+/// The song table's column widths. The table and its placeholder share
+/// them, so nothing moves when the songs arrive.
+pub mod columns {
+    pub const NUMBER: f32 = 52.0;
+    pub const COVER: f32 = 54.0;
+    pub const ADDED_BY: f32 = 130.0;
+    pub const ADDED: f32 = 120.0;
+    pub const PLAYS: f32 = 120.0;
+    pub const HEART: f32 = 36.0;
+    pub const DURATION: f32 = 56.0;
+    pub const MORE: f32 = 44.0;
+    /// The table widths past which these columns show.
+    pub const ALBUM_FROM: f32 = 584.0;
+    pub const ADDED_FROM: f32 = 784.0;
+    pub const ADDED_BY_FROM: f32 = 944.0;
+    pub const PLAYS_FROM: f32 = 584.0;
+
+    /// The album column's width in a table `width` wide.
+    pub fn album(width: f32) -> f32 {
+        (width * 0.28).clamp(140.0, 360.0)
+    }
+}
+
+/// What the song table that is loading will show.
+#[derive(Clone, Copy, Default)]
+pub struct TableShape {
+    pub cover: bool,
+    pub album: bool,
+    pub added: bool,
+    pub added_by: bool,
+    pub plays: bool,
+    /// The one-line rows of the compact track list.
+    pub thin: bool,
+    /// An artist's Popular: five rows under no header.
+    pub popular: bool,
+}
+
+/// Where each column of a table starts, for the columns it shows.
+struct Lefts {
+    cover: Option<f32>,
+    title: f32,
+    title_end: f32,
+    album: Option<(f32, f32)>,
+    added_by: Option<f32>,
+    added: Option<f32>,
+    plays: Option<f32>,
+    duration_end: f32,
+}
+
+fn lefts(rect: Rect, shape: TableShape) -> Lefts {
+    let width = rect.width();
+    let mut right = rect.right() - columns::MORE;
+    let duration_end = right - 6.0;
+    right -= columns::DURATION + columns::HEART;
+    let mut take = |shown: bool, wide: f32| {
+        shown.then(|| {
+            right -= wide;
+            right
+        })
+    };
+    let plays = take(shape.plays && width > columns::PLAYS_FROM, columns::PLAYS);
+    let added = take(shape.added && width > columns::ADDED_FROM, columns::ADDED);
+    let added_by = take(
+        shape.added_by && width > columns::ADDED_BY_FROM,
+        columns::ADDED_BY,
+    );
+    let album_width = columns::album(width);
+    let album = take(shape.album && width > columns::ALBUM_FROM, album_width)
+        .map(|left| (left, album_width));
+    let cover = (shape.cover && !shape.thin).then(|| rect.left() + columns::NUMBER);
+    let title = rect.left() + columns::NUMBER + cover.map_or(0.0, |_| columns::COVER);
+    Lefts {
+        cover,
+        title,
+        title_end: right,
+        album,
+        added_by,
+        added,
+        plays,
+        duration_end,
+    }
+}
+
+/// The placeholder of a song table: its header and as many rows as the
+/// window shows, fading out toward the bottom. Screen readers hear Loading….
+pub fn songs(ui: &mut Ui, palette: &Palette, locale: Locale, shape: TableShape) {
+    let height = if shape.thin {
+        theme::THIN_ROW_HEIGHT
+    } else {
+        theme::ROW_HEIGHT
+    };
+    let header = if shape.popular {
+        0.0
+    } else {
+        HEADER_HEIGHT + HEADER_GAP
+    };
+    let count = if shape.popular {
+        5
+    } else {
+        let room = ui.clip_rect().bottom() - ui.cursor().top() - header;
+        (room / height).ceil().clamp(3.0, 20.0) as usize
+    };
+    let (rect, response) = ui.allocate_exact_size(
+        vec2(ui.available_width(), header + height * count as f32),
+        Sense::hover(),
+    );
+    announce(&response, locale);
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    // The rows reach past the page's text, as the table's do.
+    let rect = rect.expand2(vec2(super::collection::ROW_REACH, 0.0));
+    let mut wave = Wave::new(
+        ui,
+        palette,
+        rect.intersect(
+            ui.clip_rect()
+                .expand2(vec2(super::collection::ROW_REACH, 0.0)),
+        ),
+    );
+    let at = lefts(rect, shape);
+    for index in 0..count {
+        if !shape.popular {
+            let along = index as f32 / count as f32;
+            wave.painter.set_opacity(1.0 - 0.85 * along * along);
+        }
+        let middle = rect.top() + header + height * (index as f32 + 0.5);
+        wave.line(pos2(rect.left() + 24.0, middle - 5.0), 10.0, 10.0);
+        if let Some(left) = at.cover {
+            let cover = Rect::from_min_size(pos2(left + 2.0, middle - 21.0), Vec2::splat(42.0));
+            wave.block(cover, theme::RADIUS_SMALL);
+        }
+        let room = (at.title_end - at.title - 24.0).clamp(0.0, 360.0);
+        if shape.thin {
+            wave.line(pos2(at.title, middle - 5.0), room * share(index, 0), 10.0);
+        } else {
+            wave.line(pos2(at.title, middle - 13.0), room * share(index, 0), 11.0);
+            wave.line(pos2(at.title, middle + 5.0), room * share(index, 1), 9.0);
+        }
+        if let Some((left, width)) = at.album {
+            wave.line(
+                pos2(left, middle - 5.0),
+                (width - 16.0) * share(index + 2, 0),
+                10.0,
+            );
+        }
+        for (left, width) in [(at.added_by, 48.0), (at.added, 72.0), (at.plays, 76.0)] {
+            if let Some(left) = left {
+                wave.line(pos2(left, middle - 5.0), width, 10.0);
+            }
+        }
+        wave.line(pos2(at.duration_end - 28.0, middle - 5.0), 28.0, 10.0);
+    }
+}
+
 /// Placeholder rows for a narrow panel such as the queue: cover and two
 /// lines.
 pub fn compact_rows(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
@@ -178,9 +334,34 @@ pub fn lyric_lines(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize,
 /// Placeholder cards for a shelf or grid that is loading, the size of the
 /// cards it will show.
 pub fn cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize, round: bool) {
-    const PAD: f32 = 12.0;
-    let height = PAD + CARD_ART + 10.0 + 14.0 + 6.0 + 10.0 + PAD;
-    cards_sized(ui, palette, locale, count, round, height);
+    let height = super::widgets::card_height(ui, CARD_ART);
+    cards_sized(ui, palette, locale, count, round, CARD_ART, height);
+}
+
+/// [`cards`] for a leading shelf, whose cards are larger.
+pub fn large_cards(ui: &mut Ui, palette: &Palette, locale: Locale, count: usize) {
+    let art = super::widgets::LARGE_CARD_ART;
+    let height = super::widgets::card_height(ui, art);
+    cards_sized(ui, palette, locale, count, false, art, height);
+}
+
+/// The placeholder of a section's heading.
+pub fn heading(ui: &mut Ui, palette: &Palette, locale: Locale) {
+    let (rect, response) = ui.allocate_exact_size(vec2(140.0, 24.0), Sense::hover());
+    announce(&response, locale);
+    if ui.is_rect_visible(rect) {
+        Wave::new(ui, palette, rect.intersect(ui.clip_rect()))
+            .block(rect.shrink2(vec2(0.0, 3.0)), 4);
+    }
+}
+
+/// One placeholder block the size of a tile that is loading.
+pub fn tile(ui: &mut Ui, palette: &Palette, locale: Locale, size: Vec2) {
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    announce(&response, locale);
+    if ui.is_rect_visible(rect) {
+        Wave::new(ui, palette, rect.intersect(ui.clip_rect())).block(rect, 10);
+    }
 }
 
 /// Fills a previous card grid's height with placeholders. Each row uses at
@@ -201,7 +382,7 @@ pub fn cards_filling(
     let rows = count.max(1).div_ceil(columns);
     let height = ((min_height - CARD_GAP * rows.saturating_sub(1) as f32) / rows as f32)
         .max(super::widgets::card_row_height(ui));
-    cards_sized(ui, palette, locale, count, round, height);
+    cards_sized(ui, palette, locale, count, round, CARD_ART, height);
 }
 
 /// Draws placeholder covers and text at an explicitly chosen row height.
@@ -211,12 +392,14 @@ fn cards_sized(
     locale: Locale,
     count: usize,
     round: bool,
+    size: f32,
     height: f32,
 ) {
     const PAD: f32 = 12.0;
     let mut wave = None;
     for index in 0..count {
-        let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::hover());
+        let (rect, response) =
+            ui.allocate_exact_size(vec2(size + 2.0 * PAD, height), Sense::hover());
         if index == 0 {
             announce(&response, locale);
         }
@@ -224,17 +407,17 @@ fn cards_sized(
             continue;
         }
         let wave = wave.get_or_insert_with(|| Wave::new(ui, palette, ui.clip_rect()));
-        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(CARD_ART));
-        let radius = if round { CARD_ART / 2.0 } else { 6.0 };
-        wave.block(art, radius as u8);
+        let art = Rect::from_min_size(rect.min + vec2(PAD, PAD), Vec2::splat(size));
+        let radius = if round { size / 2.0 } else { 6.0 };
+        wave.block(art, radius.min(127.0) as u8);
         wave.line(
             pos2(art.left(), art.bottom() + 12.0),
-            CARD_ART * share(index, 0),
+            size * share(index, 0),
             12.0,
         );
         wave.line(
             pos2(art.left(), art.bottom() + 32.0),
-            CARD_ART * share(index, 1),
+            size * share(index, 1),
             9.0,
         );
     }
@@ -243,153 +426,247 @@ fn cards_sized(
 /// Placeholder header of a playlist, album, artist or show whose details are
 /// not known yet: cover, label, title, details and the play button, at the
 /// loaded header's sizes.
-pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale) {
-    let cover = if ui.available_width() > 720.0 {
-        212.0
-    } else {
-        160.0
-    };
+pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool, find: bool) {
+    // The loaded header's spaces: the band around a 104-point cover, then the
+    // find and order row.
+    let cover = 104.0;
+    let under = if find { 36.0 + 36.0 + 10.0 } else { 36.0 };
     let (rect, response) = ui.allocate_exact_size(
-        vec2(ui.available_width(), cover + 16.0 + 56.0 + 12.0),
+        vec2(ui.available_width(), 22.0 + cover + under),
         Sense::hover(),
     );
     announce(&response, locale);
     if !ui.is_rect_visible(rect) {
         return;
     }
-    let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
-    let art = Rect::from_min_size(rect.min + vec2(0.0, 8.0), Vec2::splat(cover));
-    wave.block(art, theme::RADIUS);
+    let pad = super::widgets::PAGE_PADDING;
+    let band = Rect::from_min_max(
+        pos2(rect.left() - pad, rect.top() - 40.0),
+        pos2(rect.right() + pad, rect.top() + 22.0 + cover + 22.0),
+    );
+    super::collection::paint_band(ui, palette, band, None);
+    let wave = Wave::new(ui, palette, band.intersect(ui.clip_rect().expand(pad)));
+    let art = Rect::from_min_size(rect.min + vec2(0.0, 22.0), Vec2::splat(cover));
+    let radius = if round {
+        (cover / 2.0) as u8
+    } else {
+        theme::RADIUS
+    };
+    wave.block(art, radius);
     let left = art.right() + 24.0;
     let room = (rect.right() - left).max(0.0);
     let middle = art.center().y;
-    wave.line(pos2(left, middle - 52.0), 72.0_f32.min(room), 12.0);
-    wave.line(pos2(left, middle - 26.0), (room * 0.6).min(420.0), 42.0);
-    wave.line(pos2(left, middle + 34.0), (room * 0.45).min(320.0), 12.0);
-    let play = Rect::from_min_size(pos2(rect.left(), art.bottom() + 24.0), Vec2::splat(56.0));
-    wave.block(play, theme::RADIUS);
-    for index in 0..2 {
-        let at = pos2(
-            play.right() + 24.0 + index as f32 * 52.0,
-            play.center().y - 14.0,
-        );
-        wave.block(
-            Rect::from_min_size(at, Vec2::splat(28.0)),
-            theme::CONTROL_RADIUS,
-        );
+    wave.line(pos2(left, middle - 24.0), (room * 0.4).min(320.0), 24.0);
+    wave.line(pos2(left, middle + 14.0), (room * 0.3).min(260.0), 11.0);
+    let play = Rect::from_center_size(pos2(rect.right() - 24.0, middle), Vec2::splat(48.0));
+    wave.block(play, theme::button_radius(48.0) as u8);
+    let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
+    let find_shown = find;
+    let find_rect = Rect::from_min_size(
+        pos2(rect.left(), band.bottom() + 14.0),
+        vec2(320.0_f32.min(rect.width()), 36.0),
+    );
+    if find_shown {
+        wave.block(find_rect, theme::BUTTON_RADIUS);
     }
 }
 
 /// The window's shape while a saved sign-in is being restored and nothing is
 /// cached yet: every region where it will be, so the first frame is never
-/// blank or the sign-in card. `message` says what is awaited.
+/// blank or the sign-in card. `library` is the panel's width, and `message`
+/// says what is awaited.
 pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
     let window = ui.max_rect();
     ui.painter().rect_filled(window, 0.0, palette.window);
     let gap = f32::from(theme::PANEL_GAP);
     let bar = theme::top_bar_height() + theme::titlebar_inset(ui.ctx());
     let player = window.bottom() - theme::PLAYER_BAR_HEIGHT;
-    let wave = Wave::new(ui, palette, window);
-    let top = window.top() + bar / 2.0;
-
-    // The top bar: navigation, search, account.
-    for index in 0..2 {
-        let at = pos2(window.left() + 24.0 + index as f32 * 40.0, top - 16.0);
-        wave.block(
-            Rect::from_min_size(at, Vec2::splat(32.0)),
-            theme::CONTROL_RADIUS,
-        );
+    // The top bar sits on the window itself, where a light palette's soft fill
+    // would not show.
+    let mut chrome = *palette;
+    if !palette.dark {
+        chrome.surface = palette.surface_active;
     }
-    let search = (window.width() * 0.34).clamp(200.0, 440.0);
-    wave.block(
-        Rect::from_center_size(pos2(window.center().x, top), vec2(search, 34.0)),
-        theme::CONTROL_RADIUS,
-    );
-    wave.block(
-        Rect::from_center_size(pos2(window.right() - 42.0, top), Vec2::splat(36.0)),
-        theme::CONTROL_RADIUS,
-    );
+    let wave = Wave::new(ui, &chrome, window);
+    let top = window.top() + theme::titlebar_inset(ui.ctx()) + theme::top_bar_height() / 2.0;
+    let block = |left: f32, middle: f32, size: Vec2| {
+        wave.block(
+            Rect::from_min_size(pos2(left, middle - size.y / 2.0), size),
+            theme::BUTTON_RADIUS,
+        );
+    };
 
-    // The library.
-    let side = Rect::from_min_max(
-        pos2(window.left() + gap, window.top() + bar),
-        pos2(window.left() + gap + library, player),
-    );
+    // The top bar: back and forward, the search field from the page's edge,
+    // then settings and the account at its end.
+    let square = Vec2::splat(36.0);
+    block(window.left() + 16.0, top, square);
+    block(window.left() + 60.0, top, square);
+    let right = window.right();
+    block(right - 52.0, top, square);
+    block(right - 100.0, top, square);
+    let left = (window.left() + library + gap).max(window.left() + 104.0);
+    let room = right - 108.0 - left;
+    block(left, top, vec2((room * 0.6).clamp(80.0, 400.0), 34.0));
+
     let panel = |rect: Rect| {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(theme::RADIUS), palette.panel);
+            .rect_filled(rect, CornerRadius::same(theme::PANEL_RADIUS), palette.panel);
     };
-    panel(side);
-    let page = Rect::from_min_max(
-        pos2(side.right() + gap, side.top()),
-        pos2(window.right() - gap, player),
+    let places = Rect::from_min_max(
+        pos2(window.left() + gap, window.top() + bar),
+        pos2(
+            window.left() + library,
+            window.top() + bar + super::navigation::HEIGHT,
+        ),
     );
-    panel(page);
+    let side = Rect::from_min_max(
+        pos2(places.left(), places.bottom() + gap),
+        pos2(places.right(), player - gap),
+    );
+    let page = Rect::from_min_max(
+        pos2(side.right() + gap, places.top()),
+        pos2(window.right() - gap, player - gap),
+    );
+    let bottom = Rect::from_min_max(
+        pos2(window.left() + gap, player),
+        pos2(window.right() - gap, window.bottom() - gap),
+    );
+    for rect in [places, side, page, bottom] {
+        panel(rect);
+        theme::round_panel(ui, rect, egui::Margin::ZERO, palette);
+    }
     let wave = Wave::new(ui, palette, window);
-    wave.line(side.min + vec2(16.0, 20.0), 88.0, 16.0);
-    let mut y = side.top() + 56.0;
+
+    // Home, Downloads and the statistics.
+    let rail = library <= super::sidebar::RAIL_WIDTH;
+    for (index, width) in [44.0, 82.0, 96.0].into_iter().enumerate() {
+        let middle = places.top() + 24.0 + index as f32 * 38.0;
+        let x = if rail {
+            places.center().x - 9.0
+        } else {
+            places.left() + 18.0
+        };
+        wave.block(
+            Rect::from_min_size(pos2(x, middle - 9.0), Vec2::splat(18.0)),
+            4,
+        );
+        if !rail {
+            wave.line(pos2(x + 30.0, middle - 5.0), width, 11.0);
+        }
+    }
+
+    // The library: heading, pills, the find row and its rows; a rail keeps
+    // only the covers.
+    let mut y = side.top() + 16.0;
+    if !rail {
+        wave.line(pos2(side.left() + 18.0, y + 3.0), 72.0, 15.0);
+        y += 38.0;
+        let mut x = side.left() + 12.0;
+        for width in [32.0, 64.0, 60.0, 56.0] {
+            if x + width > side.right() - 12.0 {
+                break;
+            }
+            wave.block(
+                Rect::from_min_size(pos2(x, y), vec2(width, 28.0)),
+                theme::BUTTON_RADIUS,
+            );
+            x += width + 6.0;
+        }
+        // The find glyph and the order button.
+        wave.block(
+            Rect::from_min_size(pos2(side.left() + 18.0, y + 48.0), Vec2::splat(16.0)),
+            4,
+        );
+        wave.block(
+            Rect::from_min_size(pos2(side.right() - 128.0, y + 48.0), vec2(112.0, 16.0)),
+            4,
+        );
+        y += 82.0;
+    }
     let mut index = 0;
-    while y + 52.0 <= side.bottom() {
-        let art = Rect::from_min_size(pos2(side.left() + 16.0, y + 4.0), Vec2::splat(44.0));
-        wave.block(art, theme::CONTROL_RADIUS);
-        let room = side.right() - art.right() - 28.0;
-        wave.line(
-            pos2(art.right() + 12.0, y + 14.0),
-            room * share(index, 0),
-            11.0,
-        );
-        wave.line(
-            pos2(art.right() + 12.0, y + 31.0),
-            room * share(index, 1),
-            9.0,
-        );
-        y += 56.0;
+    while y + 50.0 <= side.bottom() {
+        let left = if rail {
+            side.center().x - 20.0
+        } else {
+            side.left() + 19.0
+        };
+        let art = Rect::from_min_size(pos2(left, y + 6.0), Vec2::splat(38.0));
+        wave.block(art, 6);
+        if !rail {
+            let room = side.right() - art.right() - 40.0;
+            wave.line(
+                pos2(art.right() + 12.0, y + 13.0),
+                room * share(index, 0),
+                11.0,
+            );
+            wave.line(
+                pos2(art.right() + 12.0, y + 30.0),
+                room * share(index, 1),
+                9.0,
+            );
+        }
+        y += 50.0;
         index += 1;
     }
 
-    // The page: greeting, quick tiles and a shelf.
-    let inner = page.shrink2(vec2(24.0, 24.0));
+    // Home: its pills, the places to go on with and a shelf.
     let wave = Wave::new(ui, palette, page);
-    wave.line(inner.min, 220.0_f32.min(inner.width()), 30.0);
-    let columns = ((inner.width() / 300.0) as usize).clamp(2, 4);
-    let tile = (inner.width() - 10.0 * (columns - 1) as f32) / columns as f32;
-    let tiles_top = inner.top() + 56.0;
-    for index in 0..columns * 2 {
+    let left = page.left() + 32.0;
+    let width = (page.width() - 64.0).max(0.0);
+    let mut x = left;
+    for pill in [32.0, 52.0, 70.0] {
+        wave.block(
+            Rect::from_min_size(pos2(x, page.top() + 12.0), vec2(pill, 28.0)),
+            theme::BUTTON_RADIUS,
+        );
+        x += pill + 8.0;
+    }
+    let mut y = page.top() + 65.0;
+    wave.line(pos2(left, y), 250.0_f32.min(width), 18.0);
+    y += 37.0;
+    let columns = if width >= 720.0 { 3 } else { 1 };
+    let tile = (width - 12.0 * (columns - 1) as f32) / columns as f32;
+    let height = if columns == 1 { 64.0 } else { 120.0 };
+    for index in 0..3 {
         let at = pos2(
-            inner.left() + (index % columns) as f32 * (tile + 10.0),
-            tiles_top + (index / columns) as f32 * 68.0,
+            left + (index % columns) as f32 * (tile + 12.0),
+            y + (index / columns) as f32 * (height + 12.0),
         );
         wave.block(
-            Rect::from_min_size(at, vec2(tile, 60.0)),
-            theme::CONTROL_RADIUS,
+            Rect::from_min_size(at, vec2(tile, height)),
+            theme::PANEL_RADIUS,
         );
     }
-    let shelf = tiles_top + 2.0 * 68.0 + 24.0;
-    wave.line(pos2(inner.left(), shelf), 140.0, 18.0);
-    let mut x = inner.left();
-    while x < inner.right() {
-        let art = Rect::from_min_size(pos2(x, shelf + 36.0), Vec2::splat(CARD_ART));
-        wave.block(art, theme::CONTROL_RADIUS);
-        wave.line(pos2(x, art.bottom() + 12.0), CARD_ART * 0.7, 12.0);
-        x += CARD_WIDTH + CARD_GAP / 2.0;
+    y += 3_usize.div_ceil(columns) as f32 * (height + 12.0) + 25.0;
+    wave.line(pos2(left, y), 170.0_f32.min(width), 18.0);
+    y += 45.0;
+    let mut x = left;
+    while x < page.right() - 32.0 {
+        let size = super::widgets::LARGE_CARD_ART;
+        let art = Rect::from_min_size(pos2(x, y), Vec2::splat(size));
+        wave.block(art, 6);
+        wave.line(pos2(x, art.bottom() + 12.0), size * 0.62, 12.0);
+        wave.line(pos2(x, art.bottom() + 32.0), size * 0.34, 9.0);
+        x += size + 31.0;
     }
 
-    // The player bar.
+    // The player bar: the cover, the song, the transport and the tools.
     let wave = Wave::new(ui, palette, window);
-    let middle = player + theme::PLAYER_BAR_HEIGHT / 2.0;
-    let art = Rect::from_min_size(pos2(window.left() + 16.0, middle - 28.0), Vec2::splat(56.0));
+    let middle = bottom.center().y - 1.0;
+    let art = Rect::from_center_size(pos2(bottom.left() + 33.0, middle), Vec2::splat(50.0));
     wave.block(art, theme::CONTROL_RADIUS);
-    wave.line(pos2(art.right() + 12.0, middle - 12.0), 120.0, 11.0);
-    wave.line(pos2(art.right() + 12.0, middle + 6.0), 80.0, 9.0);
-    wave.block(
-        Rect::from_center_size(pos2(window.center().x, middle - 10.0), Vec2::splat(36.0)),
-        theme::CONTROL_RADIUS,
-    );
-    let seek = (window.width() * 0.3).clamp(200.0, 560.0);
-    wave.block(
-        Rect::from_center_size(pos2(window.center().x, middle + 24.0), vec2(seek, 4.0)),
-        2,
-    );
+    wave.line(pos2(art.right() + 12.0, middle - 13.0), 92.0, 11.0);
+    wave.line(pos2(art.right() + 12.0, middle + 5.0), 120.0, 9.0);
+    for (offset, size) in [
+        (0.0, vec2(186.0, 42.0)),
+        (bottom.width() / 2.0 - 54.0, vec2(94.0, 38.0)),
+        (bottom.width() / 2.0 - 162.0, vec2(106.0, 38.0)),
+    ] {
+        wave.block(
+            Rect::from_center_size(pos2(bottom.center().x + offset, middle), size),
+            theme::BUTTON_RADIUS,
+        );
+    }
 
     // What is awaited, centred over the window.
     let galley = crate::bidi::layout(
@@ -475,5 +752,26 @@ mod tests {
                 "still: focused {focused}, reduced {reduced}, visible {visible}"
             );
         }
+    }
+
+    /// The placeholder's columns start where the table's do, and leave a
+    /// narrow table as the table's leave it.
+    #[test]
+    fn placeholder_columns_sit_where_the_table_puts_them() {
+        let shape = TableShape {
+            cover: true,
+            album: true,
+            added: true,
+            added_by: true,
+            ..TableShape::default()
+        };
+        let table = |width| lefts(Rect::from_min_size(pos2(0.0, 0.0), vec2(width, 1.0)), shape);
+        let wide = table(966.0);
+        assert_eq!(wide.cover, Some(columns::NUMBER));
+        assert_eq!(wide.title, columns::NUMBER + columns::COVER);
+        assert_eq!(wide.added, Some(966.0 - 44.0 - 56.0 - 36.0 - 120.0));
+        assert_eq!(wide.added_by, wide.added.map(|left| left - 130.0));
+        let narrow = table(500.0);
+        assert!(narrow.album.is_none() && narrow.added.is_none() && narrow.added_by.is_none());
     }
 }

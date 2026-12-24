@@ -84,6 +84,9 @@ impl App {
 
     pub fn ensure_loaded(&mut self, page: Page) {
         if !self.is_connected() {
+            if self.previewing() {
+                self.restore_previewed(&page);
+            }
             return;
         }
         match page {
@@ -107,6 +110,8 @@ impl App {
             Page::Search | Page::Stats | Page::SmartShuffle => {}
             Page::LocalFiles => self.load_local_library(),
             Page::LikedSongs => self.ensure_liked_songs(),
+            // The playlists come with the account.
+            Page::Playlists => {}
             Page::Albums => {
                 if self.network_reachable && !self.library.albums.loaded_once {
                     self.load_more(Page::Albums);
@@ -168,6 +173,7 @@ impl App {
                         self.backend.send(Command::LoadPlaylistCache {
                             id: id.clone(),
                             generation,
+                            account: None,
                         });
                     }
                 }
@@ -662,6 +668,7 @@ impl App {
                 self.refresh_liked_songs();
                 return;
             }
+            Page::Playlists => self.load_playlists(),
             Page::Albums => self.library.albums.reset(),
             Page::Artists => self.library.artists.reset(),
             Page::Podcasts => self.library.shows.reset(),

@@ -304,7 +304,7 @@ enum TopResultSubtitle<'a> {
 }
 
 /// The top result's cover size.
-const TOP_RESULT_ART: f32 = 96.0;
+const TOP_RESULT_ART: f32 = 120.0;
 
 #[allow(clippy::too_many_arguments)]
 fn top_result(
@@ -320,33 +320,54 @@ fn top_result(
 ) {
     let palette = app.palette;
     let mut subtitle_clicked = false;
+    // With a whole column to itself, the words stand beside a smaller
+    // picture instead of under it in a tall, empty card.
+    let compact = ui.available_width() >= 420.0;
+    let height = if compact { 128.0 } else { 240.0 };
     let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), 232.0), Sense::click());
+        ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
+    theme::focus_ring(ui, &response);
     if ui.is_rect_visible(rect) {
-        let hovered = ui.rect_contains_pointer(rect);
+        let hovered = ui.rect_contains_pointer(rect) || response.has_focus();
         let fill = if hovered {
             palette.surface_hover
         } else {
             palette.surface
         };
-        ui.painter()
-            .rect_filled(rect, CornerRadius::same(theme::RADIUS), fill);
-        let image_rect =
-            Rect::from_min_size(rect.min + vec2(20.0, 20.0), Vec2::splat(TOP_RESULT_ART));
-        widgets::paint_shadow(ui, &palette, image_rect, if round { 48.0 } else { 6.0 });
+        ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+        let art = if compact {
+            height - 32.0
+        } else {
+            TOP_RESULT_ART
+        };
+        let margin = if compact { 16.0 } else { 20.0 };
+        let image_rect = Rect::from_min_size(rect.min + vec2(margin, margin), Vec2::splat(art));
+        widgets::paint_shadow(
+            ui,
+            &palette,
+            image_rect,
+            if round { art / 2.0 } else { 6.0 },
+        );
         widgets::paint_cover(
             ui,
             &palette,
             image,
             image_rect,
-            if round { 48.0 } else { 6.0 },
+            if round { art / 2.0 } else { 6.0 },
             if round { Icon::User } else { Icon::Music },
             Some(app.backend.art()),
         );
-        let text_clip = Rect::from_min_max(
-            pos2(rect.left() + 20.0, image_rect.bottom() + 12.0),
-            pos2(rect.right() - 20.0, rect.bottom()),
-        );
+        let text_clip = if compact {
+            Rect::from_min_max(
+                pos2(image_rect.right() + 20.0, image_rect.center().y - 36.0),
+                pos2(rect.right() - 84.0, rect.bottom()),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(rect.left() + 20.0, image_rect.bottom() + 12.0),
+                pos2(rect.right() - 20.0, rect.bottom()),
+            )
+        };
         let painter = ui.painter().with_clip_rect(text_clip);
         crate::bidi::paint_line(
             &painter,
@@ -354,7 +375,7 @@ fn top_result(
             text_clip.right(),
             text_clip.top() + 16.0,
             title,
-            theme::bold(26.0),
+            theme::bold(24.0),
             palette.text,
         );
         match subtitle {
@@ -397,20 +418,21 @@ fn top_result(
                 );
             }
         }
-        if hovered && let Some(uri) = &play_uri {
+        // Play is part of the tile, always in sight.
+        if let Some(uri) = &play_uri {
             let button = Rect::from_center_size(
-                pos2(rect.right() - 44.0, rect.bottom() - 44.0),
-                Vec2::splat(48.0),
+                pos2(rect.right() - 39.0, rect.bottom() - 39.0),
+                Vec2::splat(46.0),
             );
             let mut child = ui.new_child(
                 egui::UiBuilder::new()
                     .max_rect(button)
                     .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
             );
-            if theme::circle_button(
+            if theme::filled_button(
                 &mut child,
                 Icon::PlayFilled,
-                48.0,
+                46.0,
                 palette.accent,
                 palette.accent_hover,
                 palette.on_accent,

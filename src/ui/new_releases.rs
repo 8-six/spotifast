@@ -107,7 +107,7 @@ pub fn page(app: &mut App, ui: &mut egui::Ui) {
         ui.spacing_mut().item_spacing.x = 18.0;
         if ui
             .add_enabled_ui(!uris.is_empty(), |ui| {
-                theme::circle_button(
+                theme::filled_button(
                     ui,
                     Icon::PlayFilled,
                     56.0,

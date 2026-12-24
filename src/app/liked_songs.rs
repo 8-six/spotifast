@@ -8,7 +8,7 @@ impl App {
             return;
         }
         if !self.liked_songs.cache_checked {
-            if self.user_id().is_none() {
+            if self.cache_account().is_none() {
                 return;
             }
             self.load_generation = self.load_generation.wrapping_add(1);
@@ -17,7 +17,10 @@ impl App {
             self.library.liked.loading = true;
             self.backend.send(Command::LoadLikedSongsCache {
                 generation: self.load_generation,
+                account: self.preview_account.clone(),
             });
+        } else if self.previewing() {
+            // The network waits for Spotify to confirm the account.
         } else if !self.liked_songs.fresh(jiff::Timestamp::now().as_second())
             && self.library.liked.error.is_none()
             && self.network_reachable
@@ -32,7 +35,7 @@ impl App {
         generation: u64,
         cache: Option<crate::liked::Cache>,
     ) {
-        if self.user_id() != Some(account)
+        if self.cache_account() != Some(account)
             || self.liked_songs.generation != generation
             || self.liked_songs.cache_checked
         {
@@ -58,6 +61,9 @@ impl App {
                     self.saved_recordings.insert(key);
                 }
             }
+        }
+        if self.previewing() {
+            return;
         }
         if (!self.liked_songs.fresh(jiff::Timestamp::now().as_second())
             || self.liked_songs.has_confirmed_changes())

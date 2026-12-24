@@ -52,6 +52,8 @@ mod media_controls;
 mod notices;
 mod now_playing;
 mod pages;
+#[cfg(all(test, feature = "demo"))]
+mod perf;
 mod persistence;
 mod playback;
 mod playback_queue;
@@ -251,6 +253,8 @@ pub struct App {
     pub soloist_streams: Vec<crate::soloist::quality::Stream>,
     pub soloist_prefs_changed: Option<Instant>,
     pub soloist_onboarding: crate::settings::SoloistOnboarding,
+    /// The lyrics' translation was turned off in their header.
+    pub lyrics_translation_hidden: bool,
     /// A sign-in the listener started, so this computer's player is set up
     /// once the account is known.
     enable_playback_after_sign_in: bool,
@@ -508,6 +512,8 @@ pub struct App {
     lyrics_fullscreen_restoring: Option<bool>,
     lyrics_restore_maximized: bool,
     pub lyrics_backdrop: crate::images::LyricsBackdrop,
+    /// The same art flowing on the GPU, where the window draws with OpenGL.
+    pub flow: crate::ui::flow::Flow,
     pub softened_covers: crate::images::SoftenedCovers,
     /// The track the lyrics below are for.
     pub lyrics_uri: Option<String>,

@@ -766,7 +766,7 @@ fn player_bar_uses_pending_shuffle_without_a_device() {
         &ctx,
         &mut app,
         "spotify:playlist:pl0",
-        egui::pos2(87.0, 28.0),
+        egui::pos2(75.0, 24.0),
     );
     assert!(app.playing_context_shuffle());
 

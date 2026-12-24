@@ -452,6 +452,13 @@ Web API waits out Spotify's limits, the
 sidebar and Home show what they last showed for the account, from the cache
 described in [Settings & Files](/settings-and-files/).
 
+A start that restores a sign-in shows the last confirmed account's sidebar,
+Home, and the open playlist or Liked Songs from disk before Spotify has
+confirmed the account, and asks the network for nothing until it has. A
+playlist opened this way is headed from the cached library list. Once the
+account is confirmed its header is read again, and a playlist that changed
+meanwhile is reloaded. If another account is confirmed, what was shown goes.
+
 While local playback is signed in and no shared grant can answer now,
 because there is none, or it is still verifying sign-in or waiting out a
 rate limit, the playlist list is read from

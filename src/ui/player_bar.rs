@@ -1,8 +1,8 @@
 //! The now-playing bar along the bottom of the window.
 
-use egui::emath::GuiRounding as _;
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, Vec2, pos2, vec2};
 
+use crate::api::models::PlayableItem;
 use crate::app::{App, NowPlaying};
 use crate::crossfade::Sleep;
 use crate::i18n::{gettext, ngettext};
@@ -12,7 +12,7 @@ use crate::theme::{self, Icon};
 use crate::util;
 use std::time::Instant;
 
-use super::widgets::{PlaylistChecks, SliderEvent, thin_slider, thin_slider_at};
+use super::widgets::{PlaylistChecks, SliderEvent, edge_slider, thin_slider};
 
 /// How much of the playing art's tint the bar's fill carries.
 const TINT_STRENGTH: f32 = 0.12;
@@ -47,92 +47,132 @@ pub(crate) fn end_tint_session(ctx: &egui::Context) {
     ctx.data_mut(|data| data.remove::<u64>(egui::Id::unique(TINT_SESSION_ID)));
 }
 
+/// The bar alone, taking its place and drawn in it at once.
+#[cfg(test)]
 pub fn show(app: &mut App, ui: &mut egui::Ui) {
-    let palette = app.palette;
-    // The bar sits on the window, below the rounded panels.
-    let fill = eased_fill(ui.ctx(), palette.window, app.now_playing_tint());
+    let place = reserve(app, ui);
+    draw(app, ui, place);
+}
+
+/// Takes the bar's place at the window's foot and returns it. The bar is
+/// drawn there by [`draw`] after the page, so that Tab reaches it last, in
+/// the order the window is read.
+pub fn reserve(app: &App, ui: &mut egui::Ui) -> Rect {
     egui::Panel::bottom("player-bar")
         .exact_size(theme::PLAYER_BAR_HEIGHT)
         .resizable(false)
         .show_separator_line(false)
-        .frame(
-            Frame::new()
-                .fill(fill)
-                .inner_margin(Margin::symmetric(16, 0)),
-        )
-        .show(ui, |ui| {
-            let rect = ui.max_rect();
-            let now = app.now_playing();
-            // The whole bar, margins included, behind everything else.
-            let behind = rect.expand2(vec2(16.0, 0.0));
-            if visualizer(app, ui, behind, now.as_ref()) {
-                // Out of focus the visualizer holds and asks for nothing.
-                if ui.input(|input| input.focused) {
-                    theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
-                }
-            }
-            // Its empty space is the visualizer's control, as Winamp's
-            // visualizer was: a click moves to the next mode. The controls
-            // drawn after it take their own clicks.
-            let empty =
-                (app.settings.player_bar_vis_click && app.visualizers_available()).then(|| {
-                    ui.interact(
-                        behind,
-                        ui.scope_id().with("player-bar-visualizer"),
-                        Sense::click(),
-                    )
-                });
-            if empty.as_ref().is_some_and(egui::Response::clicked) {
-                app.actions.push(Action::CyclePlayerBarVis);
-            }
-            let width = rect.width();
-            let side = (width * 0.3).clamp(200.0, 420.0);
-            let cy = rect.center().y;
-            let left = Rect::from_min_max(rect.min, pos2(rect.left() + side, rect.bottom()));
-            let center = Rect::from_min_max(
-                pos2(rect.left() + side, rect.top()),
-                pos2(rect.right() - side, rect.bottom()),
-            );
+        .frame(Frame::new().fill(app.palette.window))
+        .show(ui, |_| {})
+        .response
+        .rect
+}
 
-            // egui's cross-axis centring is unreliable across nested layouts of
-            // mixed heights, so each region is placed in an explicit band that
-            // is sized to its content and centred on the bar's midline.
-            // While Now Playing has the song, its words here hand over to it.
-            let handed = super::now_playing::shown_progress(ui.ctx());
-            ui.scope(|ui| {
-                ui.multiply_opacity(1.0 - handed);
-                if handed >= 1.0 {
-                    ui.disable();
-                }
-                now_playing_block(app, ui, left, now.as_ref());
-            });
-
-            transport(app, ui, now.as_ref(), center);
-
-            let right_band =
-                Rect::from_min_size(pos2(rect.right() - side, cy - 15.0), vec2(side, 30.0));
-            let mut right_ui = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(right_band)
-                    .layout(Layout::right_to_left(Align::Center)),
-            );
-            let transport_right = center.center().x + transport_width() / 2.0;
-            let badge = extras(app, &mut right_ui, now.as_ref(), transport_right);
-            // An open tooltip stays while the pointer is inside its widget's
-            // rect, and this one spans the bar: offer it only while the empty
-            // space itself is hovered, not the controls over it. The format
-            // badge takes no clicks, so egui also calls the space behind it
-            // hovered; its own tooltip is the one to show there (#1512).
-            if let Some(empty) = empty
-                && empty.hovered()
-                && !badge.is_some_and(|badge| badge.hovered())
-            {
-                empty.on_hover_text_at_pointer(gettext(
-                    app.locale,
-                    "Click to change the visualizer",
-                ));
+pub fn draw(app: &mut App, ui: &mut egui::Ui, place: Rect) {
+    let palette = app.palette;
+    // A rounded panel of its own, like the others above it.
+    let fill = eased_fill(ui.ctx(), palette.panel, app.now_playing_tint());
+    let inner = place - margins();
+    let mut child = ui.new_child(
+        UiBuilder::new()
+            .id_salt("player-bar")
+            .max_rect(inner)
+            .layout(Layout::top_down(Align::Min)),
+    );
+    child.set_clip_rect(place);
+    let ui = &mut child;
+    {
+        let now = app.now_playing();
+        // The whole panel, behind everything else.
+        let behind = ui.max_rect();
+        ui.painter().rect_filled(behind, theme::PANEL_RADIUS, fill);
+        // What the controls share: the panel within its padding, above
+        // the seek line.
+        let rect = Rect::from_min_max(
+            pos2(behind.left() + BAR_INSET, behind.top()),
+            pos2(
+                behind.right() - BAR_INSET - GROUP_PADDING,
+                behind.bottom() - 2.0,
+            ),
+        );
+        if visualizer(app, ui, behind, now.as_ref()) {
+            // Out of focus the visualizer holds and asks for nothing.
+            if ui.input(|input| input.focused) {
+                theme::visualiser_frame(ui.ctx(), app.visualiser_fps());
             }
+        }
+        // Its empty space is the visualizer's control, as Winamp's
+        // visualizer was: a click moves to the next mode. The controls
+        // drawn after it take their own clicks.
+        let empty = (app.settings.player_bar_vis_click && app.visualizers_available()).then(|| {
+            ui.interact(
+                behind,
+                ui.scope_id().with("player-bar-visualizer"),
+                Sense::click(),
+            )
         });
+        if empty.as_ref().is_some_and(egui::Response::clicked) {
+            app.actions.push(Action::CyclePlayerBarVis);
+        }
+        let width = rect.width();
+        let side = (width * 0.32).clamp(240.0, 440.0);
+        // The bar's middle, above the seek line. The transport stands in
+        // the middle of the panel, whatever the padding beside it.
+        let cy = rect.center().y;
+        let left = Rect::from_min_size(rect.min, vec2(side, rect.height()));
+        let center = Rect::from_center_size(
+            pos2(behind.center().x, cy),
+            vec2((width - 2.0 * side).max(0.0), rect.height()),
+        );
+
+        // egui's cross-axis centring is unreliable across nested layouts of
+        // mixed heights, so each region is placed in an explicit band that
+        // is sized to its content and centred on the bar's midline.
+        // While Now Playing has the song, its words here hand over to it.
+        let handed = super::now_playing::shown_progress(ui.ctx());
+        ui.scope(|ui| {
+            ui.multiply_opacity(1.0 - handed);
+            if handed >= 1.0 {
+                ui.disable();
+            }
+            now_playing_block(app, ui, left, now.as_ref());
+        });
+
+        transport(app, ui, now.as_ref(), center);
+        seek_line(app, ui, now.as_ref(), behind);
+        // Rounds the visualizer's and the seek line's corners too.
+        theme::round_panel(ui, behind, Margin::ZERO, &palette);
+
+        let right_band =
+            Rect::from_min_size(pos2(rect.right() - side, cy - 16.0), vec2(side, 32.0));
+        let mut right_ui = ui.new_child(
+            UiBuilder::new()
+                .max_rect(right_band)
+                .layout(Layout::right_to_left(Align::Center)),
+        );
+        let transport_right = center.center().x + transport_width() / 2.0 + GROUP_PADDING;
+        let badge = extras(app, &mut right_ui, now.as_ref(), transport_right);
+        // An open tooltip stays while the pointer is inside its widget's
+        // rect, and this one spans the bar: offer it only while the empty
+        // space itself is hovered, not the controls over it. The format
+        // badge takes no clicks, so egui also calls the space behind it
+        // hovered; its own tooltip is the one to show there (#1512).
+        if let Some(empty) = empty
+            && empty.hovered()
+            && !badge.is_some_and(|badge| badge.hovered())
+        {
+            empty.on_hover_text_at_pointer(gettext(app.locale, "Click to change the visualizer"));
+        }
+    }
+}
+
+fn margins() -> Margin {
+    Margin {
+        left: theme::PANEL_GAP,
+        right: theme::PANEL_GAP,
+        top: 0,
+        bottom: theme::PANEL_GAP,
+    }
 }
 
 /// Draws the chosen spectrum or waveform of the song playing on this
@@ -428,13 +468,57 @@ fn eased_fill(ctx: &egui::Context, panel: Color32, tint: Option<Color32>) -> Col
     }
 }
 
+/// The playing song's More button: its menu, and the views the bar may have
+/// no room for.
+fn song_more(app: &mut App, ui: &mut egui::Ui, at: egui::Pos2, song: Option<&PlayableItem>) {
+    let Some(item) = song else {
+        return;
+    };
+    let palette = app.palette;
+    let mut child = ui.new_child(
+        UiBuilder::new()
+            .max_rect(Rect::from_center_size(at, Vec2::splat(30.0)))
+            .layout(Layout::centered_and_justified(egui::Direction::LeftToRight)),
+    );
+    let response = theme::icon_button(
+        &mut child,
+        Icon::Ellipsis,
+        17.0,
+        palette.secondary,
+        palette.text,
+        &gettext(app.locale, "More"),
+    );
+    let context = app.editable_context_playlist();
+    fastframe_ui::Menu::new().show(&response, |menu| {
+        super::widgets::item_menu(menu, app, item, context.as_ref(), None);
+        super::widgets::menu_separator(menu, &palette);
+        let inside = app.lyrics_fullscreen.is_some();
+        let label = if inside {
+            gettext(app.locale, "Leave full screen (Esc)")
+        } else {
+            gettext(app.locale, "Full screen lyrics")
+        };
+        if super::widgets::menu_item(menu, &palette, Some(Icon::Expand), &label) {
+            app.actions.push(Action::SetLyricsFullscreen(!inside));
+        }
+        let label = gettext(app.locale, "Listening activity");
+        if super::widgets::menu_item(menu, &palette, Some(Icon::Users), &label) {
+            app.actions.push(Action::ToggleFriendsPanel);
+        }
+    });
+}
+
 fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option<&NowPlaying>) {
     let palette = app.palette;
     let cy = region.center().y;
-    let cover_rect = Rect::from_min_size(pos2(region.left() + 4.0, cy - 28.0), Vec2::splat(56.0));
+    let cover_rect = Rect::from_center_size(
+        pos2(region.left() + BAR_COVER / 2.0, cy),
+        Vec2::splat(BAR_COVER),
+    );
+    let corners = f32::from(theme::CONTROL_RADIUS);
 
     let Some(now) = now else {
-        super::widgets::paint_cover(ui, &palette, None, cover_rect, 6.0, Icon::Music, None);
+        super::widgets::paint_cover(ui, &palette, None, cover_rect, corners, Icon::Music, None);
         let text_left = cover_rect.right() + 12.0;
         let text_rect = Rect::from_min_size(
             pos2(text_left, cy - 17.0),
@@ -473,7 +557,7 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             "player-bar",
             app.small_art(now, cover_rect.width()),
             cover_rect,
-            6.0,
+            corners,
         );
     }
     let song = app.now_playing_item();
@@ -529,15 +613,18 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
             app.actions.push(Action::SettingsChanged);
         }
     }
-    let heart_width = if now.is_episode { 0.0 } else { 42.0 };
     let text_left = cover_rect.right() + 12.0;
-    let text_width = (region.right() - text_left - heart_width).max(40.0);
+    let text_width = (region.right() - text_left - SONG_TOOLS).max(40.0);
+    let album = (!now.is_episode && !now.album_name.is_empty()).then_some(now.album_name.as_str());
     let displayed_text_width: f32 = {
         let title =
             ui.painter()
                 .layout_no_wrap(now.title.clone(), theme::medium(14.0), palette.text);
         let subtitle = ui.painter().layout_no_wrap(
-            now.subtitle.clone(),
+            match album {
+                Some(album) => format!("{} - {album}", now.subtitle),
+                None => now.subtitle.clone(),
+            },
             theme::regular(12.0),
             palette.secondary,
         );
@@ -603,8 +690,44 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
                 }
                 responses.push(response);
             }
+            if let Some(album) = album {
+                theme::text(ui, " - ", theme::regular(12.0), palette.secondary);
+                let response = if now.album_id.is_some() {
+                    theme::link(ui, album, theme::regular(12.0), palette.secondary)
+                } else {
+                    theme::text(ui, album, theme::regular(12.0), palette.secondary)
+                }
+                .interact(drag_sense);
+                if response.clicked()
+                    && let Some(id) = &now.album_id
+                {
+                    app.actions.push(Action::Open(Page::Album(id.clone())));
+                }
+                responses.push(response);
+            }
         }
     });
+    // The heart and More share one outlined group after the words.
+    let group_left = text_left + displayed_text_width + 14.0;
+    let heart_x = group_left + GROUP_PADDING + 15.0;
+    let more_x = if now.is_episode {
+        heart_x
+    } else {
+        heart_x + 32.0
+    };
+    // An episode Spotify has given no item for has neither button, and no
+    // empty frame.
+    if !now.is_episode || song.is_some() {
+        group(
+            ui,
+            &palette,
+            Rect::from_min_max(
+                pos2(group_left, cy - GROUP_HEIGHT / 2.0),
+                pos2(more_x + 15.0 + GROUP_PADDING, cy + GROUP_HEIGHT / 2.0),
+            ),
+        );
+    }
+    song_more(app, ui, pos2(more_x, cy), song.as_ref());
     if responses
         .iter()
         .any(|response| response.drag_started_by(egui::PointerButton::Primary))
@@ -652,9 +775,6 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
                 gettext(app.locale, "Save to Liked Songs"),
             )
         };
-        // Sit the heart just past the actual text, not at the region's far
-        // edge, so it stays visually attached to the title.
-        let heart_x = (text_left + displayed_text_width + 21.0).min(region.right() - 21.0);
         let heart_rect = Rect::from_center_size(pos2(heart_x, cy), Vec2::splat(30.0));
         let mut heart_ui = ui.new_child(
             UiBuilder::new()
@@ -749,8 +869,33 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
 
 /// The transport's button widths: icon buttons occupy icon size + 12; the
 /// disc is 36.
-const TRANSPORT_WIDTHS: [f32; 5] = [29.0, 30.0, 36.0, 30.0, 29.0];
-const TRANSPORT_GAP: f32 = 10.0;
+const TRANSPORT_WIDTHS: [f32; 5] = [32.0, 32.0, 36.0, 32.0, 32.0];
+const TRANSPORT_GAP: f32 = 4.0;
+/// The room between the panel's edge and what it holds.
+const BAR_INSET: f32 = 8.0;
+/// The playing cover, inset in the panel.
+const BAR_COVER: f32 = 50.0;
+/// An outlined group of controls: its height, and the room inside its line.
+const GROUP_HEIGHT: f32 = 38.0;
+const GROUP_PADDING: f32 = 3.0;
+/// What follows the song's words: the group of the heart and More.
+const SONG_TOOLS: f32 = 14.0 + 2.0 * GROUP_PADDING + 62.0 + 8.0;
+
+/// The outline and soft fill behind a group of controls.
+fn group_shape(palette: &theme::Palette, rect: Rect) -> egui::Shape {
+    egui::epaint::RectShape::new(
+        rect,
+        theme::BUTTON_RADIUS + 1,
+        palette.text.gamma_multiply(0.035),
+        theme::hairline(palette),
+        egui::StrokeKind::Inside,
+    )
+    .into()
+}
+
+fn group(ui: &egui::Ui, palette: &theme::Palette, rect: Rect) {
+    ui.painter().add(group_shape(palette, rect));
+}
 
 /// The transport's buttons from Shuffle to Repeat, centred in the bar.
 fn transport_width() -> f32 {
@@ -775,16 +920,9 @@ pub(crate) fn transport_shows_spinner(loading: bool, pending: bool, playing: boo
 
 fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region: Rect) {
     let palette = app.palette;
-    // Everything here is placed with explicit rects: egui's implicit rows
-    // centre each widget in the row height known when it is added, which
-    // left earlier icons riding high next to the play disc.
-    //
-    // The buttons row (36) and the progress row (~15, after a 6px gap) form
-    // one cluster, centred as a group in the 88px bar: the buttons sit 8px
-    // above the bar's midline and the progress row 23px below it. Measured
-    // on screen this puts equal breathing room above and beneath the
-    // cluster.
-    let cy = region.center().y - 8.0;
+    // Everything here is placed with explicit rects, on the bar's one
+    // centre line with the song and the tools.
+    let cy = region.center().y;
     let enabled = now.is_some_and(|now| now.can_control) || app.is_connected();
     let playing = now.is_some_and(|now| now.playing);
     let loading = now.is_some_and(|now| now.loading);
@@ -796,10 +934,18 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         palette.dim
     };
 
+    group(
+        ui,
+        &palette,
+        Rect::from_center_size(
+            pos2(region.center().x, cy),
+            vec2(transport_width() + 2.0 * GROUP_PADDING, GROUP_HEIGHT + 4.0),
+        ),
+    );
     let widths = TRANSPORT_WIDTHS;
     let mut x = region.center().x - transport_width() / 2.0;
     let mut slot = |width: f32| {
-        let rect = Rect::from_center_size(pos2(x + width / 2.0, cy), vec2(width, 36.0));
+        let rect = Rect::from_center_size(pos2(x + width / 2.0, cy), vec2(width, 40.0));
         x += width + TRANSPORT_GAP;
         rect
     };
@@ -819,7 +965,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         id,
         slot(widths[0]),
         Icon::Shuffle,
-        17.0,
+        18.0,
         shuffle_color,
         if shuffle {
             palette.accent_hover
@@ -861,11 +1007,11 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     let disc = slot(widths[2]);
     if transport_shows_spinner(loading, app.any_play_pending(), playing) {
         let mut cell = centered(ui, disc);
-        theme::circle_spinner(
+        theme::button_spinner(
             &mut cell,
             36.0,
-            palette.text,
-            palette.window,
+            palette.accent,
+            palette.on_accent,
             &gettext(app.locale, "Loading…"),
         );
     } else {
@@ -874,17 +1020,16 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         } else {
             Icon::PlayFilled
         };
-        let hover = palette.text_hover();
         let id = transport_id(ui, "play");
-        if theme::circle_button_in_cell(
+        if theme::filled_button_in_cell(
             ui,
             id,
             disc,
             icon,
             36.0,
-            palette.text,
-            hover,
-            palette.window,
+            palette.accent,
+            palette.accent_hover,
+            palette.on_accent,
             &if playing {
                 gettext(app.locale, "Pause")
             } else {
@@ -933,7 +1078,7 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         id,
         slot(widths[4]),
         repeat_icon,
-        17.0,
+        18.0,
         repeat_color,
         if repeat == RepeatMode::Off {
             palette.text
@@ -947,49 +1092,38 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
     {
         app.actions.push(Action::CycleRepeat);
     }
+}
 
-    // Progress row, just below the buttons (disc bottom + 6px gap + half of
-    // the time text's line height).
-    let row_cy = cy + 31.0;
-    let slider_width = (region.width() - 120.0).clamp(120.0, 620.0);
+/// The seek line along the bottom edge of the bar, the panel wide.
+fn seek_line(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, bar: Rect) {
+    let palette = app.palette;
     let (position, duration) = now
         .map(|now| (now.position_ms, now.duration_ms))
         .unwrap_or((0, 0));
-    let shown_position = match app.seek_preview {
-        Some(fraction) => (fraction * duration as f32) as u32,
-        None => position,
-    };
-    let time_color = if now.is_some() {
-        palette.secondary
-    } else {
-        palette.dim
-    };
-    let slider_left = region.center().x - slider_width / 2.0;
-    ui.painter().text(
-        pos2(slider_left - 8.0, row_cy),
-        egui::Align2::RIGHT_CENTER,
-        util::format_duration_ms(shown_position),
-        theme::regular(11.5),
-        time_color,
-    );
-    let slider_rect =
-        Rect::from_center_size(pos2(region.center().x, row_cy), vec2(slider_width, 16.0));
-    // The slider fills its rectangle, as it did in a child Ui of its own;
-    // the id that child took stays taken, so the bar's later ids keep.
-    ui.skip_ahead_auto_ids(1);
     let fraction = if duration > 0 {
         position as f32 / duration as f32
     } else {
         0.0
     };
-    match thin_slider_at(
+    // The id a child Ui once took stays taken, so the bar's later ids keep.
+    ui.skip_ahead_auto_ids(1);
+    // Narrow, the bar drops the times: the pointer says both.
+    let short = !ui.data(|data| data.get_temp(times_id()).unwrap_or(false));
+    match edge_slider(
         ui,
         &palette,
         egui::Id::unique("seek-slider"),
         &gettext(app.locale, "Playback position (%)"),
         fraction,
-        slider_rect.round_ui(),
-        None,
+        bar,
+        |at| {
+            let time = util::format_duration_ms((at * duration as f32) as u32);
+            if short {
+                format!("{time} / {}", util::format_duration_ms(duration))
+            } else {
+                time
+            }
+        },
     ) {
         SliderEvent::Dragging(value) => app.seek_preview = Some(value),
         SliderEvent::Committed(value) => {
@@ -1001,23 +1135,22 @@ fn transport(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, region:
         }
         SliderEvent::None => {}
     }
-    ui.painter().text(
-        pos2(slider_left + slider_width + 8.0, row_cy),
-        egui::Align2::LEFT_CENTER,
-        util::format_duration_ms(duration),
-        theme::regular(11.5),
-        time_color,
-    );
 }
 
-/// What the right of the bar always holds, in points: the volume slider and
-/// its button, the devices, queue and lyrics buttons, and the gaps.
-const EXTRAS_WIDTH: f32 = 92.0 + 4.0 * (18.0 + theme::ICON_BUTTON_PAD) + 4.0 * 6.0 + 4.0;
+/// The volume slider, shorter in a narrow window to leave room for the
+/// tools beside it.
+fn volume_width(window: f32) -> f32 {
+    // Grows with the window, so the tools beside it never come and go as
+    // it widens.
+    ((window - 700.0) * 0.1).clamp(64.0, 92.0)
+}
 
-/// Whether the full screen button has room beside the rest, keeping clear of
-/// the transport, with `room` points to the right of it.
-fn full_screen_button_fits(room: f32) -> bool {
-    room >= EXTRAS_WIDTH + 18.0 + theme::ICON_BUTTON_PAD + 6.0 + TRANSPORT_GAP
+/// Whether one more icon button, to the left of those drawn, keeps clear of
+/// the transport, which ends at `transport_right`.
+fn tool_fits(ui: &egui::Ui, transport_right: f32) -> bool {
+    let button = 18.0 + theme::ICON_BUTTON_PAD + 1.0;
+    let left = ui.cursor().right() - button;
+    left - transport_right >= 10.0
 }
 
 /// The controls at the bar's right end. Gives the format badge, which has a
@@ -1029,7 +1162,8 @@ fn extras(
     transport_right: f32,
 ) -> Option<egui::Response> {
     let palette = app.palette;
-    ui.spacing_mut().item_spacing.x = 6.0;
+    ui.spacing_mut().item_spacing.x = 2.0;
+    let tools = Group::start(ui);
     let volume = now
         .map(|now| now.volume_percent)
         .unwrap_or_else(|| crate::app::volume_to_percent(app.local.volume));
@@ -1043,18 +1177,100 @@ fn extras(
     let adjustable = !app.soloist_waiting() && now.is_none_or(|now| now.can_set_volume);
     // The bar's last control, right of the volume, like Spotify's. It gives
     // way before anything else, once Listening activity has; **F** stays.
-    let room = ui.max_rect().right() - transport_right;
-    if full_screen_button_fits(room) {
-        let inside = app.lyrics_fullscreen.is_some();
-        let (icon, tip) = if inside {
-            (Icon::Shrink, gettext(app.locale, "Leave full screen (Esc)"))
+    let window = ui.ctx().content_rect().width();
+    let beside = super::right_panel_fits(ui.ctx());
+    let queue_open = (app.show_queue_panel && (beside || app.lyrics_fullscreen.is_some()))
+        || matches!(app.page(), Page::Queue);
+    let queue_button = theme::icon_button(
+        ui,
+        Icon::ListVideo,
+        18.0,
+        if queue_open {
+            palette.accent
         } else {
-            (Icon::Expand, gettext(app.locale, "Full screen lyrics"))
-        };
-        if theme::icon_button(ui, icon, 18.0, palette.secondary, palette.text, &tip).clicked() {
-            app.actions.push(Action::SetLyricsFullscreen(!inside));
-        }
+            palette.secondary
+        },
+        palette.text,
+        &gettext(app.locale, "Queue"),
+    );
+    // The songs queued by hand, counted on the button.
+    let queued = app.manual_queue.len();
+    if queued > 0 && ui.is_rect_visible(queue_button.rect) {
+        let badge = Rect::from_center_size(
+            queue_button.rect.right_top() + vec2(-6.0, 7.0),
+            Vec2::splat(14.0),
+        );
+        ui.painter().rect_filled(badge, 5.0, palette.accent);
+        ui.painter().text(
+            badge.center(),
+            egui::Align2::CENTER_CENTER,
+            queued.min(99).to_string(),
+            theme::semibold(9.5),
+            palette.on_accent,
+        );
     }
+    if queue_button.clicked() {
+        let action = super::queue_action(app, ui.ctx());
+        app.actions.push(action);
+    }
+    // A dragged song dropped on the queue button queues it, same as the
+    // "Add to queue" menu item.
+    if let Some(track) = queue_button.dnd_release_payload::<DragTrack>() {
+        app.actions.push(Action::QueueMany {
+            songs: track
+                .items
+                .iter()
+                .map(|item| (item.uri().to_string(), item.name().to_string()))
+                .collect(),
+        });
+    }
+    let remote = now.is_some_and(|now| !now.local) && !app.targets_own_soloist();
+    // Playing elsewhere, the button shows that device's own icon.
+    let icon = now
+        .filter(|_| remote)
+        .and_then(|now| now.device_kind.as_deref())
+        .map_or(Icon::Speaker, super::devices::device_icon);
+    let devices = theme::icon_button(
+        ui,
+        icon,
+        18.0,
+        if remote {
+            palette.accent
+        } else {
+            palette.secondary
+        },
+        palette.text,
+        &gettext(app.locale, "Connect to a device"),
+    );
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(
+            egui::Id::unique(super::devices::BUTTON_RECT_ID),
+            devices.rect,
+        )
+    });
+    if devices.clicked() {
+        app.actions.push(Action::ToggleDevicesPopup);
+    }
+    if theme::icon_button(
+        ui,
+        Icon::Mic,
+        18.0,
+        if app.show_lyrics_panel && beside {
+            palette.accent
+        } else {
+            palette.secondary
+        },
+        palette.text,
+        &gettext(app.locale, "Lyrics"),
+    )
+    .clicked()
+    {
+        let action = super::lyrics_action(app, ui.ctx());
+        app.actions.push(action);
+    }
+    tools.end(ui, &palette);
+    let tools = Group::start(ui);
+    ui.add_space(6.0);
     let controls = ui.add_enabled_ui(adjustable, |ui| {
         match thin_slider(
             ui,
@@ -1062,7 +1278,7 @@ fn extras(
             egui::Id::unique("volume-slider"),
             &gettext(app.locale, "Volume (%)"),
             shown as f32 / 100.0,
-            92.0,
+            volume_width(window),
             Some(0.05),
         ) {
             SliderEvent::Dragging(value) => {
@@ -1111,87 +1327,26 @@ fn extras(
             "This device's volume can't be changed from Spotifast",
         ));
     }
+    tools.end(ui, &palette);
+    times(app, ui, now, transport_right);
+    let tools = Group::start(ui);
     sleep_button(app, ui, now, transport_right);
     speed_button(app, ui, now, transport_right);
-    ui.add_space(4.0);
-    let remote = now.is_some_and(|now| !now.local) && !app.targets_own_soloist();
-    // Playing elsewhere, the button shows that device's own icon.
-    let icon = now
-        .filter(|_| remote)
-        .and_then(|now| now.device_kind.as_deref())
-        .map_or(Icon::Speaker, super::devices::device_icon);
-    let devices = theme::icon_button(
-        ui,
-        icon,
-        18.0,
-        if remote {
-            palette.accent
+    // Full screen comes before Listening activity; **F** stays without it.
+    if tool_fits(ui, transport_right) {
+        let inside = app.lyrics_fullscreen.is_some();
+        let (icon, tip) = if inside {
+            (Icon::Shrink, gettext(app.locale, "Leave full screen (Esc)"))
         } else {
-            palette.secondary
-        },
-        palette.text,
-        &gettext(app.locale, "Connect to a device"),
-    );
-    ui.ctx().data_mut(|data| {
-        data.insert_temp(
-            egui::Id::unique(super::devices::BUTTON_RECT_ID),
-            devices.rect,
-        )
-    });
-    if devices.clicked() {
-        app.actions.push(Action::ToggleDevicesPopup);
-    }
-    let beside = super::right_panel_fits(ui.ctx());
-    let queue_open = (app.show_queue_panel && (beside || app.lyrics_fullscreen.is_some()))
-        || matches!(app.page(), Page::Queue);
-    let queue_button = theme::icon_button(
-        ui,
-        Icon::ListVideo,
-        18.0,
-        if queue_open {
-            palette.accent
-        } else {
-            palette.secondary
-        },
-        palette.text,
-        &gettext(app.locale, "Queue"),
-    );
-    if queue_button.clicked() {
-        let action = super::queue_action(app, ui.ctx());
-        app.actions.push(action);
-    }
-    // A dragged song dropped on the queue button queues it, same as the
-    // "Add to queue" menu item.
-    if let Some(track) = queue_button.dnd_release_payload::<DragTrack>() {
-        app.actions.push(Action::QueueMany {
-            songs: track
-                .items
-                .iter()
-                .map(|item| (item.uri().to_string(), item.name().to_string()))
-                .collect(),
-        });
-    }
-    if theme::icon_button(
-        ui,
-        Icon::Mic,
-        18.0,
-        if app.show_lyrics_panel && beside {
-            palette.accent
-        } else {
-            palette.secondary
-        },
-        palette.text,
-        &gettext(app.locale, "Lyrics"),
-    )
-    .clicked()
-    {
-        let action = super::lyrics_action(app, ui.ctx());
-        app.actions.push(action);
+            (Icon::Expand, gettext(app.locale, "Full screen lyrics"))
+        };
+        if theme::icon_button(ui, icon, 18.0, palette.secondary, palette.text, &tip).clicked() {
+            app.actions.push(Action::SetLyricsFullscreen(!inside));
+        }
     }
     // The Listening activity button is the first to go in a narrow window,
     // so it never crowds the transport.
-    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - (18.0 + theme::ICON_BUTTON_PAD);
-    if left - transport_right >= TRANSPORT_GAP
+    if tool_fits(ui, transport_right)
         && theme::icon_button(
             ui,
             Icon::Users,
@@ -1208,7 +1363,103 @@ fn extras(
     {
         app.actions.push(Action::ToggleFriendsPanel);
     }
+    tools.end(ui, &palette);
     stream_badge(app, ui, now, transport_right)
+}
+
+/// A run of tools laid out from right to left, outlined together once the
+/// last is drawn.
+struct Group {
+    shape: egui::layers::ShapeIdx,
+    right: f32,
+}
+
+/// The room between two groups' outlines, their inner padding included.
+const GROUP_GAP: f32 = 8.0 + 2.0 * GROUP_PADDING;
+
+impl Group {
+    fn start(ui: &egui::Ui) -> Self {
+        Self {
+            shape: ui.painter().add(egui::Shape::Noop),
+            right: ui.cursor().right(),
+        }
+    }
+
+    /// Outlines what was drawn since the start, and leaves room after it.
+    fn end(self, ui: &mut egui::Ui, palette: &theme::Palette) {
+        let left = ui.cursor().right() + ui.spacing().item_spacing.x;
+        if self.right - left < 1.0 {
+            return;
+        }
+        let cy = ui.max_rect().center().y;
+        let rect = Rect::from_min_max(
+            pos2(left - GROUP_PADDING, cy - GROUP_HEIGHT / 2.0),
+            pos2(self.right + GROUP_PADDING, cy + GROUP_HEIGHT / 2.0),
+        );
+        ui.painter().set(self.shape, group_shape(palette, rect));
+        ui.add_space(GROUP_GAP - ui.spacing().item_spacing.x);
+    }
+}
+
+fn times_id() -> egui::Id {
+    egui::Id::unique("player-bar-times")
+}
+
+/// The time played and the song's length, left of the volume, where there
+/// is room for them.
+fn times(app: &App, ui: &mut egui::Ui, now: Option<&NowPlaying>, transport_right: f32) {
+    let shown = now.is_some_and(|now| {
+        let palette = app.palette;
+        let position = match app.seek_preview {
+            Some(fraction) => (fraction * now.duration_ms as f32) as u32,
+            None => now.position_ms,
+        };
+        let layout = |time: u32, color| {
+            ui.painter()
+                .layout_no_wrap(util::format_duration_ms(time), theme::regular(12.0), color)
+        };
+        let total = layout(now.duration_ms, palette.secondary);
+        let played = layout(position, palette.text);
+        // The first keeps the second's width, so the count never pushes.
+        let column = total.size().x.max(played.size().x);
+        let slash = 13.0;
+        let width = 2.0 * column + slash;
+        // The tools drawn after them keep their room first.
+        let mut tools = 2.0 * 32.0 + GROUP_GAP;
+        if now.local {
+            tools += 32.0;
+        }
+        if app.speed_applies(now) {
+            tools += SPEED_WIDTH;
+        }
+        if ui.cursor().right() - width - GROUP_GAP - tools - transport_right < 12.0 {
+            return false;
+        }
+        let (rect, _) = ui.allocate_exact_size(vec2(width, 20.0), Sense::hover());
+        let at = |galley: &std::sync::Arc<egui::Galley>, right: f32| {
+            pos2(
+                right - galley.size().x,
+                rect.center().y - galley.size().y / 2.0,
+            )
+        };
+        let painter = ui.painter();
+        painter.galley(at(&total, rect.right()), total.clone(), palette.secondary);
+        painter.galley(
+            at(&played, rect.right() - column - slash),
+            played.clone(),
+            palette.text,
+        );
+        painter.text(
+            pos2(rect.right() - column - slash / 2.0, rect.center().y),
+            egui::Align2::CENTER_CENTER,
+            "/",
+            theme::regular(12.0),
+            palette.dim,
+        );
+        ui.add_space(GROUP_GAP - ui.spacing().item_spacing.x);
+        true
+    });
+    ui.data_mut(|data| data.insert_temp(times_id(), shown));
 }
 
 /// The playing episode's speed, and a menu to change it. Shown only while
@@ -1217,7 +1468,7 @@ fn speed_button(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, tran
     let Some(now) = now.filter(|now| app.speed_applies(now)) else {
         return;
     };
-    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - SPEED_WIDTH;
+    let left = ui.cursor().right() - SPEED_WIDTH;
     if left - transport_right < TRANSPORT_GAP {
         return;
     }
@@ -1264,7 +1515,7 @@ fn sleep_button(app: &mut App, ui: &mut egui::Ui, now: Option<&NowPlaying>, tran
         return;
     };
     let width = 18.0 + theme::ICON_BUTTON_PAD;
-    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - width;
+    let left = ui.cursor().right() - width;
     if left - transport_right < TRANSPORT_GAP {
         return;
     }
@@ -1361,7 +1612,7 @@ fn stream_badge(
     let galley = ui.painter().layout_no_wrap(stream.label(), font, colour);
     let padding = vec2(6.0, 2.0);
     let size = galley.size() + padding * 2.0;
-    let left = ui.min_rect().left() - ui.spacing().item_spacing.x - size.x;
+    let left = ui.cursor().right() - size.x;
     if left - transport_right < TRANSPORT_GAP {
         return None;
     }
@@ -1620,13 +1871,6 @@ mod player_bar_tint_tests {
 
         let accent = Color32::from_rgb(30, 215, 96);
         assert_eq!(vis_colours(None, accent, true).len(), 2);
-    }
-
-    /// A window too narrow for it loses the button, not the volume.
-    #[test]
-    fn the_full_screen_button_goes_when_the_bar_is_tight() {
-        assert!(full_screen_button_fits(320.0));
-        assert!(!full_screen_button_fits(200.0));
     }
 }
 

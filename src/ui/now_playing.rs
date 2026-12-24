@@ -282,6 +282,20 @@ fn wash(app: &mut App, ui: &Ui, region: Rect, progress: f32, now: &NowPlaying) {
     ui.painter()
         .rect_filled(region, 0.0, palette.window.gamma_multiply(progress));
     let url = now.art_small.as_deref().or(now.art_url.as_deref());
+    // In the dark theme the cover itself flows behind the view. The light
+    // theme's dark words need the still wash.
+    if palette.dark
+        && app
+            .lyrics_backdrop
+            .texture(ui.ctx(), app.backend.art(), url)
+            .is_some()
+    {
+        let pace = super::lyrics::backdrop_pace(app, ui.ctx());
+        let colors = super::flow::colors(app.lyrics_backdrop.palette());
+        if app.flow.paint(ui, region, 10.0, colors, progress, pace) {
+            return;
+        }
+    }
     // A cover without a hue leaves the window its own colour.
     let Some(tint) = app
         .tint_for(url)

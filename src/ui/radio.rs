@@ -81,6 +81,7 @@ pub fn radio(app: &mut App, ui: &mut egui::Ui, seed: &str) {
             byline_tooltip: None,
             avatar: None,
             round: false,
+            spare: Vec::new(),
         },
     );
 

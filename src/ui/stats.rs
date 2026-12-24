@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use egui::{Align2, CornerRadius, Sense, Ui, Vec2, pos2, vec2};
+use egui::{Align2, Sense, Ui, Vec2, pos2, vec2};
 
 use crate::api::models::{Album, Image, PlayableItem, Track};
 use crate::app::App;
@@ -16,23 +16,23 @@ use super::widgets;
 
 /// Rows of artists and of albums shown; the songs list shows all it has.
 const SHORT_LIST: usize = 10;
-const ROW_HEIGHT: f32 = 52.0;
-const ART: f32 = 40.0;
+const ROW_HEIGHT: f32 = theme::ROW_HEIGHT;
+const ART: f32 = 44.0;
 /// Below this width artists and albums stack instead of sitting side by side.
 const TWO_COLUMNS: f32 = 640.0;
 
 pub fn page(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    ui.add_space(12.0);
+    ui.add_space(8.0);
     theme::text(
         ui,
         gettext(locale, "Your listening"),
-        theme::bold(30.0),
+        theme::bold(28.0),
         palette.text,
     );
     ui.add_space(4.0);
-    theme::text(
+    theme::paragraph(
         ui,
         gettext(
             locale,
@@ -51,7 +51,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         .iter()
         .map(|(period, label)| (*period, label.as_ref()))
         .collect();
-    if let Some(period) = widgets::chips(ui, &palette, &options, app.stats_period) {
+    if let Some(period) = widgets::wrapped_chips(ui, &palette, &options, app.stats_period) {
         app.actions.push(Action::SetStatsPeriod(period));
     }
     ui.add_space(14.0);
@@ -79,13 +79,8 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         );
         return;
     }
-    theme::text(
-        ui,
-        totals(locale, &summary),
-        theme::semibold(15.0),
-        palette.text,
-    );
-    ui.add_space(20.0);
+    totals(ui, &palette, locale, &summary);
+    ui.add_space(24.0);
 
     if ui.available_width() >= TWO_COLUMNS {
         ui.columns(2, |columns| {
@@ -153,11 +148,31 @@ fn plays_label(locale: Locale, plays: u32) -> String {
     ngettext(locale, "{count} play", "{count} plays", plays).replace("{count}", &plays.to_string())
 }
 
-fn totals(locale: Locale, summary: &Summary) -> String {
+/// How much was played and for how long, a tile each.
+fn totals(ui: &mut Ui, palette: &theme::Palette, locale: Locale, summary: &Summary) {
     let minutes = u32::try_from(summary.listened_ms / 60_000).unwrap_or(u32::MAX);
     let time = ngettext(locale, "{count} minute", "{count} minutes", minutes)
         .replace("{count}", &minutes.to_string());
-    format!("{} · {time}", plays_label(locale, summary.plays))
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = Vec2::splat(f32::from(theme::PANEL_GAP));
+        for figure in [plays_label(locale, summary.plays), time] {
+            let galley =
+                ui.painter()
+                    .layout_no_wrap(figure.clone(), theme::bold(22.0), palette.text);
+            let size = vec2((galley.size().x + 36.0).max(160.0), 64.0);
+            let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+            response.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::Label, true, figure.as_str())
+            });
+            ui.painter()
+                .rect_filled(rect, theme::PANEL_RADIUS, palette.surface);
+            ui.painter().galley(
+                pos2(rect.left() + 18.0, rect.center().y - galley.size().y / 2.0),
+                galley,
+                palette.text,
+            );
+        }
+    });
 }
 
 /// A ranked row: position, picture, two lines and the number of plays.
@@ -191,7 +206,7 @@ fn ranked_row(app: &mut App, ui: &mut Ui, id: egui::Id, row: Row<'_>) -> egui::R
     }
     if row.clickable && (response.hovered() || response.has_focus()) {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(6), palette.surface_hover);
+            .rect_filled(rect, theme::BUTTON_RADIUS, palette.surface_hover);
     }
     ui.painter().text(
         pos2(rect.left() + 26.0, rect.center().y),
@@ -204,7 +219,7 @@ fn ranked_row(app: &mut App, ui: &mut Ui, id: egui::Id, row: Row<'_>) -> egui::R
         pos2(rect.left() + 38.0 + ART / 2.0, rect.center().y),
         Vec2::splat(ART),
     );
-    let radius = if row.round { ART / 2.0 } else { 4.0 };
+    let radius = if row.round { ART / 2.0 } else { 6.0 };
     widgets::paint_cover(ui, &palette, row.image, art, radius, row.fallback, None);
 
     let count = ui.painter().layout_no_wrap(

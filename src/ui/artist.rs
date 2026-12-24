@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use crate::api::models::{Artist, PlayableItem, pick_image};
+use crate::api::models::{Album, Artist, PlayableItem, pick_image};
 use crate::app::App;
 use crate::i18n::{Locale, gettext, ngettext, pgettext};
 use crate::model::{Action, DiscographyFilter, Loadable, Page, RowContext};
@@ -40,84 +40,115 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             // The same overview supplies both play counts and the upcoming release.
             app.actions
                 .push(Action::RequestPlayCounts(artist.uri.clone()));
-            // Popular.
-            theme::section_title(ui, &palette, &gettext(locale, "Popular"));
-            ui.add_space(4.0);
-            match &page.top_tracks {
-                Loadable::Loaded(tracks) if !tracks.is_empty() => {
-                    let uris: Arc<[String]> = tracks
-                        .iter()
-                        .map(|track| track.uri.clone())
-                        .collect::<Vec<_>>()
-                        .into();
-                    let context = RowContext::Uris(Arc::clone(&uris));
-                    let items: Vec<PlayableItem> =
-                        tracks.iter().cloned().map(PlayableItem::Track).collect();
-                    let limit = if page.show_all_top { items.len() } else { 5 };
-                    let show_plays = app.has_play_counts(&artist.uri);
-                    let render_top = |ui: &mut egui::Ui, app: &mut App| {
-                        for (index, item) in items.iter().take(limit).enumerate() {
-                            widgets::track_row(
-                                ui,
-                                app,
-                                TrackRow {
-                                    index,
-                                    number: Some(index + 1),
-                                    item,
-                                    context: &context,
-                                    show_cover: !app.settings.tracklist_compact,
-                                    show_album: false,
-                                    added_at: None,
-                                    added_by: None,
-                                    show_added_by: false,
-                                    show_plays,
-                                    compact: false,
-                                    thin: app.settings.tracklist_compact,
-                                    shift: 0.0,
-                                    picked: false,
-                                    picked_songs: &[],
-                                    picked_positions: &[],
-                                    position: None,
-                                },
-                            );
-                        }
-                    };
-                    if !app.network_reachable {
-                        ui.add_enabled_ui(false, |ui| {
-                            ui.multiply_opacity(0.55);
+            let latest = latest_release(&page);
+            let width = ui.available_width();
+            let beside = latest.as_ref().filter(|_| width >= 760.0).cloned();
+            let popular = |app: &mut App, ui: &mut egui::Ui| {
+                // Popular.
+                theme::section_title(ui, &palette, &gettext(locale, "Popular"));
+                ui.add_space(4.0);
+                match &page.top_tracks {
+                    Loadable::Loaded(tracks) if !tracks.is_empty() => {
+                        let uris: Arc<[String]> = tracks
+                            .iter()
+                            .map(|track| track.uri.clone())
+                            .collect::<Vec<_>>()
+                            .into();
+                        let context = RowContext::Uris(Arc::clone(&uris));
+                        let items: Vec<PlayableItem> =
+                            tracks.iter().cloned().map(PlayableItem::Track).collect();
+                        let limit = if page.show_all_top { items.len() } else { 5 };
+                        let show_plays = app.has_play_counts(&artist.uri);
+                        let render_top = |ui: &mut egui::Ui, app: &mut App| {
+                            for (index, item) in items.iter().take(limit).enumerate() {
+                                widgets::track_row(
+                                    ui,
+                                    app,
+                                    TrackRow {
+                                        index,
+                                        number: Some(index + 1),
+                                        item,
+                                        context: &context,
+                                        show_cover: !app.settings.tracklist_compact,
+                                        show_album: false,
+                                        added_at: None,
+                                        added_by: None,
+                                        show_added_by: false,
+                                        show_plays,
+                                        compact: false,
+                                        thin: app.settings.tracklist_compact,
+                                        shift: 0.0,
+                                        picked: false,
+                                        picked_songs: &[],
+                                        picked_positions: &[],
+                                        position: None,
+                                    },
+                                );
+                            }
+                        };
+                        if !app.network_reachable {
+                            ui.add_enabled_ui(false, |ui| {
+                                ui.multiply_opacity(0.55);
+                                render_top(ui, app);
+                            });
+                        } else {
                             render_top(ui, app);
-                        });
-                    } else {
-                        render_top(ui, app);
-                    }
-                    if items.len() > 5 {
-                        ui.add_space(6.0);
-                        if theme::soft_button(
-                            ui,
-                            &palette,
-                            None,
-                            &if page.show_all_top {
-                                gettext(locale, "Show less")
-                            } else {
-                                gettext(locale, "See more")
-                            },
-                            false,
-                        )
-                        .clicked()
-                        {
-                            app.actions.push(Action::ToggleShowAllTop(id.to_string()));
+                        }
+                        if items.len() > 5 {
+                            ui.add_space(6.0);
+                            if theme::soft_button(
+                                ui,
+                                &palette,
+                                None,
+                                &if page.show_all_top {
+                                    gettext(locale, "Show less")
+                                } else {
+                                    gettext(locale, "See more")
+                                },
+                                false,
+                            )
+                            .clicked()
+                            {
+                                app.actions.push(Action::ToggleShowAllTop(id.to_string()));
+                            }
                         }
                     }
+                    Loadable::Loaded(_) => {
+                        theme::subtle(ui, &palette, &gettext(locale, "No popular songs to show."));
+                    }
+                    Loadable::Loading | Loadable::NotLoaded => super::skeleton::songs(
+                        ui,
+                        &palette,
+                        app.locale,
+                        super::skeleton::TableShape {
+                            cover: true,
+                            plays: true,
+                            popular: true,
+                            thin: app.settings.tracklist_compact,
+                            ..Default::default()
+                        },
+                    ),
+                    Loadable::Failed(error) => {
+                        let error = error.clone();
+                        widgets::error_row(ui, app, &error, None);
+                    }
                 }
-                Loadable::Loaded(_) => {
-                    theme::subtle(ui, &palette, &gettext(locale, "No popular songs to show."));
-                }
-                Loadable::Loading | Loadable::NotLoaded => {
-                    widgets::skeleton_rows(ui, &palette, app.locale, 5)
-                }
-                Loadable::Failed(error) => {
-                    let error = error.clone();
-                    widgets::error_row(ui, app, &error, None);
+            };
+            if let Some(album) = &beside {
+                ui.horizontal_top(|ui| {
+                    ui.spacing_mut().item_spacing.x = 24.0;
+                    ui.allocate_ui_with_layout(
+                        egui::vec2(width - LATEST_WIDTH - 24.0, 0.0),
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| popular(app, ui),
+                    );
+                    ui.vertical(|ui| latest_column(app, ui, album));
+                });
+            } else {
+                popular(app, ui);
+                if let Some(album) = &latest {
+                    ui.add_space(20.0);
+                    latest_column(app, ui, album);
                 }
             }
             ui.add_space(20.0);
@@ -334,7 +365,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             if let Some(artist) = &preview {
                 artist_hero(app, ui, artist, None);
             } else if app.network_reachable {
-                super::skeleton::hero(ui, &app.palette, app.locale);
+                super::skeleton::hero(ui, &app.palette, app.locale, true, false);
             } else {
                 ui.add_space(40.0);
             }
@@ -353,7 +384,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
                 }
-                widgets::skeleton_rows(ui, &palette, app.locale, 5);
+                loading_popular(app, ui);
             }
         }
         Loadable::Failed(error) => {
@@ -464,6 +495,7 @@ pub fn liked_songs(app: &mut App, ui: &mut egui::Ui, id: &str) {
             byline_tooltip: None,
             avatar: None,
             round: artist.as_ref().is_some_and(|a| !a.images.is_empty()),
+            spare: Vec::new(),
         },
     );
     let context_uri = format!("spotifast:artist-liked:{id}");
@@ -551,6 +583,113 @@ pub fn liked_songs(app: &mut App, ui: &mut egui::Ui, id: &str) {
         },
     );
 }
+
+/// Popular and the latest release, in placeholders where they will stand.
+fn loading_popular(app: &App, ui: &mut egui::Ui) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let popular = |ui: &mut egui::Ui| {
+        super::skeleton::heading(ui, &palette, locale);
+        ui.add_space(4.0);
+        super::skeleton::songs(
+            ui,
+            &palette,
+            locale,
+            super::skeleton::TableShape {
+                cover: true,
+                plays: true,
+                popular: true,
+                thin: app.settings.tracklist_compact,
+                ..Default::default()
+            },
+        );
+    };
+    let width = ui.available_width();
+    if width < 760.0 {
+        popular(ui);
+        return;
+    }
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 24.0;
+        ui.allocate_ui_with_layout(
+            egui::vec2(width - LATEST_WIDTH - 24.0, 0.0),
+            egui::Layout::top_down(egui::Align::Min),
+            popular,
+        );
+        ui.vertical(|ui| {
+            super::skeleton::heading(ui, &palette, locale);
+            ui.add_space(4.0);
+            let cover = widgets::CARD_ART;
+            super::skeleton::tile(ui, &palette, locale, egui::Vec2::splat(cover));
+        });
+    });
+}
+
+/// The newest of the artist's records among those loaded.
+fn latest_release(page: &crate::model::ArtistPage) -> Option<Album> {
+    page.albums
+        .values()
+        .flat_map(|list| list.items.iter())
+        .filter(|album| album.release_date.is_some())
+        .max_by(|a, b| a.release_date.cmp(&b.release_date))
+        .cloned()
+}
+
+/// The latest release's card under its heading.
+fn latest_column(app: &mut App, ui: &mut egui::Ui, album: &Album) {
+    let palette = app.palette;
+    theme::section_title(ui, &palette, &gettext(app.locale, "Latest release"));
+    ui.add_space(4.0);
+    let context_here = app.playing_context_uri().as_deref() == Some(album.uri.as_str());
+    let playing_here = context_here && app.believed_playing();
+    let card_art = app.art_px(widgets::CARD_ART);
+    let subtitle = format!(
+        "{} • {}",
+        album.year().unwrap_or(""),
+        app.album_kind_label(album)
+    );
+    // The card's padding lies outside the column, so its cover stands
+    // under the heading.
+    let card = egui::Frame::new()
+        .outer_margin(egui::Margin {
+            left: -12,
+            ..egui::Margin::ZERO
+        })
+        .show(ui, |ui| {
+            widgets::card(
+                ui,
+                app,
+                pick_image(&album.images, card_art),
+                &album.name,
+                subtitle.trim_start_matches(" • "),
+                widgets::CardCover::square(playing_here),
+            )
+        })
+        .inner;
+    if card.play {
+        if context_here {
+            app.actions.push(Action::TogglePlay);
+        } else {
+            app.actions.push(Action::PlayContext {
+                uri: album.uri.clone(),
+                offset_uri: None,
+                offset_index: None,
+            });
+        }
+    }
+    if card.clicked {
+        app.actions
+            .push(Action::Open(Page::Album(album.id.clone())));
+    }
+    fastframe_ui::Menu::new()
+        .id(ui.make_persistent_id(("latest-menu", &album.uri)))
+        .show_context(&card.response, |ui| {
+            widgets::context_menu_items(ui, app, &album.uri, &album.name, None)
+        });
+}
+
+/// The room the latest release takes beside Popular.
+const LATEST_WIDTH: f32 = widgets::CARD_WIDTH;
 
 fn artist_liked_count_label(locale: Locale, count: usize) -> String {
     let n = u32::try_from(count).unwrap_or(u32::MAX);
@@ -741,6 +880,7 @@ fn artist_hero(app: &mut App, ui: &mut egui::Ui, artist: &Artist, preview: Optio
             byline_tooltip: None,
             avatar: None,
             round: true,
+            spare: Vec::new(),
         },
     );
 }
@@ -799,20 +939,29 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
     let palette = app.palette;
     let locale = app.locale;
     let following = app.is_saved(&artist.uri).unwrap_or(false);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 18.0;
+    // Beside the header where it left room, else in a row under it.
+    let beside = ui.data_mut(|data| {
+        let id = super::collection::hero_actions_id();
+        let rect = data.get_temp::<egui::Rect>(id);
+        data.remove::<egui::Rect>(id);
+        rect
+    });
+    // With room for Play and More only, More holds Follow.
+    let narrow = beside.is_some_and(|rect| rect.width() < 120.0);
+    let buttons = |app: &mut App, ui: &mut egui::Ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
         if app.play_pending(&artist.uri) {
-            theme::circle_spinner(
+            theme::button_spinner(
                 ui,
-                56.0,
+                48.0,
                 palette.accent,
                 palette.on_accent,
                 &gettext(locale, "Starting…"),
             );
-        } else if theme::circle_button(
+        } else if theme::filled_button(
             ui,
             Icon::PlayFilled,
-            56.0,
+            48.0,
             palette.accent,
             palette.accent_hover,
             palette.on_accent,
@@ -826,19 +975,47 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
                 offset_index: None,
             });
         }
-        if theme::pill_button(
-            ui,
-            &palette,
-            &if following {
-                pgettext(locale, "artist", "Following")
-            } else {
-                pgettext(locale, "artist", "Follow")
-            },
-            false,
-        )
-        .clicked()
-        {
-            app.actions.push(Action::ToggleSaved(artist.uri.clone()));
+        let shuffle = app.playing_context_shuffle();
+        let (color, hover) = if shuffle {
+            (palette.accent, palette.accent_hover)
+        } else {
+            (palette.secondary, palette.text)
+        };
+        let label = if shuffle {
+            gettext(locale, "Shuffle off")
+        } else {
+            gettext(locale, "Shuffle")
+        };
+        // Drawn from the right beside the header: Follow sits between
+        // shuffle and Play there.
+        let follow = |app: &mut App, ui: &mut egui::Ui| {
+            if theme::pill_button(
+                ui,
+                &palette,
+                &if following {
+                    pgettext(locale, "artist", "Following")
+                } else {
+                    pgettext(locale, "artist", "Follow")
+                },
+                false,
+            )
+            .clicked()
+            {
+                app.actions.push(Action::ToggleSaved(artist.uri.clone()));
+            }
+        };
+        let shuffle_button = |app: &mut App, ui: &mut egui::Ui| {
+            if theme::icon_button(ui, Icon::Shuffle, 26.0, color, hover, &label).clicked() {
+                app.actions.push(Action::SetShuffle(!shuffle));
+            }
+        };
+        if narrow {
+        } else if ui.layout().prefer_right_to_left() {
+            follow(app, ui);
+            shuffle_button(app, ui);
+        } else {
+            shuffle_button(app, ui);
+            follow(app, ui);
         }
         let more = theme::icon_button(
             ui,
@@ -851,8 +1028,21 @@ fn artist_actions(app: &mut App, ui: &mut egui::Ui, artist: &Artist) {
         fastframe_ui::Menu::new().show(&more, |ui| {
             widgets::context_menu_items(ui, app, &artist.uri, &artist.name, None)
         });
-    });
-    ui.add_space(20.0);
+    };
+    match beside {
+        Some(rect) => {
+            let mut side = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            );
+            buttons(app, &mut side);
+        }
+        None => {
+            ui.horizontal(|ui| buttons(app, ui));
+            ui.add_space(16.0);
+        }
+    }
 }
 
 #[cfg(test)]
