@@ -58,6 +58,18 @@ pub struct Lyrics {
     pub synced: bool,
     /// The database knows there are no words.
     pub instrumental: bool,
+    /// The translation Spotify sent with its own lyrics, when it did.
+    #[serde(default)]
+    pub translation: Option<Translation>,
+}
+
+/// Spotify's translation of the lyrics. Nothing is translated here.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Translation {
+    /// The language it is in, as Spotify names it (`en`, `pt`).
+    pub language: String,
+    /// One line for each of [`Lyrics::lines`]; empty where there is none.
+    pub lines: Vec<String>,
 }
 
 impl Lyrics {
@@ -78,11 +90,12 @@ impl Lyrics {
 pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
     let lyrics = json.get("lyrics")?;
     let synced = lyrics.get("syncType").and_then(|value| value.as_str()) == Some("LINE_SYNCED");
-    let lines: Vec<Line> = lyrics
+    let lines: Vec<(usize, Line)> = lyrics
         .get("lines")?
         .as_array()?
         .iter()
-        .filter_map(|line| {
+        .enumerate()
+        .filter_map(|(index, line)| {
             let text = line.get("words")?.as_str()?.trim();
             if text.is_empty() || text == "\u{266a}" {
                 return None;
@@ -96,21 +109,48 @@ pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
                         .or_else(|| value.as_u64().and_then(|n| u32::try_from(n).ok()))
                 })
                 .filter(|_| synced);
-            Some(Line {
+            let line = Line {
                 at_ms,
                 text: text.to_string(),
-            })
+            };
+            Some((index, line))
         })
         .collect();
+    let (indexes, lines): (Vec<usize>, Vec<Line>) = lines.into_iter().unzip();
     if lines.is_empty() {
         return None;
     }
     let synced = synced && lines.iter().all(|line| line.at_ms.is_some());
+    let translation = translation(lyrics, &indexes);
     Some(Lyrics {
         lines,
         synced,
         instrumental: false,
+        translation,
     })
+}
+
+/// The first translation in a `color-lyrics` answer, its lines matched to
+/// the ones kept. Its lines sit at the positions of the original's.
+fn translation(lyrics: &serde_json::Value, kept: &[usize]) -> Option<Translation> {
+    let first = lyrics.get("alternatives")?.as_array()?.first()?;
+    let language = first.get("language")?.as_str()?.to_string();
+    let all = first.get("lines")?.as_array()?;
+    let lines: Vec<String> = kept
+        .iter()
+        .map(|&index| {
+            all.get(index)
+                .and_then(|line| line.as_str().or_else(|| line.get("words")?.as_str()))
+                .map(str::trim)
+                .filter(|text| *text != "\u{266a}")
+                .unwrap_or_default()
+                .to_string()
+        })
+        .collect();
+    lines
+        .iter()
+        .any(|line| !line.is_empty())
+        .then_some(Translation { language, lines })
 }
 
 /// The cached answer at `path`, while it is fresh.
@@ -349,6 +389,7 @@ impl Record {
         if self.instrumental {
             return Some(Lyrics {
                 instrumental: true,
+                translation: None,
                 ..Lyrics::default()
             });
         }
@@ -359,6 +400,7 @@ impl Record {
                     lines,
                     synced: true,
                     instrumental: false,
+                    translation: None,
                 });
             }
         }
@@ -373,6 +415,7 @@ impl Record {
                 .collect(),
             synced: false,
             instrumental: false,
+            translation: None,
         })
     }
 }
@@ -660,6 +703,7 @@ pub fn from_text(text: &str) -> Option<Lyrics> {
             lines: timed,
             synced: true,
             instrumental: false,
+            translation: None,
         });
     }
     Some(Lyrics {
@@ -673,6 +717,7 @@ pub fn from_text(text: &str) -> Option<Lyrics> {
             .collect(),
         synced: false,
         instrumental: false,
+        translation: None,
     })
 }
 
@@ -1126,6 +1171,7 @@ mod tests {
             lines: parse_lrc("[00:05]a\n[00:10]b\n[00:15]c"),
             synced: true,
             instrumental: false,
+            translation: None,
         };
         assert_eq!(lyrics.active_line(0), None);
         assert_eq!(lyrics.active_line(5_000), Some(0));
@@ -1135,6 +1181,7 @@ mod tests {
             lines: vec![Line::default()],
             synced: false,
             instrumental: false,
+            translation: None,
         };
         assert_eq!(plain.active_line(5_000), None);
     }
@@ -1151,5 +1198,30 @@ mod tests {
         assert_eq!(plain.lines.len(), 1);
         let nothing = Record::default();
         assert!(nothing.lyrics().is_none());
+    }
+}
+
+#[cfg(test)]
+mod translation_tests {
+    use super::*;
+
+    #[test]
+    fn a_translation_follows_the_lines_that_are_kept() {
+        let answer = serde_json::json!({"lyrics": {
+            "syncType": "LINE_SYNCED",
+            "lines": [
+                {"startTimeMs": "1", "words": "um"},
+                {"startTimeMs": "2", "words": ""},
+                {"startTimeMs": "3", "words": "dois"}],
+            "alternatives": [{"language": "en", "lines": ["one", "", "two"]}]
+        }});
+        let found = from_spotify(&answer).unwrap();
+        let translation = found.translation.unwrap();
+        assert_eq!(translation.language, "en");
+        assert_eq!(translation.lines, ["one", "two"]);
+
+        let mut none = answer.clone();
+        none["lyrics"]["alternatives"] = serde_json::json!([]);
+        assert!(from_spotify(&none).unwrap().translation.is_none());
     }
 }

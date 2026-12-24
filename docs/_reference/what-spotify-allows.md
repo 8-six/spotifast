@@ -104,7 +104,8 @@ clients. Spotifast uses its session for:
   service Spotify's own clients edit, so other copies keep their place and
   dates and local files can be removed. Without local playback it refuses the
   removal instead of failing or taking every copy.
-- **Lyrics** when Spotify has them.
+- **Lyrics** when Spotify has them, with the translation Spotify sends
+  along, when it sends one. Spotifast translates nothing itself.
 - **Song credits**: performers, writers and producers, from the private
   `track-credits-view` request Spotify's own apps make, read only when a view
   shows them. When it does not answer, the roles in the track's metadata

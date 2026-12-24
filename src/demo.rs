@@ -910,6 +910,7 @@ fn sample_lyrics() -> crate::lyrics::Lyrics {
             .collect(),
         synced: true,
         instrumental: false,
+        translation: None,
     }
 }
 
