@@ -413,14 +413,119 @@ impl Biquad {
     }
 }
 
+/// How long a change to the settings takes to come in.
+const CHANGE_MS: u32 = 20;
+
+/// The filters and levels one set of settings asks for.
+struct Stage {
+    applied: EqSettings,
+    /// One chain per channel, each filter with its band; a band at flat is
+    /// left out of the chain.
+    chains: Vec<Vec<(usize, Biquad)>>,
+    gain: f64,
+}
+
+impl Stage {
+    fn new(applied: EqSettings, sample_rate: f64) -> Self {
+        let filters = banded(
+            &applied.bands_db,
+            chain_at_rate(&applied.bands_db, sample_rate),
+        );
+        Self {
+            applied,
+            chains: vec![filters; NUM_CHANNELS as usize],
+            gain: 10f64.powf(f64::from(applied.preamp_db) / 20.0),
+        }
+    }
+
+    /// Takes over the signal history of the bands `before` also ran.
+    fn carry_on_from(&mut self, before: &Self) {
+        for (chain, old) in self.chains.iter_mut().zip(&before.chains) {
+            for (band, filter) in chain {
+                if let Some((_, old)) = old.iter().find(|(other, _)| other == band) {
+                    filter.x1 = old.x1;
+                    filter.x2 = old.x2;
+                    filter.y1 = old.y1;
+                    filter.y2 = old.y2;
+                }
+            }
+        }
+    }
+
+    fn shaping(&self) -> bool {
+        self.applied.on && !(self.chains[0].is_empty() && self.gain == 1.0)
+    }
+
+    /// Whether the sound passes through unchanged.
+    fn idle(&self) -> bool {
+        !self.shaping() && !self.applied.mono && self.applied.channel_gains() == [1.0, 1.0]
+    }
+
+    /// One frame through the equalizer, mono and balance.
+    #[inline]
+    fn run(&mut self, frame: &mut [f64]) {
+        if self.shaping() {
+            for (sample, chain) in frame.iter_mut().zip(self.chains.iter_mut()) {
+                let mut y = *sample * self.gain;
+                for (_, filter) in chain.iter_mut() {
+                    y = filter.run(y);
+                }
+                *sample = y;
+            }
+        }
+        if self.applied.mono && frame.len() == 2 {
+            let middle = (frame[0] + frame[1]) / 2.0;
+            frame[0] = middle;
+            frame[1] = middle;
+        }
+        for (sample, gain) in frame.iter_mut().zip(self.applied.channel_gains()) {
+            // No ceiling here. These are floats with room to spare, and
+            // the one ceiling in the chain sits at the end, past the
+            // volume: a boost that would clip at full volume is fine
+            // three notches down, and holding it back here would take
+            // that away for good. See `vis::Tapped`.
+            *sample *= gain;
+        }
+    }
+}
+
+/// Names the band of each filter: `chain_at_rate` keeps them in order and
+/// leaves out the flat ones.
+fn banded(bands_db: &[f32; 10], filters: Vec<Biquad>) -> Vec<(usize, Biquad)> {
+    let flat = bands_db.iter().all(|gain| gain.abs() <= FLAT);
+    let solved = if flat { Vec::new() } else { filters };
+    solved
+        .into_iter()
+        .enumerate()
+        .map(|(index, filter)| (band_of(&filter).unwrap_or(index), filter))
+        .collect()
+}
+
+/// The band a filter sits on, from its centre.
+fn band_of(filter: &Biquad) -> Option<usize> {
+    let centre = (-filter.b1 / (filter.b0 + filter.b2))
+        .clamp(-1.0, 1.0)
+        .acos()
+        * filter.sample_rate
+        / std::f64::consts::TAU;
+    BANDS
+        .iter()
+        .position(|hz| (centre / f64::from(*hz) - 1.0).abs() < 0.01)
+}
+
 /// The filters on the player's thread, rebuilt when the settings change.
 pub struct Processor {
     sample_rate: f64,
     shared: SharedEq,
-    applied: EqSettings,
-    /// One chain per channel; a band at flat is left out of the chain.
-    chains: Vec<Vec<Biquad>>,
-    gain: f64,
+    now: Stage,
+    /// The settings being left, heard less and less while the new ones come
+    /// in, and how many frames of that are left. Kept once done, so that
+    /// `apply` never frees anything.
+    before: Option<Stage>,
+    changing: u32,
+    /// Whether any sound has been through: the first settings have nothing
+    /// to come in over.
+    heard: bool,
 }
 
 impl Processor {
@@ -430,32 +535,31 @@ impl Processor {
 
     /// Process native-rate audio without resampling it for the equalizer.
     pub fn at_rate(shared: SharedEq, sample_rate: u32) -> Self {
-        let mut processor = Self {
-            sample_rate: f64::from(sample_rate.max(1)),
+        let sample_rate = f64::from(sample_rate.max(1));
+        Self {
+            sample_rate,
             shared,
-            applied: EqSettings::default(),
-            chains: vec![Vec::new(); NUM_CHANNELS as usize],
-            gain: 1.0,
-        };
-        processor.rebuild();
-        processor
+            now: Stage::new(EqSettings::default(), sample_rate),
+            before: None,
+            changing: 0,
+            heard: false,
+        }
     }
 
-    fn rebuild(&mut self) {
-        let settings = self.applied;
-        self.gain = 10f64.powf(f64::from(settings.preamp_db) / 20.0);
-        self.chains =
-            vec![chain_at_rate(&settings.bands_db, self.sample_rate); NUM_CHANNELS as usize];
+    fn change_frames(&self) -> u32 {
+        (self.sample_rate * f64::from(CHANGE_MS) / 1_000.0).max(1.0) as u32
     }
 
     /// Discards the previous signal without changing the filter settings.
     pub fn reset(&mut self) {
-        for filter in self.chains.iter_mut().flatten() {
+        for (_, filter) in self.now.chains.iter_mut().flatten() {
             filter.x1 = 0.0;
             filter.x2 = 0.0;
             filter.y1 = 0.0;
             filter.y2 = 0.0;
         }
+        self.changing = 0;
+        self.heard = false;
     }
 
     /// Runs interleaved stereo samples through the equalizer, in place.
@@ -467,14 +571,20 @@ impl Processor {
     /// Takes up the shared settings. Locks and may allocate, so a realtime
     /// thread leaves this to another one: see `prepared`.
     fn sync(&mut self) {
+        // One change at a time: a slider being dragged is followed in steps.
+        if self.changing > 0 {
+            return;
+        }
         let wanted = self
             .shared
             .lock()
             .map(|settings| settings.clamped())
-            .unwrap_or(self.applied);
-        if wanted != self.applied {
-            self.applied = wanted;
-            self.rebuild();
+            .unwrap_or(self.now.applied);
+        if wanted != self.now.applied {
+            let mut next = Stage::new(wanted, self.sample_rate);
+            next.carry_on_from(&self.now);
+            self.before = Some(std::mem::replace(&mut self.now, next));
+            self.changing = if self.heard { self.change_frames() } else { 0 };
         }
     }
 
@@ -489,35 +599,28 @@ impl Processor {
 
     /// `process` with the settings as they stand. No lock, no allocation.
     pub fn apply(&mut self, samples: &mut [f64]) {
-        let shaping = self.applied.on && !(self.chains[0].is_empty() && self.gain == 1.0);
-        let gains = self.applied.channel_gains();
-        let placing = self.applied.mono || gains != [1.0, 1.0];
-        if !shaping && !placing {
+        self.heard = true;
+        if self.changing == 0 && self.now.idle() {
             return;
         }
-        let channels = self.chains.len();
-        for frame in samples.chunks_exact_mut(channels) {
-            if shaping {
-                for (sample, chain) in frame.iter_mut().zip(self.chains.iter_mut()) {
-                    let mut y = *sample * self.gain;
-                    for filter in chain.iter_mut() {
-                        y = filter.run(y);
-                    }
-                    *sample = y;
+        let total = self.change_frames();
+        for frame in samples.as_chunks_mut::<{ NUM_CHANNELS as usize }>().0 {
+            let mut old = [0.0; NUM_CHANNELS as usize];
+            let leaving = match &mut self.before {
+                Some(before) if self.changing > 0 => {
+                    old.copy_from_slice(frame);
+                    before.run(&mut old);
+                    let share = f64::from(self.changing) / f64::from(total);
+                    self.changing -= 1;
+                    share
                 }
-            }
-            if self.applied.mono && frame.len() == 2 {
-                let middle = (frame[0] + frame[1]) / 2.0;
-                frame[0] = middle;
-                frame[1] = middle;
-            }
-            for (sample, gain) in frame.iter_mut().zip(gains) {
-                // No ceiling here. These are floats with room to spare, and
-                // the one ceiling in the chain sits at the end, past the
-                // volume: a boost that would clip at full volume is fine
-                // three notches down, and holding it back here would take
-                // that away for good. See `vis::Tapped`.
-                *sample *= gain;
+                _ => 0.0,
+            };
+            self.now.run(frame);
+            if leaving > 0.0 {
+                for (sample, old) in frame.iter_mut().zip(old) {
+                    *sample += (old - *sample) * leaving;
+                }
             }
         }
     }
@@ -526,6 +629,7 @@ impl Processor {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     fn tone(hz: f32, frames: usize) -> Vec<f64> {
         (0..frames)
@@ -539,6 +643,54 @@ mod tests {
 
     fn rms(samples: &[f64]) -> f64 {
         (samples.iter().map(|s| s * s).sum::<f64>() / samples.len() as f64).sqrt()
+    }
+
+    #[test]
+    fn a_change_of_settings_comes_in_without_a_step() {
+        for change in [
+            (|s: &mut EqSettings| s.bands_db[4] = 6.0) as fn(&mut EqSettings),
+            |s| s.preamp_db = -9.0,
+            |s| s.on = false,
+            |s| s.mono = true,
+        ] {
+            let shared = shared();
+            {
+                let mut settings = shared.lock().unwrap();
+                settings.on = true;
+                settings.bands_db[4] = -6.0;
+                settings.bands_db[1] = 9.0;
+            }
+            let mut eq = Processor::new(Arc::clone(&shared));
+            let mut before = tone(500.0, 8_192);
+            eq.process(&mut before);
+            change(&mut shared.lock().unwrap());
+            let mut after = tone(500.0, 16_384).split_off(8_192 * 2);
+            eq.process(&mut after);
+            // How sharply the wave bends, at the seam against anywhere else.
+            let bend = |samples: &[f64]| {
+                let left: Vec<f64> = samples.iter().step_by(2).copied().collect();
+                left.windows(3)
+                    .map(|w| (w[2] - 2.0 * w[1] + w[0]).abs())
+                    .fold(0.0f64, f64::max)
+            };
+            let steady = bend(&before[8_000..]).max(bend(&after[4_000..]));
+            let seam = [&before[before.len() - 16..], &after[..2_000]].concat();
+            assert!(bend(&seam) < steady * 1.3, "{} {steady}", bend(&seam));
+        }
+    }
+
+    #[test]
+    fn every_filter_knows_its_band() {
+        for preset in PRESETS {
+            let filters = chain(&preset.bands_db);
+            let found: Vec<_> = filters.iter().filter_map(band_of).collect();
+            assert_eq!(found.len(), filters.len(), "{}", preset.name);
+            assert!(
+                found.windows(2).all(|pair| pair[0] < pair[1]),
+                "{}",
+                preset.name
+            );
+        }
     }
 
     #[test]
@@ -577,12 +729,16 @@ mod tests {
         assert_eq!(samples, original);
 
         shared.lock().unwrap().preamp_db = 6.0;
+        // One block for the change to come in.
+        processor.process(&mut original.clone());
         let mut samples = original.clone();
         processor.process(&mut samples);
         let ratio = rms(&samples) / rms(&original);
         assert!((20.0 * ratio.log10() - 6.0).abs() < 0.1);
 
         shared.lock().unwrap().preamp_db = -6.0;
+        // One block for the change to come in.
+        processor.process(&mut original.clone());
         let mut samples = original.clone();
         processor.process(&mut samples);
         let ratio = rms(&samples) / rms(&original);
@@ -617,6 +773,8 @@ mod tests {
 
         shared.lock().unwrap().balance = 0.0;
         shared.lock().unwrap().mono = true;
+        // One block for the change to come in.
+        processor.process(&mut [0.5, -0.25].repeat(1_024));
         let mut samples = vec![0.5, -0.25];
         processor.process(&mut samples);
         assert_eq!(samples, vec![0.125, 0.125]);
