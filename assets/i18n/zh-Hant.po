@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:54+0000\n"
+"POT-Creation-Date: 2026-12-24 01:58+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Traditional Chinese\n"
@@ -29,14 +29,16 @@ msgid "Play {name}"
 msgstr "播放 {name}"
 
 #: src/ui/sidebar.rs:309 src/app/playback_queue/tests.rs:2516
-#: src/app/resume.rs:86 src/ui/collection.rs:3415 src/ui/collection.rs:3676
+#: src/app/resume.rs:86 src/ui/collection.rs:3418 src/ui/collection.rs:3679
+#: src/ui/downloads.rs:294
 msgid "Playlist"
 msgstr "播放清單"
 
 #: src/ui/sidebar.rs:319 src/ui/friends.rs:361 src/ui/widgets.rs:1164
 #: src/app/playback_queue/tests.rs:2521 src/app/resume.rs:60
 #: src/ui/artist.rs:439 src/ui/artist.rs:460 src/ui/artist.rs:570
-#: src/ui/collection.rs:3669 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/collection.rs:3672 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/downloads.rs:281
 msgid "Liked Songs"
 msgstr "已按讚的歌曲"
 
@@ -49,7 +51,7 @@ msgstr "音樂庫順序"
 msgid "Recently played"
 msgstr "最近播放"
 
-#: src/ui/sidebar.rs:365 src/ui/dialogs.rs:367 src/ui/dialogs.rs:524
+#: src/ui/sidebar.rs:365 src/ui/dialogs.rs:403 src/ui/dialogs.rs:560
 msgid "Name"
 msgstr "名稱"
 
@@ -65,108 +67,113 @@ msgstr "本機自訂順序"
 msgid "Spotify custom order"
 msgstr "Spotify 自訂順序"
 
-#: src/ui/sidebar.rs:796
+#: src/ui/sidebar.rs:815
 msgid "Folder"
 msgstr "資料夾"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/sidebar.rs:976 src/ui/search.rs:237
+#: src/ui/sidebar.rs:995 src/ui/search.rs:237
 #, rust-format
 msgid "Playlist • {owner}"
 msgstr "播放清單 • {owner}"
 
-#: src/ui/sidebar.rs:1020
+#: src/ui/sidebar.rs:1039
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "隱藏側邊欄 (Ctrl+B)"
 
-#: src/ui/sidebar.rs:1021
+#: src/ui/sidebar.rs:1040
 msgid "Hide sidebar (Cmd+B)"
 msgstr "隱藏側邊欄 (Cmd+B)"
 
-#: src/ui/sidebar.rs:1030
+#: src/ui/sidebar.rs:1049
 msgid "Show as list"
 msgstr "顯示為列表"
 
-#: src/ui/sidebar.rs:1032
+#: src/ui/sidebar.rs:1051
 msgid "Show as grid"
 msgstr "顯示為網格"
 
-#: src/ui/sidebar.rs:1045
+#: src/ui/sidebar.rs:1064
 msgid "Create a playlist"
 msgstr "建立播放清單"
 
-#: src/ui/sidebar.rs:1061
+#: src/ui/sidebar.rs:1080
 msgid "Search Your Library"
 msgstr "搜尋音樂庫"
 
-#: src/ui/sidebar.rs:1077
+#: src/ui/sidebar.rs:1096
 msgid "Library"
 msgstr "音樂庫"
 
-#: src/ui/sidebar.rs:1098 src/app/api_events.rs:1538 src/model.rs:856
+#: src/ui/sidebar.rs:1117 src/app/api_events.rs:1538 src/model.rs:859
 #: src/ui/search.rs:672
 msgid "Playlists"
 msgstr "播放清單"
 
-#: src/ui/sidebar.rs:1099 src/model.rs:855 src/model.rs:1026
+#: src/ui/sidebar.rs:1118 src/model.rs:858 src/model.rs:1029
 #: src/ui/library.rs:17 src/ui/search.rs:600
 msgid "Albums"
 msgstr "專輯"
 
-#: src/ui/sidebar.rs:1100 src/model.rs:854 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1119 src/model.rs:857 src/ui/library.rs:22
 #: src/ui/search.rs:533
 msgid "Artists"
 msgstr "藝人"
 
-#: src/ui/sidebar.rs:1101 src/model.rs:857 src/ui/home.rs:112
+#: src/ui/sidebar.rs:1120 src/model.rs:860 src/ui/home.rs:112
 #: src/ui/library.rs:27 src/ui/search.rs:722
 msgid "Podcasts"
 msgstr "Podcast"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1109
+#: src/ui/sidebar.rs:1128
 msgid "By You"
 msgstr "由你建立"
 
-#: src/ui/sidebar.rs:1135
+#. Translators: Library filter for what is downloaded.
+#: src/ui/sidebar.rs:1141 src/ui/downloads.rs:70
+msgid "Downloaded"
+msgstr "已下載"
+
+#: src/ui/sidebar.rs:1167
 msgid "Search in Your Library"
 msgstr "在音樂庫中搜尋"
 
-#: src/ui/sidebar.rs:1239 src/ui/widgets.rs:1596 src/app/resume.rs:121
+#: src/ui/sidebar.rs:1271 src/ui/widgets.rs:1597 src/app/resume.rs:121
 #: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:1089
 #: src/ui/library.rs:106 src/ui/search.rs:168 src/ui/search.rs:498
 msgid "Artist"
 msgstr "藝人"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1274 src/ui/search.rs:262
+#: src/ui/sidebar.rs:1306 src/ui/search.rs:262
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1331 src/app/start_play.rs:424
+#: src/ui/sidebar.rs:1366 src/app/start_play.rs:424
 msgid "Nothing here yet."
 msgstr "這裡還沒有內容。"
 
-#: src/ui/sidebar.rs:1333
+#: src/ui/sidebar.rs:1368
 msgid "No matches."
 msgstr "沒有相符的項目。"
 
-#: src/ui/sidebar.rs:1980
+#: src/ui/sidebar.rs:2015
 msgid "Sort by recently played"
 msgstr "依最近播放排序"
 
-#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:891 src/ui/widgets.rs:1638
+#: src/ui/sidebar.rs:2034 src/ui/player_bar.rs:891 src/ui/widgets.rs:1639
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
-#: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
+#: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:387
 msgid "Play"
 msgstr "播放"
 
-#: src/ui/sidebar.rs:2017
+#: src/ui/sidebar.rs:2052
 msgid "Unpin"
 msgstr "取消釘選"
 
-#: src/ui/sidebar.rs:2019
+#: src/ui/sidebar.rs:2054
 msgid "Pin to top"
 msgstr "釘選到頂端"
 
@@ -180,7 +187,7 @@ msgstr[0] "播放清單 • {count} 首歌曲"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:840 src/ui/collection.rs:3783
+#: src/i18n.rs:201 src/ui/widgets.rs:840 src/ui/collection.rs:3786
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -234,7 +241,7 @@ msgstr "開啟正在播放"
 msgid "Add to playlist"
 msgstr "加入播放清單"
 
-#: src/ui/player_bar.rs:652 src/ui/widgets.rs:883 src/ui/widgets.rs:1408
+#: src/ui/player_bar.rs:652 src/ui/widgets.rs:883 src/ui/widgets.rs:1409
 #: src/ui/now_playing.rs:365
 msgid "Save to Liked Songs"
 msgstr "儲存至已按讚的歌曲"
@@ -252,8 +259,8 @@ msgstr "隨機播放"
 msgid "Previous"
 msgstr "上一首"
 
-#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3629
-#: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
+#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3635
+#: src/app/liked_songs.rs:192 src/ui/collection.rs:1273
 msgid "Loading…"
 msgstr "載入中…"
 
@@ -414,7 +421,7 @@ msgid "Recent"
 msgstr "最近播放"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:222
-#: src/ui/friends.rs:72 src/ui/mod.rs:809 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:811 src/window.rs:25
 msgid "Close"
 msgstr "關閉"
 
@@ -453,8 +460,8 @@ msgstr "接下來播放"
 msgid "Next up"
 msgstr "後續曲目"
 
-#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3663
-#: src/ui/collection.rs:2356 src/ui/prerelease.rs:283
+#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3669
+#: src/ui/collection.rs:2359 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "重試"
 
@@ -480,20 +487,20 @@ msgid "Play a song to see its lyrics."
 msgstr "播放歌曲以查看歌詞。"
 
 #: src/ui/lyrics.rs:288 src/ui/lyrics.rs:305 src/ui/artist.rs:346
-#: src/ui/artist.rs:374 src/ui/collection.rs:786 src/ui/collection.rs:2880
-#: src/ui/collection.rs:3024 src/ui/collection.rs:3050
-#: src/ui/collection.rs:3213 src/ui/collection.rs:3332
-#: src/ui/collection.rs:3358 src/ui/collection.rs:3649 src/ui/home.rs:25
+#: src/ui/artist.rs:374 src/ui/collection.rs:789 src/ui/collection.rs:2883
+#: src/ui/collection.rs:3027 src/ui/collection.rs:3053
+#: src/ui/collection.rs:3216 src/ui/collection.rs:3335
+#: src/ui/collection.rs:3361 src/ui/collection.rs:3652 src/ui/home.rs:25
 #: src/ui/library.rs:268 src/ui/search.rs:100 src/ui/show.rs:66
 #: src/ui/show.rs:114 src/ui/show.rs:144
 msgid "You're offline"
 msgstr "目前處於離線狀態"
 
 #: src/ui/lyrics.rs:291 src/ui/lyrics.rs:308 src/ui/artist.rs:349
-#: src/ui/artist.rs:377 src/ui/collection.rs:789 src/ui/collection.rs:2883
-#: src/ui/collection.rs:3027 src/ui/collection.rs:3053
-#: src/ui/collection.rs:3216 src/ui/collection.rs:3335
-#: src/ui/collection.rs:3361 src/ui/collection.rs:3652 src/ui/home.rs:34
+#: src/ui/artist.rs:377 src/ui/collection.rs:792 src/ui/collection.rs:2886
+#: src/ui/collection.rs:3030 src/ui/collection.rs:3056
+#: src/ui/collection.rs:3219 src/ui/collection.rs:3338
+#: src/ui/collection.rs:3364 src/ui/collection.rs:3655 src/ui/home.rs:34
 #: src/ui/library.rs:271 src/ui/show.rs:69 src/ui/show.rs:117
 #: src/ui/show.rs:147
 msgid "Spotifast will reconnect automatically when your connection returns."
@@ -555,15 +562,15 @@ msgstr "正在收聽"
 msgid "Play next"
 msgstr "接著播放"
 
-#: src/ui/widgets.rs:865 src/ui/widgets.rs:1377 src/ui/widgets.rs:1660
+#: src/ui/widgets.rs:865 src/ui/widgets.rs:1377 src/ui/widgets.rs:1661
 msgid "Add to queue"
 msgstr "加入待播清單"
 
-#: src/ui/widgets.rs:880 src/ui/widgets.rs:1405 src/ui/now_playing.rs:359
+#: src/ui/widgets.rs:880 src/ui/widgets.rs:1406 src/ui/now_playing.rs:359
 msgid "Remove from Liked Songs"
 msgstr "從已按讚的歌曲中移除"
 
-#: src/ui/widgets.rs:899 src/ui/widgets.rs:1469 src/ui/keys.rs:289
+#: src/ui/widgets.rs:899 src/ui/widgets.rs:1470 src/ui/keys.rs:289
 msgid "Remove from this playlist"
 msgstr "從這個播放清單中移除"
 
@@ -571,7 +578,7 @@ msgstr "從這個播放清單中移除"
 msgid "Filter playlists"
 msgstr "篩選播放清單"
 
-#: src/ui/widgets.rs:1131 src/ui/dialogs.rs:360
+#: src/ui/widgets.rs:1131 src/ui/dialogs.rs:396
 msgid "New playlist"
 msgstr "新增播放清單"
 
@@ -587,187 +594,187 @@ msgstr "沒有相符的播放清單"
 msgid "Remove from queue"
 msgstr "從待播清單中移除"
 
-#: src/ui/widgets.rs:1418
+#: src/ui/widgets.rs:1419
 msgid "Save episode"
 msgstr "儲存單集"
 
-#: src/ui/widgets.rs:1443
+#: src/ui/widgets.rs:1444
 msgid "Move up"
 msgstr "上移"
 
-#: src/ui/widgets.rs:1456
+#: src/ui/widgets.rs:1457
 msgid "Move down"
 msgstr "下移"
 
-#: src/ui/widgets.rs:1490
+#: src/ui/widgets.rs:1491
 msgid "Show in this playlist"
 msgstr "在這個播放清單中顯示"
 
-#: src/ui/widgets.rs:1492
+#: src/ui/widgets.rs:1493
 msgid "Hide in this playlist"
 msgstr "在這個播放清單中隱藏"
 
-#: src/ui/widgets.rs:1509
+#: src/ui/widgets.rs:1510
 msgid "Go to song radio"
 msgstr "前往歌曲電台"
 
-#: src/ui/widgets.rs:1526 src/ui/widgets.rs:1533
+#: src/ui/widgets.rs:1527 src/ui/widgets.rs:1534
 msgid "Go to artist"
 msgstr "前往藝人"
 
-#: src/ui/widgets.rs:1551
+#: src/ui/widgets.rs:1552
 msgid "Go to album"
 msgstr "前往專輯"
 
-#: src/ui/widgets.rs:1564
+#: src/ui/widgets.rs:1565
 msgid "Go to podcast"
 msgstr "前往 Podcast"
 
-#: src/ui/widgets.rs:1576 src/ui/widgets.rs:1723 src/ui/prerelease.rs:267
+#: src/ui/widgets.rs:1577 src/ui/widgets.rs:1725 src/ui/prerelease.rs:267
 msgid "Copy link"
 msgstr "複製連結"
 
-#: src/ui/widgets.rs:1589
+#: src/ui/widgets.rs:1590
 msgid "Copy details"
 msgstr "複製詳細資料"
 
-#: src/ui/widgets.rs:1593
+#: src/ui/widgets.rs:1594
 msgid "Song title"
 msgstr "歌曲名稱"
 
-#: src/ui/widgets.rs:1605
+#: src/ui/widgets.rs:1606
 msgid "Artist and song title"
 msgstr "藝人和歌曲名稱"
 
-#: src/ui/widgets.rs:1619 src/ui/widgets.rs:1731 src/ui/prerelease.rs:271
+#: src/ui/widgets.rs:1620 src/ui/widgets.rs:1733 src/ui/prerelease.rs:271
 msgid "Open in Spotify"
 msgstr "在 Spotify 中開啟"
 
-#: src/ui/widgets.rs:1650
+#: src/ui/widgets.rs:1651
 msgid "Shuffle play"
 msgstr "隨機播放"
 
-#: src/ui/widgets.rs:1670
+#: src/ui/widgets.rs:1671
 msgctxt "artist"
 msgid "Unfollow"
 msgstr "取消追蹤"
 
-#: src/ui/widgets.rs:1671 src/ui/artist.rs:835
+#: src/ui/widgets.rs:1672 src/ui/artist.rs:835
 msgctxt "artist"
 msgid "Follow"
 msgstr "追蹤"
 
-#: src/ui/widgets.rs:1672 src/ui/collection.rs:3465 src/ui/collection.rs:3488
+#: src/ui/widgets.rs:1673 src/ui/collection.rs:3468 src/ui/collection.rs:3491
 #: src/ui/home.rs:599 src/ui/show.rs:244
 msgid "Remove from Your Library"
 msgstr "從你的音樂庫中移除"
 
-#: src/ui/widgets.rs:1673 src/ui/collection.rs:3464
+#: src/ui/widgets.rs:1674 src/ui/collection.rs:3467
 msgid "Add to Your Library"
 msgstr "加入你的音樂庫"
 
-#: src/ui/widgets.rs:1683 src/ui/dialogs.rs:459
+#: src/ui/widgets.rs:1685 src/ui/dialogs.rs:495
 msgid "Edit details"
 msgstr "編輯詳細資料"
 
-#: src/ui/widgets.rs:1697 src/ui/dialogs.rs:98
+#: src/ui/widgets.rs:1699 src/ui/dialogs.rs:134
 msgid "Delete"
 msgstr "刪除"
 
-#: src/ui/widgets.rs:1708
+#: src/ui/widgets.rs:1710
 msgid "Go to playlist radio"
 msgstr "前往播放清單電台"
 
-#: src/ui/widgets.rs:1709
+#: src/ui/widgets.rs:1711
 msgid "Go to album radio"
 msgstr "前往專輯電台"
 
-#: src/ui/widgets.rs:1710
+#: src/ui/widgets.rs:1712
 msgid "Go to artist radio"
 msgstr "前往藝人電台"
 
 #. Translators: {title} is a song or episode name, {subtitle} its artists or podcast.
-#: src/ui/widgets.rs:2271
+#: src/ui/widgets.rs:2273
 #, rust-format
 msgid "Play {title}, {subtitle}"
 msgstr "播放 {title}，{subtitle}"
 
 #. Translators: The label beside the pointer while songs are dragged. {name} is the first song's name and {count} how many more songs are dragged with it.
-#: src/ui/widgets.rs:3047
+#: src/ui/widgets.rs:3053
 #, rust-format
 msgid "{name} + {count} more"
 msgid_plural "{name} + {count} more"
 msgstr[0] "{name} 及其他 {count} 項"
 
-#: src/ui/widgets.rs:3481
+#: src/ui/widgets.rs:3487
 msgid "Scroll left"
 msgstr "向左捲動"
 
-#: src/ui/widgets.rs:3482
+#: src/ui/widgets.rs:3488
 msgid "Scroll right"
 msgstr "向右捲動"
 
-#: src/ui/widgets.rs:3640 src/app/pages.rs:29 src/app/pages.rs:43
+#: src/ui/widgets.rs:3646 src/app/pages.rs:29 src/app/pages.rs:43
 msgid "Network connection error. Check your connection."
 msgstr "網路連線錯誤。請檢查連線。"
 
-#: src/ui/widgets.rs:3946
+#: src/ui/widgets.rs:3952
 msgid "Cut"
 msgstr "剪下"
 
-#: src/ui/widgets.rs:3951 src/ui/widgets.rs:4393
+#: src/ui/widgets.rs:3957 src/ui/widgets.rs:4399
 msgid "Copy"
 msgstr "複製"
 
-#: src/ui/widgets.rs:3956
+#: src/ui/widgets.rs:3962
 msgid "Paste"
 msgstr "貼上"
 
-#: src/ui/widgets.rs:3973
+#: src/ui/widgets.rs:3979
 msgid "Select all"
 msgstr "全選"
 
-#: src/ui/widgets.rs:4080
+#: src/ui/widgets.rs:4086
 msgid "Clear"
 msgstr "清除"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4108
+#: src/ui/widgets.rs:4114
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "由 {name} 用心打造"
 
-#: src/ui/widgets.rs:4244
+#: src/ui/widgets.rs:4250
 msgid "Host"
 msgstr "主機"
 
-#: src/ui/widgets.rs:4261
+#: src/ui/widgets.rs:4267
 msgid "Port"
 msgstr "連接埠"
 
-#: src/ui/widgets.rs:4279
+#: src/ui/widgets.rs:4285
 msgid "Username"
 msgstr "使用者名稱"
 
-#: src/ui/widgets.rs:4290
+#: src/ui/widgets.rs:4296
 msgid "Password"
 msgstr "密碼"
 
-#: src/ui/widgets.rs:4308
+#: src/ui/widgets.rs:4314
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
 msgstr ""
 "Proxy 登入資訊僅套用於 Web 要求。本機播放只會在不需登入時使用這個 Proxy。"
 
-#: src/ui/widgets.rs:4312
+#: src/ui/widgets.rs:4318
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
 msgstr "Spotify 主機名稱由 Proxy 解析。本機播放會直接連線。"
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4395 src/app/actions.rs:860
+#: src/ui/widgets.rs:4401 src/app/actions.rs:860
 msgid "Copied"
 msgstr "已複製"
 
@@ -786,33 +793,33 @@ msgid "{count} link copied"
 msgid_plural "{count} links copied"
 msgstr[0] "已複製 {count} 個連結"
 
-#: src/app/actions.rs:1183
+#: src/app/actions.rs:1187
 msgid ""
 "Spotify doesn't let apps reorder your playlists, so this order is saved on "
 "this computer"
 msgstr ""
 "Spotify 不允許應用程式重新排列你的播放清單，因此這個順序會儲存在這台電腦上"
 
-#: src/app/actions.rs:1360
+#: src/app/actions.rs:1364
 msgid "Restarting local playback"
 msgstr "正在重新啟動本機播放"
 
-#: src/app/actions.rs:1396
+#: src/app/actions.rs:1400
 msgid "Local playback needs Spotify Premium"
 msgstr "本機播放需要 Spotify Premium"
 
-#: src/app/actions.rs:1448
+#: src/app/actions.rs:1452
 msgid "Play history cleared"
 msgstr "已清除播放紀錄"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app/actions.rs:1467
+#: src/app/actions.rs:1472
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "已清除 {size} MB 的封面圖片"
 
 #. Translators: {error} is an error message.
-#: src/app/actions.rs:1473
+#: src/app/actions.rs:1478
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "無法清除封面圖片：{error}"
@@ -1061,11 +1068,11 @@ msgstr "Spotifast 已是最新版本"
 msgid "Couldn't check for updates: {error}"
 msgstr "無法檢查更新：{error}"
 
-#: src/app/launch.rs:112
+#: src/app/launch.rs:113
 msgid "Restoring proxy settings"
 msgstr "正在還原 Proxy 設定"
 
-#: src/app/launch.rs:704
+#: src/app/launch.rs:706
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "無法變更 Spotifast 隨電腦啟動的方式。"
 
@@ -1082,7 +1089,7 @@ msgid ""
 "Spotify doesn't make this playlist's songs available to third-party apps."
 msgstr "Spotify 不提供這個播放清單的歌曲給第三方應用程式。"
 
-#: src/app/pages.rs:452
+#: src/app/pages.rs:453
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr "Spotify 尚未確認你的播放清單變更，請再重新整理一次。"
@@ -1231,11 +1238,11 @@ msgid "Radio"
 msgstr "電台"
 
 #: src/app/resume.rs:102 src/api/models.rs:299 src/ui/artist.rs:654
-#: src/ui/prerelease.rs:78
+#: src/ui/prerelease.rs:78 src/ui/downloads.rs:293
 msgid "Album"
 msgstr "專輯"
 
-#: src/app/resume.rs:140 src/ui/show.rs:191
+#: src/app/resume.rs:140 src/ui/show.rs:191 src/ui/downloads.rs:295
 msgid "Podcast"
 msgstr "Podcast"
 
@@ -1252,7 +1259,7 @@ msgid "Verifying Soloist…"
 msgstr "正在驗證 Soloist…"
 
 #: src/app/soloist.rs:188 src/ui/settings/account.rs:212
-#: src/ui/settings/playback.rs:42 src/ui/mod.rs:159
+#: src/ui/settings/playback.rs:42 src/ui/mod.rs:160
 msgid "Connecting to Spotify…"
 msgstr "正在連線至 Spotify…"
 
@@ -1287,7 +1294,7 @@ msgstr ""
 "在結束 Spotifast 之前，Soloist 會使用此金鑰，但無法儲存它：系統憑證儲存區無法"
 "使用。請解鎖或啟用它以保留金鑰。"
 
-#: src/app/start_play.rs:11 src/ui/mod.rs:590
+#: src/app/start_play.rs:11 src/ui/mod.rs:592
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify 現在不讓這台電腦播放這首歌。"
 
@@ -1297,7 +1304,7 @@ msgid ""
 "again."
 msgstr "找不到音訊輸出裝置。請連接或啟用一個裝置，然後再按一次播放。"
 
-#: src/app/start_play.rs:411 src/ui/collection.rs:1268
+#: src/app/start_play.rs:411 src/ui/collection.rs:1271
 msgid "You're offline. Reconnect to load more songs."
 msgstr "目前處於離線狀態。請重新連線以載入更多歌曲。"
 
@@ -1319,7 +1326,7 @@ msgid "Release notes"
 msgstr "版本資訊"
 
 #: src/ui/settings/about.rs:33 src/ui/settings/about.rs:60
-#: src/ui/dialogs.rs:157 src/ui/keys.rs:357 src/ui/topbar.rs:536
+#: src/ui/dialogs.rs:193 src/ui/keys.rs:357 src/ui/topbar.rs:544
 msgid "Keyboard shortcuts"
 msgstr "鍵盤快捷鍵"
 
@@ -1331,12 +1338,12 @@ msgstr "原始碼"
 msgid "About"
 msgstr "關於"
 
-#: src/ui/settings/about.rs:59 src/ui/settings/storage.rs:101
+#: src/ui/settings/about.rs:59 src/ui/settings/storage.rs:178
 msgid "Checking…"
 msgstr "正在檢查…"
 
 #: src/ui/settings/account.rs:25 src/ui/settings/account.rs:156
-#: src/ui/topbar.rs:546
+#: src/ui/topbar.rs:554
 msgid "Sign out"
 msgstr "登出"
 
@@ -1366,7 +1373,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast 使用你在 Spotify 註冊的 Client ID 連線。"
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:434
-#: src/ui/mod.rs:566
+#: src/ui/mod.rs:568
 msgid "Register Spotifast"
 msgstr "註冊 Spotifast"
 
@@ -1603,7 +1610,7 @@ msgid "Restart local playback to apply these settings."
 msgstr "重新啟動本機播放以套用這些設定。"
 
 #: src/ui/settings/mod.rs:521 src/ui/keys.rs:347 src/ui/topbar.rs:528
-#: src/ui/topbar.rs:588
+#: src/ui/topbar.rs:596
 msgid "Settings"
 msgstr "設定"
 
@@ -1738,7 +1745,7 @@ msgstr "重新連線"
 msgid "Choose folder"
 msgstr "選擇資料夾"
 
-#: src/ui/settings/playback.rs:169 src/ui/dialogs.rs:100
+#: src/ui/settings/playback.rs:169 src/ui/dialogs.rs:136
 msgid "Remove"
 msgstr "移除"
 
@@ -1776,15 +1783,15 @@ msgstr "音訊品質"
 msgid "Higher bitrates use more data and cache space."
 msgstr "位元率越高，會使用越多數據流量和快取空間。"
 
-#: src/ui/settings/sound.rs:20
+#: src/ui/settings/sound.rs:20 src/ui/settings/storage.rs:128
 msgid "Normal · 96 kbps"
 msgstr "標準 · 96 kbps"
 
-#: src/ui/settings/sound.rs:21
+#: src/ui/settings/sound.rs:21 src/ui/settings/storage.rs:129
 msgid "High · 160 kbps"
 msgstr "高 · 160 kbps"
 
-#: src/ui/settings/sound.rs:22
+#: src/ui/settings/sound.rs:22 src/ui/settings/storage.rs:130
 msgid "Very high · 320 kbps"
 msgstr "極高 · 320 kbps"
 
@@ -1863,15 +1870,15 @@ msgstr "正在清除…"
 msgid "Clear audio"
 msgstr "清除音訊"
 
-#: src/ui/settings/storage.rs:30
+#: src/ui/settings/storage.rs:32
 msgid "Save downloaded audio for later playback."
 msgstr "儲存已下載的音訊，以便稍後播放。"
 
-#: src/ui/settings/storage.rs:36
+#: src/ui/settings/storage.rs:37
 msgid "Space limit"
 msgstr "空間上限"
 
-#: src/ui/settings/storage.rs:39
+#: src/ui/settings/storage.rs:40
 msgid "When the cache is full, the songs you played longest ago make room."
 msgstr "快取已滿時，會先移除最久沒有播放的歌曲。"
 
@@ -1909,8 +1916,56 @@ msgstr "登入"
 msgid "Sign-ins are saved in the system credential store when available."
 msgstr "登入資訊會在可用時儲存在系統的認證存放區中。"
 
-#: src/ui/settings/storage.rs:103 src/ui/collection.rs:1262
-#: src/ui/collection.rs:1294
+#: src/ui/settings/storage.rs:103 src/ui/topbar.rs:536 src/ui/downloads.rs:441
+msgid "Downloads"
+msgstr "下載項目"
+
+#: src/ui/settings/storage.rs:112
+msgid "Downloaded songs play from this computer but need a connection to play."
+msgstr "下載的歌曲會從這台電腦播放，但需要連線才能播放。"
+
+#: src/ui/settings/storage.rs:115 src/ui/dialogs.rs:83 src/ui/downloads.rs:571
+msgid "Remove all"
+msgstr "全部移除"
+
+#: src/ui/settings/storage.rs:121
+msgid "Download quality"
+msgstr "下載音質"
+
+#: src/ui/settings/storage.rs:124
+msgid "A downloaded song plays at this quality, whatever you stream at."
+msgstr "無論串流音質如何，下載的歌曲都以此音質播放。"
+
+#: src/ui/settings/storage.rs:127
+msgid "Same as streaming"
+msgstr "與串流相同"
+
+#: src/ui/settings/storage.rs:140
+msgid "Download space limit"
+msgstr "下載空間上限"
+
+#: src/ui/settings/storage.rs:141
+msgid "Downloads stop when this much space is used."
+msgstr "用滿這些空間後停止下載。"
+
+#: src/ui/settings/storage.rs:143
+msgid "No limit"
+msgstr "無限制"
+
+#: src/ui/settings/storage.rs:157
+msgid "Downloaded music and podcasts"
+msgstr "已下載的音樂和 Podcast"
+
+#: src/ui/settings/storage.rs:158
+msgid "See progress, problems and sizes."
+msgstr "查看進度、問題和大小。"
+
+#: src/ui/settings/storage.rs:161
+msgid "Open Downloads"
+msgstr "開啟下載項目"
+
+#: src/ui/settings/storage.rs:180 src/ui/collection.rs:1265
+#: src/ui/collection.rs:1297
 msgid "Unavailable"
 msgstr "無法使用"
 
@@ -2217,7 +2272,7 @@ msgstr "播放一首歌曲。Soloist 通常只在播放時才會出現。"
 msgid "Open its list of devices and choose:"
 msgstr "開啟裝置清單並選擇："
 
-#: src/ui/soloist.rs:585 src/ui/soloist.rs:966 src/ui/topbar.rs:601
+#: src/ui/soloist.rs:585 src/ui/soloist.rs:966 src/ui/topbar.rs:609
 msgid "Waiting for Spotify…"
 msgstr "正在等待 Spotify…"
 
@@ -2487,52 +2542,52 @@ msgstr "單曲"
 msgid "Compilation"
 msgstr "合輯"
 
-#: src/api/models.rs:298 src/model.rs:1029
+#: src/api/models.rs:298 src/model.rs:1032
 msgid "Appears On"
 msgstr "參與作品"
 
-#: src/model.rs:695
+#: src/model.rs:698
 msgid "Last 4 weeks"
 msgstr "最近 4 週"
 
-#: src/model.rs:696
+#: src/model.rs:699
 msgid "Last 6 months"
 msgstr "最近 6 個月"
 
-#: src/model.rs:697
+#: src/model.rs:700
 msgid "Past year"
 msgstr "過去一年"
 
-#: src/model.rs:706
+#: src/model.rs:709
 msgid "Calculated from your listening over approximately the last 4 weeks."
 msgstr "根據你大約最近 4 週的收聽記錄計算。"
 
-#: src/model.rs:710
+#: src/model.rs:713
 msgid "Calculated from your listening over approximately the last 6 months."
 msgstr "根據你大約最近 6 個月的收聽記錄計算。"
 
-#: src/model.rs:714
+#: src/model.rs:717
 msgid "Calculated from several years of listening history."
 msgstr "根據你多年的收聽記錄計算。"
 
-#: src/model.rs:852 src/model.rs:1025 src/ui/home.rs:110
+#: src/model.rs:855 src/model.rs:1028 src/ui/home.rs:110
 msgctxt "filter"
 msgid "All"
 msgstr "全部"
 
-#: src/model.rs:853 src/ui/search.rs:450
+#: src/model.rs:856 src/ui/search.rs:450
 msgid "Songs"
 msgstr "歌曲"
 
-#: src/model.rs:858 src/ui/library.rs:32 src/ui/search.rs:295
+#: src/model.rs:861 src/ui/library.rs:32 src/ui/search.rs:295
 msgid "Episodes"
 msgstr "單集"
 
-#: src/model.rs:1027
+#: src/model.rs:1030
 msgid "Singles & EPs"
 msgstr "單曲和 EP"
 
-#: src/model.rs:1028
+#: src/model.rs:1031
 msgid "Compilations"
 msgstr "合輯"
 
@@ -2669,7 +2724,7 @@ msgid_plural "{count} followers"
 msgstr[0] "{count} 位追蹤者"
 
 #: src/ui/artist.rs:810 src/ui/collection.rs:360 src/ui/show.rs:221
-#: src/ui/show.rs:377
+#: src/ui/show.rs:378
 msgid "Starting…"
 msgstr "正在啟動…"
 
@@ -2678,8 +2733,8 @@ msgctxt "artist"
 msgid "Following"
 msgstr "追蹤中"
 
-#: src/ui/artist.rs:849 src/ui/collection.rs:481 src/ui/show.rs:262
-#: src/ui/show.rs:464
+#: src/ui/artist.rs:849 src/ui/collection.rs:484 src/ui/show.rs:263
+#: src/ui/show.rs:469
 msgid "More"
 msgstr "更多"
 
@@ -2695,52 +2750,52 @@ msgstr "這個檢視中沒有可播放的歌曲"
 msgid "Shuffle off"
 msgstr "關閉隨機播放"
 
-#: src/ui/collection.rs:464 src/ui/collection.rs:492
+#: src/ui/collection.rs:467 src/ui/collection.rs:495
 msgid "Save as playlist"
 msgstr "儲存為播放清單"
 
-#: src/ui/collection.rs:519
+#: src/ui/collection.rs:522
 msgid "Filter"
 msgstr "篩選"
 
-#: src/ui/collection.rs:539
+#: src/ui/collection.rs:542
 msgid "Refreshing…"
 msgstr "正在重新整理…"
 
-#: src/ui/collection.rs:541 src/ui/devices.rs:429
+#: src/ui/collection.rs:544 src/ui/devices.rs:429
 msgid "Refresh"
 msgstr "重新整理"
 
-#: src/ui/collection.rs:995
+#: src/ui/collection.rs:998
 msgid "Sort by duration"
 msgstr "依長度排序"
 
-#: src/ui/collection.rs:2044
+#: src/ui/collection.rs:2047
 msgid "Nothing here yet"
 msgstr "這裡還沒有內容"
 
-#: src/ui/collection.rs:2045
+#: src/ui/collection.rs:2048
 msgid "Added songs appear here."
 msgstr "加入的歌曲會顯示在這裡。"
 
-#: src/ui/collection.rs:2762 src/ui/home.rs:1202
+#: src/ui/collection.rs:2765 src/ui/home.rs:1202
 msgid "Your top songs"
 msgstr "你的熱門歌曲"
 
-#: src/ui/collection.rs:3411
+#: src/ui/collection.rs:3414
 msgid "Collaborative Playlist"
 msgstr "協作播放清單"
 
-#: src/ui/collection.rs:3413
+#: src/ui/collection.rs:3416
 msgid "Public Playlist"
 msgstr "公開播放清單"
 
-#: src/ui/collection.rs:3487 src/ui/home.rs:605
+#: src/ui/collection.rs:3490 src/ui/home.rs:605
 msgid "Save to Your Library"
 msgstr "儲存至你的音樂庫"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3795
+#: src/ui/collection.rs:3798
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -2748,26 +2803,26 @@ msgstr[0] "{count} 人收藏"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3808
+#: src/ui/collection.rs:3811
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
 msgstr[0] "{count} 首歌曲，{duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3878
+#: src/ui/collection.rs:3881
 #, rust-format
 msgid "with {name}"
 msgstr "與 {name} 合作"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3882
+#: src/ui/collection.rs:3885
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "與 {first} 和 {second} 合作"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3889
+#: src/ui/collection.rs:3892
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
@@ -2876,48 +2931,58 @@ msgstr ""
 "你正在使用 Spotifast 以前使用的共用登入。Spotifast 已不再提供它，Spotify 也隨"
 "時可能停止接受它。請註冊 Spotifast，讓音樂不會中斷。大約需要兩分鐘。"
 
-#: src/ui/dialogs.rs:68
+#: src/ui/dialogs.rs:65
+msgid "Remove all downloads?"
+msgstr "要移除所有下載項目嗎？"
+
+#: src/ui/dialogs.rs:74
+msgid ""
+"The downloaded files are deleted from this computer. Your library and "
+"playlists stay as they are."
+msgstr "下載的檔案將從這台電腦刪除。你的音樂庫和播放清單維持不變。"
+
+#: src/ui/dialogs.rs:91 src/ui/dialogs.rs:144 src/ui/dialogs.rs:187
+#: src/ui/dialogs.rs:462 src/ui/dialogs.rs:643 src/ui/login.rs:264
+msgid "Cancel"
+msgstr "取消"
+
+#: src/ui/dialogs.rs:104
 msgid "Delete playlist?"
 msgstr "要刪除播放清單嗎？"
 
-#: src/ui/dialogs.rs:70
+#: src/ui/dialogs.rs:106
 msgid "Remove from Your Library?"
 msgstr "要從你的音樂庫中移除嗎？"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:78
+#: src/ui/dialogs.rs:114
 #, rust-format
 msgid "Delete “{name}”? You can recover it from Spotify for 90 days."
 msgstr "要刪除「{name}」嗎？你可以在 90 天內從 Spotify 復原。"
 
 #. Translators: {name} is a playlist name.
-#: src/ui/dialogs.rs:81
+#: src/ui/dialogs.rs:117
 #, rust-format
 msgid "“{name}” will no longer appear in Your Library."
 msgstr "「{name}」將不再顯示於你的音樂庫。"
 
-#: src/ui/dialogs.rs:108 src/ui/dialogs.rs:151 src/ui/dialogs.rs:426
-#: src/ui/dialogs.rs:607 src/ui/login.rs:264
-msgid "Cancel"
-msgstr "取消"
-
-#: src/ui/dialogs.rs:124
+#: src/ui/dialogs.rs:160
 msgid "Songs already in this playlist"
 msgstr "播放清單中已有這些歌曲"
 
-#: src/ui/dialogs.rs:126
+#: src/ui/dialogs.rs:162
 msgid "Song already in this playlist"
 msgstr "播放清單中已有這首歌曲"
 
-#: src/ui/dialogs.rs:143
+#: src/ui/dialogs.rs:179
 msgid "Add anyway"
 msgstr "仍要加入"
 
-#: src/ui/dialogs.rs:203
+#: src/ui/dialogs.rs:239
 msgid "This account cannot play music here"
 msgstr "這個帳戶無法在這裡播放音樂"
 
-#: src/ui/dialogs.rs:212
+#: src/ui/dialogs.rs:248
 msgid ""
 "Playback needs Spotify Premium. Free accounts can browse and search, but "
 "cannot play music through Spotifast."
@@ -2925,38 +2990,38 @@ msgstr ""
 "播放需要 Spotify Premium。免費帳戶可以瀏覽和搜尋，但無法透過 Spotifast 播放音"
 "樂。"
 
-#: src/ui/dialogs.rs:221
+#: src/ui/dialogs.rs:257
 msgid "OK"
 msgstr "確定"
 
-#: src/ui/dialogs.rs:264
+#: src/ui/dialogs.rs:300
 #, rust-format
 msgid "This song is already in “{playlist}”. Add it again?"
 msgstr "這首歌曲已在「{playlist}」中。要再加入一次嗎？"
 
-#: src/ui/dialogs.rs:271
+#: src/ui/dialogs.rs:307
 #, rust-format
 msgid "This song is already in “{playlist}”. Add them anyway?"
 msgstr "這首歌曲已在「{playlist}」中。仍要加入嗎？"
 
 #. Translators: {name} is a song name and {playlist} a playlist name.
-#: src/ui/dialogs.rs:276
+#: src/ui/dialogs.rs:312
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add it again?"
 msgstr "「{name}」已在「{playlist}」中。要再加入一次嗎？"
 
-#: src/ui/dialogs.rs:284
+#: src/ui/dialogs.rs:320
 #, rust-format
 msgid "“{name}” is already in “{playlist}”. Add them anyway?"
 msgstr "「{name}」已在「{playlist}」中。仍要加入嗎？"
 
-#: src/ui/dialogs.rs:293
+#: src/ui/dialogs.rs:329
 #, rust-format
 msgid "“{first}” and “{second}” are already in “{playlist}”. Add them anyway?"
 msgstr "「{first}」和「{second}」已在「{playlist}」中。仍要加入嗎？"
 
 #. Translators: {first} and {second} are song names, {count} is how many more songs are already in the playlist, and {playlist} is a playlist name.
-#: src/ui/dialogs.rs:302
+#: src/ui/dialogs.rs:338
 #, rust-format
 msgid ""
 "“{first}”, “{second}”, and {count} more are already in “{playlist}”. Add "
@@ -2968,63 +3033,63 @@ msgstr[0] ""
 "「{first}」、「{second}」及其他 {count} 首歌曲已在「{playlist}」中。仍要加入"
 "嗎？"
 
-#: src/ui/dialogs.rs:377
+#: src/ui/dialogs.rs:413
 msgid "My playlist"
 msgstr "我的播放清單"
 
-#: src/ui/dialogs.rs:382 src/ui/dialogs.rs:385 src/ui/dialogs.rs:572
-#: src/ui/dialogs.rs:581
+#: src/ui/dialogs.rs:418 src/ui/dialogs.rs:421 src/ui/dialogs.rs:608
+#: src/ui/dialogs.rs:617
 msgid "Public playlist"
 msgstr "公開播放清單"
 
 #. Translators: {count} is the number of songs.
-#: src/ui/dialogs.rs:398
+#: src/ui/dialogs.rs:434
 #, rust-format
 msgid "{count} song will be added."
 msgid_plural "{count} songs will be added."
 msgstr[0] "將加入 {count} 首歌曲。"
 
-#: src/ui/dialogs.rs:416
+#: src/ui/dialogs.rs:452
 msgid "Create"
 msgstr "建立"
 
-#: src/ui/dialogs.rs:475
+#: src/ui/dialogs.rs:511
 msgid "Selected playlist cover"
 msgstr "已選取的播放清單封面"
 
-#: src/ui/dialogs.rs:482
+#: src/ui/dialogs.rs:518
 msgid "Current playlist cover"
 msgstr "目前的播放清單封面"
 
-#: src/ui/dialogs.rs:491
+#: src/ui/dialogs.rs:527
 msgid "Uploading cover…"
 msgstr "正在上傳封面…"
 
-#: src/ui/dialogs.rs:493
+#: src/ui/dialogs.rs:529
 msgid "Choosing cover…"
 msgstr "正在選擇封面…"
 
-#: src/ui/dialogs.rs:499
+#: src/ui/dialogs.rs:535
 msgid "Change cover"
 msgstr "更換封面"
 
-#: src/ui/dialogs.rs:508
+#: src/ui/dialogs.rs:544
 msgid "Upload cover"
 msgstr "上傳封面"
 
-#: src/ui/dialogs.rs:534
+#: src/ui/dialogs.rs:570
 msgid "Playlist name"
 msgstr "播放清單名稱"
 
-#: src/ui/dialogs.rs:540
+#: src/ui/dialogs.rs:576
 msgid "Description"
 msgstr "說明"
 
-#: src/ui/dialogs.rs:555
+#: src/ui/dialogs.rs:591
 msgid "Optional description"
 msgstr "選填說明"
 
-#: src/ui/dialogs.rs:597
+#: src/ui/dialogs.rs:633
 msgid "Save"
 msgstr "儲存"
 
@@ -3396,11 +3461,11 @@ msgstr "勾選「Web API」，接受條款並儲存。"
 msgid "Paste the Client ID into the field and sign in."
 msgstr "將 Client ID 貼到輸入框並登入。"
 
-#: src/ui/mod.rs:558
+#: src/ui/mod.rs:560
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify 在共用登入上回應緩慢。"
 
-#: src/ui/mod.rs:561
+#: src/ui/mod.rs:563
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3410,11 +3475,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:572 src/ui/mod.rs:603
+#: src/ui/mod.rs:574 src/ui/mod.rs:605
 msgid "Why?"
 msgstr "為什麼？"
 
-#: src/ui/mod.rs:594
+#: src/ui/mod.rs:596
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3423,23 +3488,23 @@ msgstr ""
 "Spotify 拒絕提供解鎖音訊的金鑰。Spotifast 沒辦法解決，但有時過一陣子會自己恢"
 "復。你仍然可以在手機或其他 Spotify 裝置上播放。"
 
-#: src/ui/mod.rs:599
+#: src/ui/mod.rs:601
 msgid "Play on another device"
 msgstr "在其他裝置上播放"
 
-#: src/ui/mod.rs:651
+#: src/ui/mod.rs:653
 msgid "Close banner"
 msgstr "關閉橫幅"
 
-#: src/ui/mod.rs:806
+#: src/ui/mod.rs:808
 msgid "Minimize"
 msgstr "最小化"
 
-#: src/ui/mod.rs:807
+#: src/ui/mod.rs:809
 msgid "Maximize"
 msgstr "最大化"
 
-#: src/ui/mod.rs:808
+#: src/ui/mod.rs:810
 msgid "Restore"
 msgstr "還原"
 
@@ -3602,12 +3667,12 @@ msgid "Follow podcast"
 msgstr "追蹤 Podcast"
 
 #. Translators: {duration} is the time left in an episode, such as "12 min".
-#: src/ui/show.rs:414
+#: src/ui/show.rs:415
 #, rust-format
 msgid "{duration} left"
 msgstr "剩餘 {duration}"
 
-#: src/ui/show.rs:436
+#: src/ui/show.rs:437
 msgid "Played"
 msgstr "已播放"
 
@@ -3655,21 +3720,21 @@ msgstr "更新至 {version}"
 msgid "What do you want to play?"
 msgstr "想播放什麼？"
 
-#: src/ui/topbar.rs:578
+#: src/ui/topbar.rs:586
 msgid ""
 "Spotifast is offline. Reconnecting automatically when connection returns."
 msgstr "Spotifast 處於離線狀態。連線恢復後將自動重新連線。"
 
-#: src/ui/topbar.rs:599
+#: src/ui/topbar.rs:607
 msgid "Updating your library…"
 msgstr "正在更新音樂庫…"
 
-#: src/ui/topbar.rs:600
+#: src/ui/topbar.rs:608
 msgid "Checking for updates…"
 msgstr "正在檢查更新…"
 
 #. Translators: {version} is a version number such as 1.2.0.
-#: src/ui/topbar.rs:641
+#: src/ui/topbar.rs:649
 #, rust-format
 msgid "Version {version} is available."
 msgstr "版本 {version} 現已推出。"
@@ -3710,7 +3775,7 @@ msgstr "正在準備重新啟動…"
 msgid "Download from GitHub"
 msgstr "從 GitHub 下載"
 
-#: src/ui/update.rs:212
+#: src/ui/update.rs:212 src/ui/downloads.rs:145 src/ui/downloads.rs:367
 msgid "Retry download"
 msgstr "重試下載"
 
@@ -3943,3 +4008,106 @@ msgstr ""
 "Spotifast 需要支援 OpenGL 2.0 或更新版本的顯示卡驅動程式，而這台電腦或虛擬機"
 "器沒有提供。請安裝顯示卡驅動程式，或為虛擬機器開啟 GPU 加速。要開啟 {url} 了"
 "解更多嗎？"
+
+#. Translators: {size} is a size, such as "12 MB".
+#: src/downloads/app.rs:51
+#, rust-format
+msgid "Download removed. {size} freed."
+msgstr "已移除下載項目，釋出 {size}。"
+
+#: src/ui/downloads.rs:26
+msgid "Spotify does not offer this to your account"
+msgstr "Spotify 未向你的帳號提供此內容"
+
+#: src/ui/downloads.rs:28
+msgid "Not enough free space on the disk"
+msgstr "磁碟可用空間不足"
+
+#: src/ui/downloads.rs:29
+msgid "The download space limit is reached"
+msgstr "已達下載空間上限"
+
+#. Translators: {done} and {total} are counts of songs.
+#: src/ui/downloads.rs:38
+#, rust-format
+msgid "{done} of {total}"
+msgstr "{done}/{total}"
+
+#: src/ui/downloads.rs:52
+msgid "Preparing download…"
+msgstr "正在準備下載…"
+
+#: src/ui/downloads.rs:60
+msgid "Downloading…"
+msgstr "正在下載…"
+
+#: src/ui/downloads.rs:65
+msgid "Download paused"
+msgstr "下載已暫停"
+
+#: src/ui/downloads.rs:78
+msgid "Download again at this quality"
+msgstr "以此音質重新下載"
+
+#: src/ui/downloads.rs:100
+msgid "Downloaded with its playlist or album"
+msgstr "已隨播放清單或專輯下載"
+
+#: src/ui/downloads.rs:107 src/ui/downloads.rs:191
+msgid "Download"
+msgstr "下載"
+
+#: src/ui/downloads.rs:125 src/ui/downloads.rs:357
+msgid "Pause download"
+msgstr "暫停下載"
+
+#: src/ui/downloads.rs:135 src/ui/downloads.rs:362
+msgid "Resume download"
+msgstr "繼續下載"
+
+#: src/ui/downloads.rs:164 src/ui/downloads.rs:348
+msgid "Remove download"
+msgstr "移除下載"
+
+#: src/ui/downloads.rs:406
+msgid "Other quality"
+msgstr "其他音質"
+
+#: src/ui/downloads.rs:450
+msgid "Downloads are not available"
+msgstr "無法下載"
+
+#: src/ui/downloads.rs:453
+msgid "They need Premium and Spotifast's own player, not Soloist."
+msgstr "需要 Premium 和 Spotifast 內建的播放器，Soloist 不支援。"
+
+#: src/ui/downloads.rs:469
+#, rust-format
+msgid ""
+"Downloads play from this computer but need a connection to play. {size} used."
+msgstr "下載項目會從這台電腦播放，但需要連線。已使用 {size}。"
+
+#: src/ui/downloads.rs:486
+msgid "Nothing downloaded yet"
+msgstr "尚未下載任何項目"
+
+#: src/ui/downloads.rs:489
+msgid "Download songs, albums, playlists and episodes from their menus."
+msgstr "從歌曲、專輯、播放清單和單集的選單下載。"
+
+#: src/ui/downloads.rs:507
+#, rust-format
+msgid "Downloads made at another quality than the download quality: {count}"
+msgstr "與下載音質不同的項目：{count}"
+
+#: src/ui/downloads.rs:536
+msgid "Resume all"
+msgstr "全部繼續"
+
+#: src/ui/downloads.rs:548
+msgid "Pause all"
+msgstr "全部暫停"
+
+#: src/ui/downloads.rs:560
+msgid "Retry all"
+msgstr "全部重試"
