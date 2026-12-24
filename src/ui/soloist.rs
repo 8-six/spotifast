@@ -8,7 +8,6 @@ use crate::{
     app::App,
     i18n::gettext,
     model::Action,
-    settings::SoloistOnboarding,
     soloist::{Failure, Status},
     theme,
 };
