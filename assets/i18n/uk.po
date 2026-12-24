@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:49+0000\n"
+"POT-Creation-Date: 2026-12-24 01:54+0000\n"
 "PO-Revision-Date: 2026-10-06 18:00+0300\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Ukrainian\n"
@@ -157,7 +157,7 @@ msgstr "Нічого не знайдено."
 msgid "Sort by recently played"
 msgstr "Сортувати за нещодавно прослуханими"
 
-#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:889 src/ui/widgets.rs:1636
+#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:891 src/ui/widgets.rs:1636
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
@@ -223,157 +223,202 @@ msgstr "{name}, папка, розгорнута"
 msgid "Home"
 msgstr "Головна"
 
-#: src/ui/player_bar.rs:130
+#: src/ui/player_bar.rs:132
 msgid "Click to change the visualizer"
 msgstr "Натисніть, щоб змінити візуалізатор"
 
-#: src/ui/player_bar.rs:449 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
+#: src/ui/player_bar.rs:451 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
 msgid "Nothing playing"
 msgstr "Нічого не відтворюється"
 
-#: src/ui/player_bar.rs:455 src/app/playback.rs:312
+#: src/ui/player_bar.rs:457 src/app/playback.rs:312
 msgid "Pick a song, album, or playlist"
 msgstr "Виберіть пісню, альбом або плейліст"
 
-#: src/ui/player_bar.rs:504
+#: src/ui/player_bar.rs:506
 msgid "Open Now Playing"
 msgstr "Відкрити «Відтворюється»"
 
-#: src/ui/player_bar.rs:643 src/ui/widgets.rs:916
+#: src/ui/player_bar.rs:645 src/ui/widgets.rs:916
 msgid "Add to playlist"
 msgstr "Додати до плейліста"
 
-#: src/ui/player_bar.rs:650 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
+#: src/ui/player_bar.rs:652 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
 #: src/ui/now_playing.rs:365
 msgid "Save to Liked Songs"
 msgstr "Зберегти в «Пісні, що сподобалися»"
 
-#: src/ui/player_bar.rs:720 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:722 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Готово"
 
-#: src/ui/player_bar.rs:828 src/ui/player_bar.rs:835 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:830 src/ui/player_bar.rs:837 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Перемішати"
 
-#: src/ui/player_bar.rs:852
+#: src/ui/player_bar.rs:854
 msgid "Previous"
 msgstr "Попередній"
 
-#: src/ui/player_bar.rs:867 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
+#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
 #: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "Завантаження…"
 
-#: src/ui/player_bar.rs:887 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:889 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Призупинити"
 
-#: src/ui/player_bar.rs:908
+#: src/ui/player_bar.rs:910
 msgid "Next"
 msgstr "Наступний"
 
-#: src/ui/player_bar.rs:916
+#: src/ui/player_bar.rs:918
 msgid "Repeat"
 msgstr "Увімкнути повтор"
 
-#: src/ui/player_bar.rs:920
+#: src/ui/player_bar.rs:922
 msgid "Repeat one"
 msgstr "Повторювати один трек"
 
-#: src/ui/player_bar.rs:925
+#: src/ui/player_bar.rs:927
 msgid "Repeat off"
 msgstr "Вимкнути повтор"
 
-#: src/ui/player_bar.rs:987
+#: src/ui/player_bar.rs:989
 msgid "Playback position (%)"
 msgstr "Позиція відтворення (%)"
 
-#: src/ui/player_bar.rs:1048 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "Вийти з повноекранного режиму (Esc)"
 
-#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1052 src/ui/lyrics.rs:234 src/ui/keys.rs:275
 #: src/ui/now_playing.rs:479
 msgid "Full screen lyrics"
 msgstr "Текст пісні на весь екран"
 
-#: src/ui/player_bar.rs:1061
+#: src/ui/player_bar.rs:1063
 msgid "Volume (%)"
 msgstr "Гучність (%)"
 
-#: src/ui/player_bar.rs:1091
+#: src/ui/player_bar.rs:1093
 msgid "Unmute"
 msgstr "Увімкнути звук"
 
-#: src/ui/player_bar.rs:1093
+#: src/ui/player_bar.rs:1095
 msgid "Mute"
 msgstr "Вимкнути звук"
 
-#: src/ui/player_bar.rs:1109
+#: src/ui/player_bar.rs:1111
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Гучність цього пристрою не можна змінити зі Spotifast"
 
-#: src/ui/player_bar.rs:1129 src/ui/devices.rs:416
+#: src/ui/player_bar.rs:1133 src/ui/devices.rs:416
 msgid "Connect to a device"
 msgstr "Під’єднатися до пристрою"
 
-#: src/ui/player_bar.rs:1153 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1157 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "Черга"
 
-#: src/ui/player_bar.rs:1180 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1184 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
 #: src/ui/now_playing.rs:483
 msgid "Lyrics"
 msgstr "Текст пісні"
 
-#: src/ui/player_bar.rs:1201 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1205 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "Що слухають"
 
-#: src/ui/player_bar.rs:1254
+#: src/ui/player_bar.rs:1227
+msgid "Playback speed"
+msgstr "Швидкість відтворення"
+
+#. Translators: {count} is a number of minutes.
+#: src/ui/player_bar.rs:1283
+#, rust-format
+msgid "The music stops in {count} minute"
+msgid_plural "The music stops in {count} minutes"
+msgstr[0] "Музика зупиниться через {count} хвилину"
+msgstr[1] "Музика зупиниться через {count} хвилини"
+msgstr[2] "Музика зупиниться через {count} хвилин"
+
+#: src/ui/player_bar.rs:1290
+msgid "Stops at the end of this episode"
+msgstr "Зупиниться наприкінці цього випуску"
+
+#: src/ui/player_bar.rs:1292
+msgid "Stops at the end of this song"
+msgstr "Зупиниться наприкінці цієї пісні"
+
+#: src/ui/player_bar.rs:1293
+msgid "Sleep timer"
+msgstr "Таймер сну"
+
+#: src/ui/player_bar.rs:1304
+#, rust-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count} хвилина"
+msgstr[1] "{count} хвилини"
+msgstr[2] "{count} хвилин"
+
+#: src/ui/player_bar.rs:1312
+msgid "End of this episode"
+msgstr "Наприкінці цього випуску"
+
+#: src/ui/player_bar.rs:1314
+msgid "End of this song"
+msgstr "Наприкінці цієї пісні"
+
+#: src/ui/player_bar.rs:1326
+msgid "Turn off the timer"
+msgstr "Вимкнути таймер"
+
+#: src/ui/player_bar.rs:1391
 msgid "Format"
 msgstr "Формат"
 
-#: src/ui/player_bar.rs:1256
+#: src/ui/player_bar.rs:1393
 msgid "lossless"
 msgstr "без втрат"
 
-#: src/ui/player_bar.rs:1262
+#: src/ui/player_bar.rs:1399
 msgid "Bit depth"
 msgstr "Розрядність"
 
-#: src/ui/player_bar.rs:1266
+#: src/ui/player_bar.rs:1403
 msgid "Sample rate"
 msgstr "Частота дискретизації"
 
-#: src/ui/player_bar.rs:1272
+#: src/ui/player_bar.rs:1409
 msgid "Bitrate"
 msgstr "Бітрейт"
 
-#: src/ui/player_bar.rs:1279
+#: src/ui/player_bar.rs:1416
 msgid "Quality tier"
 msgstr "Рівень якості"
 
-#: src/ui/player_bar.rs:1286
+#: src/ui/player_bar.rs:1423
 msgid "Decoded as"
 msgstr "Декодовано як"
 
-#: src/ui/player_bar.rs:1291
+#: src/ui/player_bar.rs:1428
 msgid "Output"
 msgstr "Вихід"
 
-#: src/ui/player_bar.rs:1294 src/ui/settings/appearance.rs:127
+#: src/ui/player_bar.rs:1431 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "Вимкнено"
 
-#: src/ui/player_bar.rs:1296
+#: src/ui/player_bar.rs:1433
 msgid "On"
 msgstr "Увімкнено"
 
-#: src/ui/player_bar.rs:1301
+#: src/ui/player_bar.rs:1438
 msgid "Normalization"
 msgstr "Нормалізація"
 
@@ -770,26 +815,26 @@ msgstr ""
 "Spotify не дозволяє застосункам змінювати порядок ваших плейлістів, тому цей "
 "порядок збережено на цьому комп’ютері"
 
-#: src/app/actions.rs:1359
+#: src/app/actions.rs:1360
 msgid "Restarting local playback"
 msgstr "Перезапуск локального відтворення"
 
-#: src/app/actions.rs:1395
+#: src/app/actions.rs:1396
 msgid "Local playback needs Spotify Premium"
 msgstr "Для локального відтворення потрібен Spotify Premium"
 
-#: src/app/actions.rs:1447
+#: src/app/actions.rs:1448
 msgid "Play history cleared"
 msgstr "Історію прослуховування очищено"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app/actions.rs:1466
+#: src/app/actions.rs:1467
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "Очищено {size} МБ обкладинок"
 
 #. Translators: {error} is an error message.
-#: src/app/actions.rs:1472
+#: src/app/actions.rs:1473
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Не вдалося очистити обкладинки: {error}"
@@ -1045,11 +1090,11 @@ msgstr "У вас найновіша версія Spotifast"
 msgid "Couldn't check for updates: {error}"
 msgstr "Не вдалося перевірити оновлення: {error}"
 
-#: src/app/launch.rs:105
+#: src/app/launch.rs:112
 msgid "Restoring proxy settings"
 msgstr "Відновлення налаштувань проксі"
 
-#: src/app/launch.rs:696
+#: src/app/launch.rs:704
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Не вдалося змінити запуск Spotifast разом із комп’ютером."
 
@@ -1729,11 +1774,11 @@ msgstr "Відтворення без пауз"
 msgid "Play tracks without silence between them."
 msgstr "Відтворювати треки без тиші між ними."
 
-#: src/ui/settings/playback.rs:105
+#: src/ui/settings/playback.rs:106
 msgid "Output buffer"
 msgstr "Буфер виведення"
 
-#: src/ui/settings/playback.rs:108
+#: src/ui/settings/playback.rs:109
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
@@ -1741,34 +1786,49 @@ msgstr ""
 "Більший буфер може запобігти клацанням на завантаженому комп’ютері. Менший "
 "буфер пришвидшує реакцію елементів керування."
 
-#: src/ui/settings/playback.rs:130
+#: src/ui/settings/playback.rs:128
+msgctxt "crossfade"
+msgid "Off"
+msgstr "Вимк."
+
+#: src/ui/settings/playback.rs:131
+msgid "Crossfade"
+msgstr "Кросфейд"
+
+#: src/ui/settings/playback.rs:134
+msgid ""
+"Fade each song into the next. Songs that follow each other on an album still "
+"play without a fade."
+msgstr "Плавно переходити від кожної пісні до наступної. Пісні, що йдуть підряд в альбомі, і далі відтворюються без переходу."
+
+#: src/ui/settings/playback.rs:158
 msgid "Reconnect"
 msgstr "Під’єднатися знову"
 
-#: src/ui/settings/playback.rs:140
+#: src/ui/settings/playback.rs:168
 msgid "Choose folder"
 msgstr "Вибрати папку"
 
-#: src/ui/settings/playback.rs:141 src/ui/dialogs.rs:100
+#: src/ui/settings/playback.rs:169 src/ui/dialogs.rs:100
 msgid "Remove"
 msgstr "Видалити"
 
-#: src/ui/settings/playback.rs:142
+#: src/ui/settings/playback.rs:170
 msgid "Open folder"
 msgstr "Відкрити папку"
 
-#: src/ui/settings/playback.rs:154
+#: src/ui/settings/playback.rs:182
 msgid "Folder on this computer"
 msgstr "Папка на цьому комп'ютері"
 
-#: src/ui/settings/playback.rs:186
+#: src/ui/settings/playback.rs:214
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
 "Відтворюйте локальні файли з ваших плейлистів із папки на цьому комп’ютері."
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings/playback.rs:195
+#: src/ui/settings/playback.rs:223
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
@@ -1777,7 +1837,7 @@ msgstr[1] "{count} пісні в {folder}"
 msgstr[2] "{count} пісень в {folder}"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings/playback.rs:202
+#: src/ui/settings/playback.rs:230
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "Пошук пісень у {folder}…"

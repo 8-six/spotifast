@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:49+0000\n"
+"POT-Creation-Date: 2026-12-24 01:54+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Dutch\n"
@@ -156,7 +156,7 @@ msgstr "Geen resultaten."
 msgid "Sort by recently played"
 msgstr "Sorteren op onlangs afgespeeld"
 
-#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:889 src/ui/widgets.rs:1636
+#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:891 src/ui/widgets.rs:1636
 #: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
@@ -218,157 +218,200 @@ msgstr "{name}, map, uitgevouwen"
 msgid "Home"
 msgstr "Home"
 
-#: src/ui/player_bar.rs:130
+#: src/ui/player_bar.rs:132
 msgid "Click to change the visualizer"
 msgstr "Klik om de visualisatie te wisselen"
 
-#: src/ui/player_bar.rs:449 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
+#: src/ui/player_bar.rs:451 src/ui/lyrics.rs:276 src/ui/lyrics.rs:972
 msgid "Nothing playing"
 msgstr "Er wordt niets afgespeeld"
 
-#: src/ui/player_bar.rs:455 src/app/playback.rs:312
+#: src/ui/player_bar.rs:457 src/app/playback.rs:312
 msgid "Pick a song, album, or playlist"
 msgstr "Kies een nummer, album of playlist"
 
-#: src/ui/player_bar.rs:504
+#: src/ui/player_bar.rs:506
 msgid "Open Now Playing"
 msgstr "Weergave Wordt afgespeeld openen"
 
-#: src/ui/player_bar.rs:643 src/ui/widgets.rs:916
+#: src/ui/player_bar.rs:645 src/ui/widgets.rs:916
 msgid "Add to playlist"
 msgstr "Toevoegen aan playlist"
 
-#: src/ui/player_bar.rs:650 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
+#: src/ui/player_bar.rs:652 src/ui/widgets.rs:881 src/ui/widgets.rs:1406
 #: src/ui/now_playing.rs:365
 msgid "Save to Liked Songs"
 msgstr "Opslaan in Gelikete nummers"
 
-#: src/ui/player_bar.rs:720 src/ui/dialogs.rs:36
+#: src/ui/player_bar.rs:722 src/ui/dialogs.rs:36
 msgid "Done"
 msgstr "Klaar"
 
-#: src/ui/player_bar.rs:828 src/ui/player_bar.rs:835 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:830 src/ui/player_bar.rs:837 src/ui/collection.rs:428
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Willekeurige volgorde"
 
-#: src/ui/player_bar.rs:852
+#: src/ui/player_bar.rs:854
 msgid "Previous"
 msgstr "Vorige"
 
-#: src/ui/player_bar.rs:867 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
+#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3603
 #: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
 msgid "Loading…"
 msgstr "Laden…"
 
-#: src/ui/player_bar.rs:887 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:889 src/ui/friends.rs:265 src/ui/collection.rs:372
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: src/ui/player_bar.rs:908
+#: src/ui/player_bar.rs:910
 msgid "Next"
 msgstr "Volgende"
 
-#: src/ui/player_bar.rs:916
+#: src/ui/player_bar.rs:918
 msgid "Repeat"
 msgstr "Herhalen"
 
-#: src/ui/player_bar.rs:920
+#: src/ui/player_bar.rs:922
 msgid "Repeat one"
 msgstr "Eén nummer herhalen"
 
-#: src/ui/player_bar.rs:925
+#: src/ui/player_bar.rs:927
 msgid "Repeat off"
 msgstr "Herhalen uit"
 
-#: src/ui/player_bar.rs:987
+#: src/ui/player_bar.rs:989
 msgid "Playback position (%)"
 msgstr "Afspeelpositie (%)"
 
-#: src/ui/player_bar.rs:1048 src/ui/lyrics.rs:912
+#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:912
 msgid "Leave full screen (Esc)"
 msgstr "Volledig scherm verlaten (Esc)"
 
-#: src/ui/player_bar.rs:1050 src/ui/lyrics.rs:234 src/ui/keys.rs:275
+#: src/ui/player_bar.rs:1052 src/ui/lyrics.rs:234 src/ui/keys.rs:275
 #: src/ui/now_playing.rs:479
 msgid "Full screen lyrics"
 msgstr "Songtekst op volledig scherm"
 
-#: src/ui/player_bar.rs:1061
+#: src/ui/player_bar.rs:1063
 msgid "Volume (%)"
 msgstr "Volume (%)"
 
-#: src/ui/player_bar.rs:1091
+#: src/ui/player_bar.rs:1093
 msgid "Unmute"
 msgstr "Geluid aan"
 
-#: src/ui/player_bar.rs:1093
+#: src/ui/player_bar.rs:1095
 msgid "Mute"
 msgstr "Dempen"
 
-#: src/ui/player_bar.rs:1109
+#: src/ui/player_bar.rs:1111
 msgid "This device's volume can't be changed from Spotifast"
 msgstr "Het volume van dit apparaat kan niet vanuit Spotifast worden gewijzigd"
 
-#: src/ui/player_bar.rs:1129 src/ui/devices.rs:416
+#: src/ui/player_bar.rs:1133 src/ui/devices.rs:416
 msgid "Connect to a device"
 msgstr "Verbinden met een apparaat"
 
-#: src/ui/player_bar.rs:1153 src/ui/queue.rs:23 src/ui/queue.rs:69
+#: src/ui/player_bar.rs:1157 src/ui/queue.rs:23 src/ui/queue.rs:69
 #: src/ui/queue.rs:215
 msgid "Queue"
 msgstr "Wachtrij"
 
-#: src/ui/player_bar.rs:1180 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
+#: src/ui/player_bar.rs:1184 src/ui/lyrics.rs:211 src/ui/lyrics.rs:901
 #: src/ui/now_playing.rs:483
 msgid "Lyrics"
 msgstr "Songtekst"
 
-#: src/ui/player_bar.rs:1201 src/ui/friends.rs:60
+#: src/ui/player_bar.rs:1205 src/ui/friends.rs:60
 msgid "Listening activity"
 msgstr "Luisteractiviteit"
 
-#: src/ui/player_bar.rs:1254
+#: src/ui/player_bar.rs:1227
+msgid "Playback speed"
+msgstr "Afspeelsnelheid"
+
+#. Translators: {count} is a number of minutes.
+#: src/ui/player_bar.rs:1283
+#, rust-format
+msgid "The music stops in {count} minute"
+msgid_plural "The music stops in {count} minutes"
+msgstr[0] "De muziek stopt over {count} minuut"
+msgstr[1] "De muziek stopt over {count} minuten"
+
+#: src/ui/player_bar.rs:1290
+msgid "Stops at the end of this episode"
+msgstr "Stopt aan het einde van deze aflevering"
+
+#: src/ui/player_bar.rs:1292
+msgid "Stops at the end of this song"
+msgstr "Stopt aan het einde van dit nummer"
+
+#: src/ui/player_bar.rs:1293
+msgid "Sleep timer"
+msgstr "Slaaptimer"
+
+#: src/ui/player_bar.rs:1304
+#, rust-format
+msgid "{count} minute"
+msgid_plural "{count} minutes"
+msgstr[0] "{count} minuut"
+msgstr[1] "{count} minuten"
+
+#: src/ui/player_bar.rs:1312
+msgid "End of this episode"
+msgstr "Einde van deze aflevering"
+
+#: src/ui/player_bar.rs:1314
+msgid "End of this song"
+msgstr "Einde van dit nummer"
+
+#: src/ui/player_bar.rs:1326
+msgid "Turn off the timer"
+msgstr "Timer uitzetten"
+
+#: src/ui/player_bar.rs:1391
 msgid "Format"
 msgstr "Formaat"
 
-#: src/ui/player_bar.rs:1256
+#: src/ui/player_bar.rs:1393
 msgid "lossless"
 msgstr "zonder kwaliteitsverlies"
 
-#: src/ui/player_bar.rs:1262
+#: src/ui/player_bar.rs:1399
 msgid "Bit depth"
 msgstr "Bitdiepte"
 
-#: src/ui/player_bar.rs:1266
+#: src/ui/player_bar.rs:1403
 msgid "Sample rate"
 msgstr "Samplefrequentie"
 
-#: src/ui/player_bar.rs:1272
+#: src/ui/player_bar.rs:1409
 msgid "Bitrate"
 msgstr "Bitrate"
 
-#: src/ui/player_bar.rs:1279
+#: src/ui/player_bar.rs:1416
 msgid "Quality tier"
 msgstr "Kwaliteitsniveau"
 
-#: src/ui/player_bar.rs:1286
+#: src/ui/player_bar.rs:1423
 msgid "Decoded as"
 msgstr "Gedecodeerd als"
 
-#: src/ui/player_bar.rs:1291
+#: src/ui/player_bar.rs:1428
 msgid "Output"
 msgstr "Uitvoer"
 
-#: src/ui/player_bar.rs:1294 src/ui/settings/appearance.rs:127
+#: src/ui/player_bar.rs:1431 src/ui/settings/appearance.rs:127
 msgid "Off"
 msgstr "Uit"
 
-#: src/ui/player_bar.rs:1296
+#: src/ui/player_bar.rs:1433
 msgid "On"
 msgstr "Aan"
 
-#: src/ui/player_bar.rs:1301
+#: src/ui/player_bar.rs:1438
 msgid "Normalization"
 msgstr "Normalisatie"
 
@@ -765,26 +808,26 @@ msgstr ""
 "Spotify laat apps je playlists niet herschikken, dus deze volgorde wordt op "
 "deze computer opgeslagen"
 
-#: src/app/actions.rs:1359
+#: src/app/actions.rs:1360
 msgid "Restarting local playback"
 msgstr "Lokaal afspelen wordt opnieuw gestart"
 
-#: src/app/actions.rs:1395
+#: src/app/actions.rs:1396
 msgid "Local playback needs Spotify Premium"
 msgstr "Lokaal afspelen vereist Spotify Premium"
 
-#: src/app/actions.rs:1447
+#: src/app/actions.rs:1448
 msgid "Play history cleared"
 msgstr "Afspeelgeschiedenis gewist"
 
 #. Translators: {size} is a size in megabytes, such as 12.5.
-#: src/app/actions.rs:1466
+#: src/app/actions.rs:1467
 #, rust-format
 msgid "Cleared {size} MB of artwork"
 msgstr "{size} MB aan covers gewist"
 
 #. Translators: {error} is an error message.
-#: src/app/actions.rs:1472
+#: src/app/actions.rs:1473
 #, rust-format
 msgid "Couldn't clear artwork: {error}"
 msgstr "Kan covers niet wissen: {error}"
@@ -1040,11 +1083,11 @@ msgstr "Spotifast is up-to-date"
 msgid "Couldn't check for updates: {error}"
 msgstr "Kan niet controleren op updates: {error}"
 
-#: src/app/launch.rs:105
+#: src/app/launch.rs:112
 msgid "Restoring proxy settings"
 msgstr "Proxyinstellingen worden hersteld"
 
-#: src/app/launch.rs:696
+#: src/app/launch.rs:704
 msgid "Couldn't change how Spotifast starts with your computer."
 msgstr "Kan niet wijzigen hoe Spotifast met je computer start."
 
@@ -1725,11 +1768,11 @@ msgstr "Naadloos afspelen"
 msgid "Play tracks without silence between them."
 msgstr "Speelt nummers af zonder stilte ertussen."
 
-#: src/ui/settings/playback.rs:105
+#: src/ui/settings/playback.rs:106
 msgid "Output buffer"
 msgstr "Uitvoerbuffer"
 
-#: src/ui/settings/playback.rs:108
+#: src/ui/settings/playback.rs:109
 msgid ""
 "More buffering can prevent clicks on busy computers. Less buffering makes "
 "controls respond sooner."
@@ -1737,27 +1780,42 @@ msgstr ""
 "Meer buffer kan tikken op drukke computers voorkomen. Minder buffer laat de "
 "bediening sneller reageren."
 
-#: src/ui/settings/playback.rs:130
+#: src/ui/settings/playback.rs:128
+msgctxt "crossfade"
+msgid "Off"
+msgstr "Uit"
+
+#: src/ui/settings/playback.rs:131
+msgid "Crossfade"
+msgstr "Crossfade"
+
+#: src/ui/settings/playback.rs:134
+msgid ""
+"Fade each song into the next. Songs that follow each other on an album still "
+"play without a fade."
+msgstr "Laat elk nummer overvloeien in het volgende. Nummers die op een album op elkaar volgen, spelen nog steeds zonder overgang."
+
+#: src/ui/settings/playback.rs:158
 msgid "Reconnect"
 msgstr "Opnieuw verbinden"
 
-#: src/ui/settings/playback.rs:140
+#: src/ui/settings/playback.rs:168
 msgid "Choose folder"
 msgstr "Map kiezen"
 
-#: src/ui/settings/playback.rs:141 src/ui/dialogs.rs:100
+#: src/ui/settings/playback.rs:169 src/ui/dialogs.rs:100
 msgid "Remove"
 msgstr "Verwijderen"
 
-#: src/ui/settings/playback.rs:142
+#: src/ui/settings/playback.rs:170
 msgid "Open folder"
 msgstr "Map openen"
 
-#: src/ui/settings/playback.rs:154
+#: src/ui/settings/playback.rs:182
 msgid "Folder on this computer"
 msgstr "Map op deze computer"
 
-#: src/ui/settings/playback.rs:186
+#: src/ui/settings/playback.rs:214
 msgid ""
 "Play the local files your playlists list from a folder on this computer."
 msgstr ""
@@ -1765,7 +1823,7 @@ msgstr ""
 "computer."
 
 #. Translators: {count} is a number of songs, {folder} a folder on this computer.
-#: src/ui/settings/playback.rs:195
+#: src/ui/settings/playback.rs:223
 #, rust-format
 msgid "{count} song in {folder}"
 msgid_plural "{count} songs in {folder}"
@@ -1773,7 +1831,7 @@ msgstr[0] "{count} nummer in {folder}"
 msgstr[1] "{count} nummers in {folder}"
 
 #. Translators: {folder} is a folder on this computer.
-#: src/ui/settings/playback.rs:202
+#: src/ui/settings/playback.rs:230
 #, rust-format
 msgid "Looking for songs in {folder}…"
 msgstr "Nummers zoeken in {folder}…"
