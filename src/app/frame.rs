@@ -35,6 +35,7 @@ impl App {
 
     pub(super) fn tick(&mut self, ctx: &egui::Context) {
         self.sync_stats_account();
+        self.sync_liked_ids();
         self.tick_smart_shuffle(ctx);
         self.poll_custom_themes(ctx);
         self.sync_downloads();

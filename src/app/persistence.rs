@@ -134,6 +134,7 @@ impl App {
         self.save_session();
         self.finish_listening();
         self.save_stats();
+        self.save_liked_ids();
     }
 
     /// Write the restorable session: page, recents, resume point, sorts.

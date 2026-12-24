@@ -2751,7 +2751,7 @@ pub(crate) fn heart_cell(
     if !row.item.is_track() {
         return;
     }
-    let saved = app.is_saved(row.item.uri());
+    let saved = row_saved(app, row);
     let hidden = heart_hidden(ui, look, saved, id);
     let (icon, color, hover, tooltip) = heart_look(app, saved);
     if theme::icon_button_in_cell(
@@ -2778,7 +2778,7 @@ pub(crate) fn heart_button_at(
     if !row.item.is_track() {
         return;
     }
-    let saved = app.is_saved(row.item.uri());
+    let saved = row_saved(app, row);
     let hidden = heart_hidden(ui, look, saved, id);
     let (icon, color, hover, tooltip) = heart_look(app, saved);
     if theme::icon_button_at(ui, id, rect, icon, 16.0, color, hover, hidden, &tooltip).clicked() {
@@ -2807,6 +2807,18 @@ fn row_button_name(locale: Locale, msgid: &'static str) -> std::rc::Rc<str> {
         names.push((msgid, name.clone()));
         name
     })
+}
+
+/// Whether a row's song is liked. Every row of Liked Songs is, unless it
+/// was unliked here, without waiting to be asked about.
+fn row_saved(app: &App, row: &TrackRow<'_>) -> Option<bool> {
+    let saved = app.is_saved(row.item.uri());
+    let in_liked_songs = matches!(
+        row.context,
+        RowContext::Context { uri, .. } | RowContext::View { context_uri: uri, .. }
+            if uri.ends_with(":collection")
+    );
+    saved.or_else(|| in_liked_songs.then_some(true))
 }
 
 /// Whether the Like button `id` hides: off hover, unliked and without

@@ -242,6 +242,7 @@ impl App {
             soloist_streams: Vec::new(),
             soloist_prefs_changed: None,
             soloist_onboarding,
+            liked_ids: Default::default(),
             enable_playback_after_sign_in: false,
             soloist_key: String::new(),
             soloist_device_id: None,
@@ -540,6 +541,7 @@ impl App {
             pixels_per_point: 1.0,
         };
         app.local.volume = app.settings.volume;
+        app.sync_liked_ids();
         if let Some(folder) = app.settings.local_files_folder() {
             app.backend.send(Command::ScanLocalFiles(folder));
         }
