@@ -4302,3 +4302,7 @@ msgstr "未知專輯"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "無法讀取資料夾。"
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "無法從這裡把本機檔案加入 Spotify 播放清單。"

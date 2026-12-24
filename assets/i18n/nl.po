@@ -4484,3 +4484,7 @@ msgstr "Onbekend album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "De mappen konden niet worden gelezen."
+
+#: src/app/playlist_edit.rs
+msgid "Spotify can't add local files to a playlist from here."
+msgstr "Spotify kan vanaf hier geen lokale bestanden aan een afspeellijst toevoegen."
