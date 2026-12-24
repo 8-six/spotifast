@@ -681,6 +681,18 @@ msgstr "Podcast'e git"
 msgid "Copy link"
 msgstr "Bağlantıyı kopyala"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "Paylaş"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Spotify URI'sini kopyala"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "Yerleştirme kodunu kopyala"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Ayrıntıları kopyala"

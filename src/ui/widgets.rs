@@ -1669,15 +1669,8 @@ fn item_menu_at(
         }
     }
     menu_separator(ui, &palette);
-    if !local
-        && menu_item(
-            ui,
-            &palette,
-            Some(Icon::Copy),
-            &gettext(locale, "Copy link"),
-        )
-    {
-        app.actions.push(Action::CopyLink(uri.clone()));
+    if !local {
+        share_menu(ui, app, &uri);
     }
     if let PlayableItem::Track(track) = item {
         let artists = track.artist_names();
@@ -1724,6 +1717,33 @@ fn item_menu_at(
     {
         app.actions.push(Action::OpenInSpotify(uri));
     }
+}
+
+/// The ways to give something of Spotify's to someone else.
+fn share_menu(ui: &mut MenuUi<'_>, app: &mut App, uri: &str) {
+    let palette = app.palette;
+    let locale = app.locale;
+    menu_submenu(
+        ui,
+        &palette,
+        Some(Icon::Share),
+        &gettext(locale, "Share"),
+        |ui| {
+            ui.ui().set_min_width(200.0);
+            ui.ui().set_max_width(300.0);
+            if menu_item(ui, &palette, None, &gettext(locale, "Copy link")) {
+                app.actions.push(Action::CopyLink(uri.to_owned()));
+            }
+            if menu_item(ui, &palette, None, &gettext(locale, "Copy Spotify URI")) {
+                app.actions.push(Action::CopyText(uri.to_owned()));
+            }
+            if let Some(code) = util::embed_code(uri)
+                && menu_item(ui, &palette, None, &gettext(locale, "Copy embed code"))
+            {
+                app.actions.push(Action::CopyText(code));
+            }
+        },
+    );
 }
 
 /// Menu for a context (playlist, album, artist, show).
@@ -1835,14 +1855,7 @@ pub fn context_menu_items(
     {
         app.actions.push(Action::Open(Page::Radio(uri.to_string())));
     }
-    if menu_item(
-        ui,
-        &palette,
-        Some(Icon::Copy),
-        &gettext(locale, "Copy link"),
-    ) {
-        app.actions.push(Action::CopyLink(uri.to_string()));
-    }
+    share_menu(ui, app, uri);
     if menu_item(
         ui,
         &palette,

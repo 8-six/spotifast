@@ -674,6 +674,18 @@ msgstr "팟캐스트로 이동"
 msgid "Copy link"
 msgstr "링크 복사"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "공유"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Spotify URI 복사"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "임베드 코드 복사"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "세부 정보 복사"

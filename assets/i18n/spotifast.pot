@@ -683,6 +683,18 @@ msgstr ""
 msgid "Copy link"
 msgstr ""
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr ""
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr ""
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr ""
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr ""

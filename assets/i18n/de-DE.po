@@ -682,6 +682,18 @@ msgstr "Zum Podcast"
 msgid "Copy link"
 msgstr "Link kopieren"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "Teilen"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Spotify-URI kopieren"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "Einbettungscode kopieren"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Details kopieren"

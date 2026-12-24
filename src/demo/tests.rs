@@ -5753,7 +5753,7 @@ fn search_top_result_opens_the_menu_for_its_item() {
         }
         let copy = text
             .iter()
-            .find(|(text, _)| text == "Copy link")
+            .find(|(text, _)| text == "Open in Spotify")
             .unwrap_or_else(|| panic!("right-clicking the {kind} top result must open its menu"));
         search_frame(
             &ctx,
@@ -5761,7 +5761,7 @@ fn search_top_result_opens_the_menu_for_its_item() {
             pointer_click(copy.1.center(), egui::PointerButton::Primary),
         );
         assert!(
-            matches!(app.actions.as_slice(), [crate::model::Action::CopyLink(link)] if link == &uri)
+            matches!(app.actions.as_slice(), [crate::model::Action::OpenInSpotify(link)] if link == &uri)
         );
         app.backend.shutdown();
     }
@@ -6057,7 +6057,7 @@ fn check_card_menu(
     }
     let copy = text
         .iter()
-        .find(|(text, _)| text == "Copy link")
+        .find(|(text, _)| text == "Open in Spotify")
         .unwrap_or_else(|| panic!("{section}: no menu for {title}"));
     view_frame(
         ctx,
@@ -6067,7 +6067,7 @@ fn check_card_menu(
     );
     app.actions
         .retain(|action| !matches!(action, Action::RequestPlayCounts(_)));
-    assert!(matches!(app.actions.as_slice(), [Action::CopyLink(link)] if link == uri));
+    assert!(matches!(app.actions.as_slice(), [Action::OpenInSpotify(link)] if link == uri));
 }
 
 #[test]
@@ -6372,7 +6372,7 @@ fn home_liked_songs_tile_keeps_its_primary_click_only() {
     );
     let text = view_frame(&ctx, &mut app, vec![], view);
     assert!(app.actions.is_empty());
-    assert!(!text.iter().any(|(text, _)| text == "Copy link"));
+    assert!(!text.iter().any(|(text, _)| text == "Open in Spotify"));
     view_frame(
         &ctx,
         &mut app,
@@ -12782,7 +12782,7 @@ fn a_local_file_offers_nothing_spotify_would_refuse() {
         "Add to playlist",
         "Go to song radio",
         "Song credits",
-        "Copy link",
+        "Share",
         "Open in Spotify",
     ] {
         assert!(

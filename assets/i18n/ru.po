@@ -688,6 +688,18 @@ msgstr "Перейти к подкасту"
 msgid "Copy link"
 msgstr "Скопировать ссылку"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "Поделиться"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Копировать Spotify URI"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "Копировать код для встраивания"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Скопировать сведения"

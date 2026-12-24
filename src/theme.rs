@@ -668,6 +668,7 @@ fastframe_icons::icons! {
         Search => lucide "search",
         Settings => lucide "settings",
         Shrink => "shrink",
+        Share => "share-2",
         Shuffle => "shuffle",
         SkipBack => "skip-back",
         SkipBackFilled => "skip-back-filled",

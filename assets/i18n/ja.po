@@ -674,6 +674,18 @@ msgstr "ポッドキャストへ移動"
 msgid "Copy link"
 msgstr "リンクをコピー"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "シェア"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Spotify URIをコピー"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "埋め込みコードをコピー"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "詳細をコピー"

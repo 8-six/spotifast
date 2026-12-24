@@ -674,6 +674,18 @@ msgstr "前往播客"
 msgid "Copy link"
 msgstr "复制链接"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "分享"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "复制 Spotify URI"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "复制嵌入代码"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "复制详情"

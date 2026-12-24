@@ -75,6 +75,12 @@ Under the tiles, Home leads with the newest release from an artist you
 follow, to open, save or play from its card. **Show all** beside Recently
 played opens the Recent list.
 
+## Sharing
+
+**Share** in the menu of a song, episode, album, playlist, artist or podcast
+copies its link, its Spotify URI, or the code that puts Spotify's embedded
+player on a web page.
+
 ## Podcasts on Home
 
 Since 0.10.0, Home has a **Your podcasts** shelf below Recently

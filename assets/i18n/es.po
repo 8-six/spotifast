@@ -682,6 +682,18 @@ msgstr "Ir al pódcast"
 msgid "Copy link"
 msgstr "Copiar enlace"
 
+#: src/ui/widgets.rs:1745
+msgid "Share"
+msgstr "Compartir"
+
+#: src/ui/widgets.rs:1752
+msgid "Copy Spotify URI"
+msgstr "Copiar URI de Spotify"
+
+#: src/ui/widgets.rs:1756
+msgid "Copy embed code"
+msgstr "Copiar código de inserción"
+
 #: src/ui/widgets.rs:1605
 msgid "Copy details"
 msgstr "Copiar detalles"

@@ -237,6 +237,21 @@ pub fn open_spotify_url(uri: &str) -> Option<String> {
     Some(format!("https://open.spotify.com/{kind}/{id}"))
 }
 
+/// The code that puts Spotify's embedded player for `uri` in a web page.
+/// `None` for a kind Spotify has no such player for.
+pub fn embed_code(uri: &str) -> Option<String> {
+    let kind = uri_kind(uri)?;
+    let height = match kind {
+        "track" | "episode" => 152,
+        "album" | "playlist" | "artist" | "show" => 352,
+        _ => return None,
+    };
+    let id = uri_id(uri)?;
+    Some(format!(
+        "<iframe src=\"https://open.spotify.com/embed/{kind}/{id}\" width=\"100%\" height=\"{height}\" frameborder=\"0\" allow=\"autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture\" loading=\"lazy\"></iframe>"
+    ))
+}
+
 /// The menu-bar shape for macOS: the circle with the play triangle punched
 /// out. macOS template images use only the alpha channel and paint the
 /// shape themselves, black in a light menu bar and white in a dark one.
@@ -749,6 +764,14 @@ mod tests {
             "Hi there & you"
         );
         assert_eq!(strip_html("ONE&#x2F;TWO&#x2F;THREE"), "ONE/TWO/THREE");
+    }
+
+    #[test]
+    fn an_embed_code_is_offered_only_where_spotify_has_a_player() {
+        let code = embed_code("spotify:track:abc").unwrap();
+        assert!(code.contains("https://open.spotify.com/embed/track/abc"));
+        assert_eq!(embed_code("spotify:user:abc"), None);
+        assert_eq!(embed_code("spotify:local:a:b:c:1"), None);
     }
 
     #[test]
