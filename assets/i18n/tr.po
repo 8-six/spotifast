@@ -79,7 +79,7 @@ msgstr "Çalma Listesi • {owner}"
 #: src/ui/sidebar.rs:997
 #, rust-format
 msgid "Playlist • Made for {name}"
-msgstr "Çalma listesi • {name} için hazırlandı"
+msgstr "Çalma Listesi • {name} için hazırlandı"
 
 #: src/ui/sidebar.rs:1035
 msgid "Hide sidebar (Ctrl+B)"
