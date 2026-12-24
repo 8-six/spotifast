@@ -73,8 +73,9 @@ at least 256 MB of the disk free. A list that cannot be read is renamed to
 `.json.unreadable`, its files are left where they are, and a new list starts.
 
 Spotifast trims the audio cache itself, removing the songs played longest
-ago; librespot's own limit is off. With the audio cache turned off, a song
-streamed is written and removed again within half a minute.
+ago; librespot's own limit is off. It only ever removes files named as
+librespot names them, and always keeps the four used most recently, so the
+song playing is never taken, also when the audio cache is turned off.
 
 **Clear audio** removes cached audio in the background, including when signed
 out or audio caching is disabled. It keeps the cache folder, sign-in, volume,

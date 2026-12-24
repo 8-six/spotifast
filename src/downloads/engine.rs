@@ -35,6 +35,8 @@ pub struct Pace {
     pub follow: Duration,
     /// How often the loop looks again with nothing to prompt it.
     pub tick: Duration,
+    /// How often finished files are checked to still be whole.
+    pub verify: Duration,
 }
 
 impl Default for Pace {
@@ -47,6 +49,7 @@ impl Default for Pace {
             attempts: 5,
             follow: Duration::from_secs(10 * 60),
             tick: Duration::from_secs(30),
+            verify: Duration::from_secs(5 * 60),
         }
     }
 }
@@ -79,17 +82,32 @@ struct Data {
 
 impl Data {
     fn referenced(&self, file: &str) -> bool {
-        self.others.contains(file)
-            || self
-                .library
-                .items
-                .values()
-                .any(|item| item.file.as_deref() == Some(file))
+        self.others.contains(file) || self.library.names(file)
     }
 
-    fn discard(&mut self, items: Vec<(String, Item)>) {
-        self.trash
-            .extend(items.into_iter().filter_map(|(_, item)| item.file));
+    /// Queues the files of dropped items for deletion and returns the bytes
+    /// that frees: what another item or account holds stays.
+    fn discard(&mut self, items: Vec<(String, Item)>) -> u64 {
+        let mut freed = 0;
+        for (_, item) in items {
+            let (size, part) = if item.state == State::Done {
+                (item.size, item.received)
+            } else {
+                (0, item.received)
+            };
+            for (file, bytes) in [
+                (item.file, size + if item.updating { 0 } else { part }),
+                (item.next, part),
+            ] {
+                if let Some(file) = file
+                    && !self.referenced(&file)
+                    && self.trash.insert(file)
+                {
+                    freed += bytes;
+                }
+            }
+        }
+        freed
     }
 }
 
@@ -175,18 +193,30 @@ impl Downloads {
         });
     }
 
-    pub fn remove(&self, uri: &str) {
+    /// Returns the bytes this frees on the disk.
+    pub fn remove(&self, uri: &str) -> u64 {
+        let mut freed = 0;
         self.change(|data| {
             let gone = data.library.remove(uri);
-            data.discard(gone);
+            freed = data.discard(gone);
         });
+        freed
     }
 
-    pub fn remove_all(&self) {
+    pub fn remove_all(&self) -> u64 {
+        let mut freed = 0;
         self.change(|data| {
             let gone = data.library.clear();
-            data.discard(gone);
+            freed = data.discard(gone);
         });
+        freed
+    }
+
+    /// Fetches again, at the streaming quality, what was downloaded at
+    /// another one: `uri`'s songs, or everything.
+    pub fn update(&self, uri: Option<&str>) {
+        let quality = self.shared.quality.load(Ordering::Relaxed);
+        self.change(|data| data.library.update(uri, quality));
     }
 
     /// The songs the app already knows a downloaded collection to hold.
@@ -229,13 +259,9 @@ impl Downloads {
         }
     }
 
-    /// The streaming quality, which downloads follow.
+    /// The streaming quality, which new downloads are fetched at.
     pub fn set_quality(&self, kbps: u16) {
-        if self.shared.quality.swap(kbps, Ordering::Relaxed) != kbps {
-            self.change(|data| {
-                data.library.requeue_other_quality(kbps);
-            });
-        }
+        self.shared.quality.store(kbps, Ordering::Relaxed);
     }
 
     pub fn set_player_busy(&self, busy: bool) {
@@ -342,7 +368,8 @@ fn load(files: &Files, account: &str) -> Loaded {
                     .library
                     .items
                     .into_values()
-                    .filter_map(|item| item.file),
+                    .flat_map(|item| [item.file, item.next])
+                    .flatten(),
             ),
             None => unreadable = true,
         }
@@ -373,21 +400,18 @@ fn load(files: &Files, account: &str) -> Loaded {
             if let Err(error) = files.publish(&file) {
                 log::warn!("could not give the player a download: {error}");
             }
+            item.received = item.next.as_deref().map_or(0, |next| files.received(next));
         } else {
             if item.state == State::Done {
                 item.state = State::Waiting;
             }
+            item.updating = false;
+            item.next = None;
             item.received = files.received(&file);
         }
     }
     if !unreadable {
-        files.sweep(|id| {
-            others.contains(id)
-                || library
-                    .items
-                    .values()
-                    .any(|item| item.file.as_deref() == Some(id))
-        });
+        files.sweep(|id| others.contains(id) || library.names(id));
     }
     Loaded {
         library,
@@ -482,11 +506,21 @@ impl<S: Source> Job<S> {
         Ok(())
     }
 
-    fn done(&self) -> Result<(), Stop> {
-        self.item(|item| {
+    /// `file` is whole and becomes the item's download.
+    fn done(&self, file: &str, size: u64, quality: u16) -> Result<(), Stop> {
+        let replaced = self.item(|item| {
+            let replaced = item.file.replace(file.to_owned()).filter(|old| old != file);
+            item.size = size;
+            item.quality = quality;
             item.state = State::Done;
+            item.updating = false;
+            item.next = None;
             item.received = 0;
+            replaced
         })?;
+        if let Some(old) = replaced {
+            lock(&self.shared.data).trash.insert(old);
+        }
         self.note();
         Ok(())
     }
@@ -496,18 +530,26 @@ impl<S: Source> Job<S> {
         let quality = self.shared.quality.load(Ordering::Relaxed);
         let audio = self.source.resolve(&self.uri, quality).await?;
         let file = audio.file.clone();
-        let (known, replaced) = self.item(|item| {
+        let (known, updating, replaced) = self.item(|item| {
+            item.title = audio.title;
+            item.subtitle = audio.subtitle;
+            item.image = audio.image;
+            item.duration_ms = audio.duration_ms;
+            // An update keeps the finished file until the new one is whole.
+            if item.state == State::Done && item.updating {
+                if item.file.as_deref() == Some(file.as_str()) {
+                    return (item.size, false, item.next.take());
+                }
+                let replaced = item.next.replace(file.clone()).filter(|old| *old != file);
+                return (0, true, replaced);
+            }
             let replaced = item.file.take().filter(|old| *old != file);
             if replaced.is_some() {
                 item.size = 0;
             }
             item.file = Some(file.clone());
             item.quality = quality;
-            item.title = audio.title;
-            item.subtitle = audio.subtitle;
-            item.image = audio.image;
-            item.duration_ms = audio.duration_ms;
-            (item.size, replaced)
+            (item.size, false, replaced)
         })?;
         if let Some(old) = replaced {
             lock(&self.shared.data).trash.insert(old);
@@ -517,10 +559,12 @@ impl<S: Source> Job<S> {
         let id = file.clone();
         if known > 0 && files.has(&id, known) {
             blocking(move || files.publish(&id)).await?;
-            return self.done();
+            return self.done(&file, known, quality);
         }
         let size = self.source.fetch(&file, 0, 1).await?.size;
-        self.item(|item| item.size = size)?;
+        if !updating {
+            self.item(|item| item.size = size)?;
+        }
         let (files, id) = (self.files.clone(), file.clone());
         let (has, mut received) = blocking(move || {
             // Another account's download, or a whole cached song.
@@ -538,7 +582,7 @@ impl<S: Source> Job<S> {
         })
         .await?;
         if has {
-            return self.done();
+            return self.done(&file, size, quality);
         }
         self.room_for(size, received).await?;
         while received < size {
@@ -562,7 +606,7 @@ impl<S: Source> Job<S> {
         }
         let (files, id) = (self.files.clone(), file.clone());
         match blocking(move || files.finish(&id, size)).await {
-            Ok(()) => self.done(),
+            Ok(()) => self.done(&file, size, quality),
             Err(Stop::Problem(Problem::NoSpace)) => Err(Stop::Problem(Problem::NoSpace)),
             Err(_) => Err(Stop::Again("the file did not arrive whole".into())),
         }
@@ -605,10 +649,20 @@ async fn fetch<S: Source>(job: Job<S>) -> Ended {
     match stopped {
         Err(Stop::Wait(wait)) => limited = Some(wait),
         Err(Stop::Problem(problem)) => {
-            if job
-                .item(|item| item.state = State::Problem(problem))
-                .is_ok()
-            {
+            let abandoned = job.item(|item| {
+                if item.state == State::Done && item.updating {
+                    // The finished file is still there and still counts.
+                    item.updating = false;
+                    item.received = 0;
+                    item.update_problem = Some(problem);
+                    item.next.take()
+                } else {
+                    item.state = State::Problem(problem);
+                    None
+                }
+            });
+            if let Ok(next) = abandoned {
+                lock(&job.shared.data).trash.extend(next);
                 job.note();
             }
         }
@@ -626,6 +680,7 @@ async fn drive<S: Source>(shared: Arc<Shared>, source: Arc<S>, files: Files, pac
     let mut resting_until: Option<Instant> = None;
     let mut followed: HashMap<String, Instant> = HashMap::new();
     let mut trimmed: Option<(Instant, u64)> = None;
+    let mut verified = Instant::now();
     loop {
         // Switch accounts only once nothing is writing for the old one.
         let (wanted, loaded) = {
@@ -646,9 +701,6 @@ async fn drive<S: Source>(shared: Arc<Shared>, source: Arc<S>, files: Files, pac
             match found {
                 Some(found) => {
                     data.library = found.library;
-                    data.changed |= data
-                        .library
-                        .requeue_other_quality(shared.quality.load(Ordering::Relaxed));
                     data.others = found.others;
                     data.unreadable = found.unreadable;
                 }
@@ -665,6 +717,10 @@ async fn drive<S: Source>(shared: Arc<Shared>, source: Arc<S>, files: Files, pac
         }
 
         empty_trash(&shared, &files).await;
+        if verified.elapsed() >= pace.verify {
+            verified = Instant::now();
+            verify(&shared, &files).await;
+        }
 
         let resting = resting_until.is_some_and(|until| until > Instant::now());
         if source.ready() && !resting {
@@ -723,6 +779,40 @@ async fn drive<S: Source>(shared: Arc<Shared>, source: Arc<S>, files: Files, pac
             () = tokio::time::sleep(rest.unwrap_or(pace.tick).min(pace.tick)) => {}
         }
     }
+}
+
+/// Checks, while the app runs, that every finished download is still whole
+/// and still where the player looks: one that is not is fetched again before
+/// it is played.
+async fn verify(shared: &Arc<Shared>, files: &Files) {
+    let finished: Vec<(String, u64)> = lock(&shared.data)
+        .library
+        .items
+        .values()
+        .filter(|item| item.state == State::Done)
+        .filter_map(|item| Some((item.file.clone()?, item.size)))
+        .collect();
+    let files = files.clone();
+    let lost = tokio::task::spawn_blocking(move || {
+        finished
+            .into_iter()
+            .filter(|(file, size)| !files.has(file, *size) || files.publish(file).is_err())
+            .map(|(file, _)| file)
+            .collect::<BTreeSet<_>>()
+    })
+    .await
+    .unwrap_or_default();
+    if lost.is_empty() {
+        return;
+    }
+    let mut data = lock(&shared.data);
+    for item in data.library.items.values_mut() {
+        if item.file.as_ref().is_some_and(|file| lost.contains(file)) {
+            item.state = State::Waiting;
+            item.updating = false;
+        }
+    }
+    data.changed = true;
 }
 
 async fn trim(files: &Files, limit: u64) {

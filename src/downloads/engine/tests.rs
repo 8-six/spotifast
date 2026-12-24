@@ -120,6 +120,7 @@ fn pace() -> Pace {
         attempts: 3,
         follow: Duration::from_millis(20),
         tick: Duration::from_millis(10),
+        verify: Duration::from_millis(30),
     }
 }
 
@@ -412,16 +413,82 @@ async fn two_accounts_share_files_but_not_lists() {
 }
 
 #[tokio::test]
-async fn a_new_quality_replaces_the_file_playback_no_longer_asks_for() {
+async fn another_quality_is_offered_and_the_old_file_stays_until_the_new_is_whole() {
     let rig = Rig::new("quality").await;
     rig.source.song("spotify:track:a", 10);
     rig.downloads.add("spotify:track:a", "A", None);
     rig.until_done("spotify:track:a").await;
+    let outdated = |rig: &Rig, quality| {
+        rig.downloads
+            .read(|library| library.count_outdated(None, quality))
+    };
     rig.downloads.set_quality(96);
+    tokio::time::sleep(Duration::from_millis(40)).await;
+    assert_eq!(outdated(&rig, 96), 1, "offered, not done on its own");
+    *lock(&rig.source.cut_after) = Some(4);
+    rig.downloads.update(None);
     let new = file_id("spotify:track:a@96");
+    rig.until(|rig| files(&rig.dir).received(&new) > 0 || outdated(rig, 96) == 1)
+        .await;
+    assert!(rig.has("spotify:track:a"), "the old file stays");
+    *lock(&rig.source.cut_after) = None;
+    rig.downloads.update(None);
     rig.until(|rig| files(&rig.dir).has(&new, 10) && !rig.has("spotify:track:a"))
         .await;
     rig.until_done("spotify:track:a").await;
+    assert_eq!(outdated(&rig, 96), 0);
+}
+
+#[tokio::test]
+async fn removing_says_what_it_frees() {
+    let rig = Rig::new("freed").await;
+    rig.source.song("spotify:track:a", 10);
+    rig.source
+        .list("spotify:album:x", &["spotify:track:a"], true);
+    rig.downloads.add("spotify:track:a", "A", None);
+    rig.downloads.add("spotify:album:x", "X", None);
+    rig.until_done("spotify:album:x").await;
+    assert_eq!(
+        rig.downloads.remove("spotify:track:a"),
+        0,
+        "the album holds it"
+    );
+    assert_eq!(rig.downloads.remove("spotify:album:x"), 10);
+}
+
+#[tokio::test]
+async fn a_file_cut_short_while_running_is_fetched_again() {
+    let rig = Rig::new("verify").await;
+    rig.source.song("spotify:track:a", 10);
+    rig.downloads.add("spotify:track:a", "A", None);
+    rig.until_done("spotify:track:a").await;
+    let cached = rig.cached("spotify:track:a");
+    std::fs::remove_file(&cached).unwrap();
+    std::fs::write(&cached, [0; 3]).unwrap();
+    rig.until(|rig| std::fs::read(rig.cached("spotify:track:a")).is_ok_and(|b| b.len() == 10))
+        .await;
+    let id = file_id("spotify:track:a");
+    let path = rig
+        .dir
+        .0
+        .join("downloads/audio")
+        .join(&id[..2])
+        .join(&id[2..]);
+    std::fs::remove_file(&path).unwrap();
+    std::fs::remove_file(&cached).unwrap();
+    rig.until(|rig| rig.has("spotify:track:a")).await;
+}
+
+#[tokio::test]
+async fn downloads_stay_playable_with_the_audio_cache_off() {
+    let rig = Rig::new("cache-off").await;
+    rig.source.song("spotify:track:a", 10);
+    rig.downloads.set_cache_limit(0);
+    rig.downloads.add("spotify:track:a", "A", None);
+    rig.until_done("spotify:track:a").await;
+    // Eviction runs again and again during a session.
+    tokio::time::sleep(Duration::from_millis(60)).await;
+    assert!(rig.cached("spotify:track:a").exists());
 }
 
 #[tokio::test]

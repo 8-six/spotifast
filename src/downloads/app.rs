@@ -2,6 +2,7 @@
 //! settings allow.
 
 use crate::app::App;
+use crate::i18n::gettext;
 use crate::model::Page;
 
 use super::index::LIKED;
@@ -11,7 +12,10 @@ const MIB: u64 = 1024 * 1024;
 /// What a control asks of the downloads.
 #[derive(Clone, Debug, PartialEq)]
 pub enum DownloadAction {
-    Add { uri: String, name: String },
+    Add {
+        uri: String,
+        name: String,
+    },
     Remove(String),
     Pause(String),
     Resume(String),
@@ -20,22 +24,33 @@ pub enum DownloadAction {
     ResumeAll,
     RetryAll,
     RemoveAll,
+    /// Fetch again at the streaming quality; `None` for everything.
+    Update(Option<String>),
 }
 
 impl App {
     /// Shown at once: the queue changes its list before this returns.
     pub(crate) fn apply_download(&mut self, action: DownloadAction) {
         let downloads = self.backend.downloads();
+        let mut freed = 0;
         match action {
             DownloadAction::Add { uri, name } => downloads.add(&uri, &name, None),
-            DownloadAction::Remove(uri) => downloads.remove(&uri),
+            DownloadAction::Remove(uri) => freed = downloads.remove(&uri),
             DownloadAction::Pause(uri) => downloads.pause(&uri),
             DownloadAction::Resume(uri) => downloads.resume(&uri),
             DownloadAction::Retry(uri) => downloads.retry(&uri),
             DownloadAction::PauseAll => downloads.pause_all(),
             DownloadAction::ResumeAll => downloads.resume_all(),
             DownloadAction::RetryAll => downloads.retry_all(),
-            DownloadAction::RemoveAll => downloads.remove_all(),
+            DownloadAction::RemoveAll => freed = downloads.remove_all(),
+            DownloadAction::Update(uri) => downloads.update(uri.as_deref()),
+        }
+        if freed > 0 {
+            self.toast(
+                // Translators: {size} is a size, such as "12 MB".
+                gettext(self.locale, "Download removed. {size} freed.")
+                    .replace("{size}", &crate::storage::format_bytes(freed)),
+            );
         }
         // The Storage page's cache size counts what downloads no longer hold.
         self.storage_usage.invalidate();
