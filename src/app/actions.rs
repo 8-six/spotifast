@@ -1208,6 +1208,17 @@ impl App {
                 self.settings.theme = choice;
                 self.settings.custom_theme = None;
                 self.settings.custom_theme_cache = None;
+                self.settings.dynamic_theme = false;
+                self.mark_settings_dirty();
+                ctx.set_theme(self.theme_preference());
+                self.apply_theme(ctx);
+            }
+            Action::SetCoverTheme => {
+                // Light or dark stays as last chosen: the cover only colours
+                // it.
+                self.settings.custom_theme = None;
+                self.settings.custom_theme_cache = None;
+                self.settings.dynamic_theme = true;
                 self.mark_settings_dirty();
                 ctx.set_theme(self.theme_preference());
                 self.apply_theme(ctx);
@@ -1222,6 +1233,7 @@ impl App {
                 if let Some(theme) = self.custom_themes.find(&filename) {
                     self.settings.custom_theme_cache = Some(theme.clone());
                     self.settings.custom_theme = Some(filename);
+                    self.settings.dynamic_theme = false;
                     self.mark_settings_dirty();
                     ctx.set_theme(self.theme_preference());
                     self.apply_theme(ctx);
