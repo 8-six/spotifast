@@ -4348,29 +4348,3 @@ msgstr "トップアルバム"
 #: src/ui/stats.rs:353
 msgid "Top songs"
 msgstr "トップソング"
-
-#~ msgid ""
-#~ "Spotify's own player, running on this computer. Spotifast sets it up and "
-#~ "keeps it updated."
-#~ msgstr ""
-#~ "このコンピューターで動作するSpotify純正のプレーヤーです。設定と更新は"
-#~ "Spotifastが行います。"
-
-#~ msgid "Get your personal key from Spotify."
-#~ msgstr "Spotifyから個人用のキーを取得します。"
-
-#~ msgid "Spotifast downloads the player."
-#~ msgstr "Spotifastがプレーヤーをダウンロードします。"
-
-#~ msgid "Choose it once in the Spotify app."
-#~ msgstr "Spotifyアプリで1回選択します。"
-
-#~ msgid "Requires Spotify Premium."
-#~ msgstr "Spotify Premiumが必要です。"
-
-#, rust-format
-#~ msgid ""
-#~ "Tracks played here are stored in {file}. This file is never uploaded."
-#~ msgstr ""
-#~ "ここで再生した曲は{file}に保存されます。このファイルがアップロードされるこ"
-#~ "とはありません。"

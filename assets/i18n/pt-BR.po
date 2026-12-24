@@ -4374,28 +4374,3 @@ msgstr "Álbuns mais ouvidos"
 #: src/ui/stats.rs:353
 msgid "Top songs"
 msgstr "Músicas mais ouvidas"
-
-#~ msgid ""
-#~ "Spotify's own player, running on this computer. Spotifast sets it up and "
-#~ "keeps it updated."
-#~ msgstr ""
-#~ "O player oficial do Spotify, neste computador. O Spotifast o configura e "
-#~ "o mantém atualizado."
-
-#~ msgid "Get your personal key from Spotify."
-#~ msgstr "Obtenha sua chave pessoal no Spotify."
-
-#~ msgid "Spotifast downloads the player."
-#~ msgstr "O Spotifast baixa o player."
-
-#~ msgid "Choose it once in the Spotify app."
-#~ msgstr "Escolha-o uma vez no app do Spotify."
-
-#~ msgid "Requires Spotify Premium."
-#~ msgstr "Requer o Spotify Premium."
-
-#, rust-format
-#~ msgid ""
-#~ "Tracks played here are stored in {file}. This file is never uploaded."
-#~ msgstr ""
-#~ "As faixas tocadas aqui ficam em {file}. Este arquivo nunca é enviado."

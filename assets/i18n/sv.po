@@ -4340,27 +4340,3 @@ msgstr "Toppalbum"
 #: src/ui/stats.rs:353
 msgid "Top songs"
 msgstr "Topplåtar"
-
-#~ msgid ""
-#~ "Spotify's own player, running on this computer. Spotifast sets it up and "
-#~ "keeps it updated."
-#~ msgstr ""
-#~ "Spotifys egen spelare, som körs på den här datorn. Spotifast ställer in "
-#~ "den och håller den uppdaterad."
-
-#~ msgid "Get your personal key from Spotify."
-#~ msgstr "Hämta din personliga nyckel från Spotify."
-
-#~ msgid "Spotifast downloads the player."
-#~ msgstr "Spotifast hämtar spelaren."
-
-#~ msgid "Choose it once in the Spotify app."
-#~ msgstr "Välj den en gång i Spotify-appen."
-
-#~ msgid "Requires Spotify Premium."
-#~ msgstr "Kräver Spotify Premium."
-
-#, rust-format
-#~ msgid ""
-#~ "Tracks played here are stored in {file}. This file is never uploaded."
-#~ msgstr "Låtar som spelas här lagras i {file}. Filen laddas aldrig upp."
