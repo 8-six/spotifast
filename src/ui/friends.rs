@@ -96,6 +96,23 @@ pub fn overlay(app: &mut App, ctx: &egui::Context, page: egui::Rect) {
         .order(egui::Order::Foreground)
         .fixed_pos(rect.min)
         .show(ctx, |ui| {
+            // Arrives from the right, over the page it covers.
+            let arrived = crate::motion::appear(
+                ui.ctx(),
+                egui::Id::unique("friends-overlay-arrival"),
+                crate::motion::EMPHASIS,
+            );
+            if arrived < 1.0 {
+                ui.multiply_opacity(arrived);
+                let slide = egui::emath::TSTransform::from_translation(egui::vec2(
+                    4.0 * crate::motion::RISE * (1.0 - arrived),
+                    0.0,
+                ));
+                ui.ctx().set_transform_layer(ui.layer_id(), slide);
+            } else {
+                ui.ctx()
+                    .set_transform_layer(ui.layer_id(), egui::emath::TSTransform::IDENTITY);
+            }
             let outer = ui
                 .allocate_exact_size(rect.size(), Sense::click())
                 .0
