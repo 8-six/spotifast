@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 06:43+0000\n"
+"POT-Creation-Date: 2026-12-24 07:03+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Italian\n"
@@ -30,6 +30,7 @@ msgstr "Riproduci {name}"
 
 #: src/ui/sidebar.rs:309 src/app/playback_queue/tests.rs:2516
 #: src/app/resume.rs:86 src/ui/collection.rs:3423 src/ui/collection.rs:3684
+#: src/ui/downloads.rs:294
 msgid "Playlist"
 msgstr "Playlist"
 
@@ -37,6 +38,7 @@ msgstr "Playlist"
 #: src/app/playback_queue/tests.rs:2521 src/app/resume.rs:60
 #: src/ui/artist.rs:439 src/ui/artist.rs:460 src/ui/artist.rs:570
 #: src/ui/collection.rs:3677 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/downloads.rs:281
 msgid "Liked Songs"
 msgstr "Brani che ti piacciono"
 
@@ -81,103 +83,103 @@ msgstr "Playlist • {owner}"
 msgid "Playlist • Made for {name}"
 msgstr "Playlist • Creata per {name}"
 
-#: src/ui/sidebar.rs:1054
+#: src/ui/sidebar.rs:1159
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "Nascondi barra laterale (Ctrl+B)"
 
-#: src/ui/sidebar.rs:1055
+#: src/ui/sidebar.rs:1160
 msgid "Hide sidebar (Cmd+B)"
 msgstr "Nascondi barra laterale (Cmd+B)"
 
-#: src/ui/sidebar.rs:1064
+#: src/ui/sidebar.rs:1169
 msgid "Show as list"
 msgstr "Mostra come elenco"
 
-#: src/ui/sidebar.rs:1066
+#: src/ui/sidebar.rs:1171
 msgid "Show as grid"
 msgstr "Mostra come griglia"
 
-#: src/ui/sidebar.rs:1079
+#: src/ui/sidebar.rs:1184
 msgid "Create a playlist"
 msgstr "Crea una playlist"
 
-#: src/ui/sidebar.rs:1095
+#: src/ui/sidebar.rs:1200
 msgid "Search Your Library"
 msgstr "Cerca nella libreria"
 
-#: src/ui/sidebar.rs:1111
+#: src/ui/sidebar.rs:1216
 msgid "Library"
 msgstr "Libreria"
 
-#: src/ui/sidebar.rs:1132 src/app/api_events.rs:1538 src/model.rs:859
+#: src/ui/sidebar.rs:1237 src/app/api_events.rs:1538 src/model.rs:859
 #: src/ui/search.rs:672
 msgid "Playlists"
 msgstr "Playlist"
 
-#: src/ui/sidebar.rs:1133 src/model.rs:858 src/model.rs:1029
+#: src/ui/sidebar.rs:1238 src/model.rs:858 src/model.rs:1029
 #: src/ui/library.rs:17 src/ui/search.rs:600
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:1134 src/model.rs:857 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1239 src/model.rs:857 src/ui/library.rs:22
 #: src/ui/search.rs:533
 msgid "Artists"
 msgstr "Artisti"
 
-#: src/ui/sidebar.rs:1135 src/model.rs:860 src/ui/home.rs:112
+#: src/ui/sidebar.rs:1240 src/model.rs:860 src/ui/home.rs:112
 #: src/ui/library.rs:27 src/ui/search.rs:722
 msgid "Podcasts"
 msgstr "Podcast"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1144
+#: src/ui/sidebar.rs:1249
 msgid "By You"
 msgstr "Da te"
 
 #. Translators: Library filter for what is downloaded.
-#: src/ui/sidebar.rs:1157
+#: src/ui/sidebar.rs:1262 src/ui/downloads.rs:70
 msgid "Downloaded"
 msgstr "Scaricato"
 
-#: src/ui/sidebar.rs:1202
+#: src/ui/sidebar.rs:1307
 msgid "Search in Your Library"
 msgstr "Cerca nella tua libreria"
 
-#: src/ui/sidebar.rs:1319 src/ui/widgets.rs:1597 src/app/resume.rs:121
+#: src/ui/sidebar.rs:1428 src/ui/widgets.rs:1597 src/app/resume.rs:121
 #: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:1097
 #: src/ui/library.rs:106 src/ui/search.rs:168 src/ui/search.rs:498
 msgid "Artist"
 msgstr "Artista"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1357 src/ui/search.rs:262
+#: src/ui/sidebar.rs:1466 src/ui/search.rs:262
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1421 src/app/start_play.rs:424
+#: src/ui/sidebar.rs:1552 src/app/start_play.rs:424
 msgid "Nothing here yet."
 msgstr "Ancora niente qui."
 
-#: src/ui/sidebar.rs:1423
+#: src/ui/sidebar.rs:1554
 msgid "No matches."
 msgstr "Nessun risultato."
 
-#: src/ui/sidebar.rs:2071
+#: src/ui/sidebar.rs:2211
 msgid "Sort by recently played"
 msgstr "Ordina per ascoltati di recente"
 
-#: src/ui/sidebar.rs:2090 src/ui/player_bar.rs:891 src/ui/widgets.rs:1639
+#: src/ui/sidebar.rs:2230 src/ui/player_bar.rs:891 src/ui/widgets.rs:1639
 #: src/ui/artist.rs:819 src/ui/collection.rs:379 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:387
 msgid "Play"
 msgstr "Riproduci"
 
-#: src/ui/sidebar.rs:2108
+#: src/ui/sidebar.rs:2248
 msgid "Unpin"
 msgstr "Non fissare più"
 
-#: src/ui/sidebar.rs:2110
+#: src/ui/sidebar.rs:2250
 msgid "Pin to top"
 msgstr "Fissa in alto"
 
@@ -268,7 +270,7 @@ msgid "Previous"
 msgstr "Precedente"
 
 #: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3639
-#: src/app/liked_songs.rs:192 src/ui/collection.rs:1278
+#: src/app/liked_songs.rs:192 src/ui/collection.rs:1278 src/ui/skeleton.rs:80
 msgid "Loading…"
 msgstr "Caricamento…"
 
@@ -1279,11 +1281,11 @@ msgid "Radio"
 msgstr "Radio"
 
 #: src/app/resume.rs:102 src/api/models.rs:299 src/ui/artist.rs:654
-#: src/ui/prerelease.rs:78
+#: src/ui/prerelease.rs:78 src/ui/downloads.rs:293
 msgid "Album"
 msgstr "Album"
 
-#: src/app/resume.rs:140 src/ui/show.rs:191
+#: src/app/resume.rs:140 src/ui/show.rs:191 src/ui/downloads.rs:295
 msgid "Podcast"
 msgstr "Podcast"
 
@@ -1669,30 +1671,30 @@ msgctxt "settings"
 msgid "System"
 msgstr "Sistema"
 
-#: src/ui/settings/mod.rs:417
+#: src/ui/settings/mod.rs:424
 msgid "Apply and restart playback"
 msgstr "Applica e riavvia la riproduzione"
 
-#: src/ui/settings/mod.rs:425
+#: src/ui/settings/mod.rs:432
 msgid "Restart local playback to apply these settings."
 msgstr "Riavvia la riproduzione locale per applicare queste impostazioni."
 
-#: src/ui/settings/mod.rs:521 src/ui/keys.rs:347 src/ui/topbar.rs:528
+#: src/ui/settings/mod.rs:528 src/ui/keys.rs:347 src/ui/topbar.rs:528
 #: src/ui/topbar.rs:596
 msgid "Settings"
 msgstr "Impostazioni"
 
-#: src/ui/settings/mod.rs:530
+#: src/ui/settings/mod.rs:537
 msgid "Search settings"
 msgstr "Cerca nelle impostazioni"
 
 #. Translators: {query} is the text typed into the settings search field.
-#: src/ui/settings/mod.rs:612
+#: src/ui/settings/mod.rs:619
 #, rust-format
 msgid "No settings for “{query}”"
 msgstr "Nessuna impostazione per “{query}”"
 
-#: src/ui/settings/mod.rs:613
+#: src/ui/settings/mod.rs:620
 msgid "Try fewer words, or check the spelling."
 msgstr "Prova con meno parole o controlla l’ortografia."
 
@@ -1998,15 +2000,17 @@ msgstr ""
 "Gli accessi vengono salvati nell’archivio credenziali del sistema, se "
 "disponibile."
 
-#: src/ui/settings/storage.rs:103 src/ui/topbar.rs:536
+#: src/ui/settings/storage.rs:103 src/ui/topbar.rs:536 src/ui/downloads.rs:463
 msgid "Downloads"
 msgstr "Download"
 
 #: src/ui/settings/storage.rs:112
 msgid "Downloaded songs play from this computer but need a connection to play."
-msgstr "I brani scaricati vengono riprodotti da questo computer, ma serve una connessione."
+msgstr ""
+"I brani scaricati vengono riprodotti da questo computer, ma serve una "
+"connessione."
 
-#: src/ui/settings/storage.rs:115 src/ui/dialogs.rs:83
+#: src/ui/settings/storage.rs:115 src/ui/dialogs.rs:83 src/ui/downloads.rs:563
 msgid "Remove all"
 msgstr "Rimuovi tutto"
 
@@ -2016,7 +2020,9 @@ msgstr "Qualità dei download"
 
 #: src/ui/settings/storage.rs:124
 msgid "A downloaded song plays at this quality, whatever you stream at."
-msgstr "Un brano scaricato viene riprodotto con questa qualità, qualunque sia quella dello streaming."
+msgstr ""
+"Un brano scaricato viene riprodotto con questa qualità, qualunque sia quella "
+"dello streaming."
 
 #: src/ui/settings/storage.rs:127
 msgid "Same as streaming"
@@ -3077,7 +3083,9 @@ msgstr "Rimuovere tutti i download?"
 msgid ""
 "The downloaded files are deleted from this computer. Your library and "
 "playlists stay as they are."
-msgstr "I file scaricati vengono eliminati da questo computer. La libreria e le playlist restano invariate."
+msgstr ""
+"I file scaricati vengono eliminati da questo computer. La libreria e le "
+"playlist restano invariate."
 
 #: src/ui/dialogs.rs:91 src/ui/dialogs.rs:144 src/ui/dialogs.rs:187
 #: src/ui/dialogs.rs:462 src/ui/dialogs.rs:643 src/ui/login.rs:264
@@ -3932,7 +3940,7 @@ msgstr "Preparazione al riavvio…"
 msgid "Download from GitHub"
 msgstr "Scarica da GitHub"
 
-#: src/ui/update.rs:212
+#: src/ui/update.rs:212 src/ui/downloads.rs:145 src/ui/downloads.rs:383
 msgid "Retry download"
 msgstr "Riprova il download"
 
@@ -4176,3 +4184,106 @@ msgstr ""
 "questo PC o macchina virtuale non lo fornisce. Installa il driver grafico, "
 "oppure attiva l’accelerazione GPU della macchina virtuale. Aprire {url} per "
 "saperne di più?"
+
+#. Translators: {size} is a size, such as "12 MB".
+#: src/downloads/app.rs:51
+#, rust-format
+msgid "Download removed. {size} freed."
+msgstr "Download rimosso. {size} liberati."
+
+#: src/ui/downloads.rs:26
+msgid "Spotify does not offer this to your account"
+msgstr "Spotify non offre questo al tuo account"
+
+#: src/ui/downloads.rs:28
+msgid "Not enough free space on the disk"
+msgstr "Spazio libero su disco insufficiente"
+
+#: src/ui/downloads.rs:29
+msgid "The download space limit is reached"
+msgstr "Limite di spazio per i download raggiunto"
+
+#. Translators: {done} and {total} are counts of songs.
+#: src/ui/downloads.rs:38
+#, rust-format
+msgid "{done} of {total}"
+msgstr "{done} di {total}"
+
+#: src/ui/downloads.rs:52
+msgid "Preparing download…"
+msgstr "Preparazione del download…"
+
+#: src/ui/downloads.rs:60
+msgid "Downloading…"
+msgstr "Download in corso…"
+
+#: src/ui/downloads.rs:65
+msgid "Download paused"
+msgstr "Download in pausa"
+
+#: src/ui/downloads.rs:78
+msgid "Download again at this quality"
+msgstr "Scarica di nuovo con questa qualità"
+
+#: src/ui/downloads.rs:100
+msgid "Downloaded with its playlist or album"
+msgstr "Scaricato con la sua playlist o il suo album"
+
+#: src/ui/downloads.rs:107 src/ui/downloads.rs:191
+msgid "Download"
+msgstr "Scarica"
+
+#: src/ui/downloads.rs:125 src/ui/downloads.rs:373
+msgid "Pause download"
+msgstr "Metti in pausa il download"
+
+#: src/ui/downloads.rs:135 src/ui/downloads.rs:378
+msgid "Resume download"
+msgstr "Riprendi il download"
+
+#: src/ui/downloads.rs:164 src/ui/downloads.rs:364
+msgid "Remove download"
+msgstr "Rimuovi download"
+
+#: src/ui/downloads.rs:428
+msgid "Other quality"
+msgstr "Altra qualità"
+
+#: src/ui/downloads.rs:472
+msgid "Downloads are not available"
+msgstr "I download non sono disponibili"
+
+#: src/ui/downloads.rs:475
+msgid "They need Premium and Spotifast's own player, not Soloist."
+msgstr "Richiedono Premium e il player di Spotifast, non Soloist."
+
+#: src/ui/downloads.rs:491
+#, rust-format
+msgid ""
+"Downloads play from this computer but need a connection to play. {size} used."
+msgstr "I download vengono riprodotti da questo computer, ma serve una connessione. {size} usati."
+
+#: src/ui/downloads.rs:508
+msgid "Nothing downloaded yet"
+msgstr "Ancora nessun download"
+
+#: src/ui/downloads.rs:511
+msgid "Download songs, albums, playlists and episodes from their menus."
+msgstr "Scarica brani, album, playlist ed episodi dai loro menu."
+
+#: src/ui/downloads.rs:528
+msgid "Resume all"
+msgstr "Riprendi tutto"
+
+#: src/ui/downloads.rs:540
+msgid "Pause all"
+msgstr "Metti tutto in pausa"
+
+#: src/ui/downloads.rs:552
+msgid "Retry all"
+msgstr "Riprova tutto"
+
+#: src/ui/downloads.rs:587
+#, rust-format
+msgid "Downloads made at another quality than the download quality: {count}"
+msgstr "Download con una qualità diversa da quella scelta: {count}"
