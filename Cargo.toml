@@ -162,6 +162,8 @@ rodio = { version = "0.21", default-features = false }
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "json", "gzip", "http2", "blocking", "socks", "system-proxy", "query", "form"] }
 # Same System-proxy matcher reqwest uses, so local playback follows the same
 # HTTP proxy (environment, and the OS proxy on macOS and Windows).
+# Reads a CDN answer's body for downloads; already in the tree through hyper.
+http-body-util = "0.1"
 hyper-util = { version = "0.1", default-features = false, features = ["client-proxy", "client-proxy-system"] }
 http = "1"
 # `fs` is used by the playlist cache in `backend.rs`. On Linux the MPRIS
