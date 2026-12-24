@@ -21,7 +21,7 @@ Songs, or a radio named after the song, playlist, album, or artist it is
 based on, which opens the radio's page. The line shows only while a song is
 playing from somewhere Spotify reports.
 
-These are the rules the app follows. The queue tests in `src/app.rs`
+These are the rules the app follows. The queue tests under `src/app/`
 check every one of them.
 
 Starting and resuming are separate actions. With Shuffle off, a playlist's

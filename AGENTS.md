@@ -20,7 +20,7 @@ These instructions add implementation constraints for coding agents.
 ## Architecture
 
 - `src/ui/` draws views and emits `Action`s. Apply actions after drawing in
-  `src/app.rs`; do not mutate application state from inside a borrowed view.
+  `src/app/` (`actions.rs`); do not mutate application state from inside a borrowed view.
 - Network and playback work belongs on the runtime in `src/backend.rs` or in
   the player engine in `src/player.rs`, never as blocking work on the UI
   thread.
@@ -56,7 +56,7 @@ These instructions add implementation constraints for coding agents.
 Read `docs/_reference/how-it-connects.md` before changing authentication,
 Spotify requests, Connect, credential storage, or network behaviour. Read
 `docs/_reference/queue.md` before touching the queue: its rules are the
-contract, and the queue tests in `src/app.rs` enforce them. Read the
+contract, and the queue tests under `src/app/` enforce them. Read the
 nearby module tests before changing a state machine or API fallback.
 
 `docs/_reference/what-spotify-allows.md` lists what the Web API, the
