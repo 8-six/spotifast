@@ -1091,8 +1091,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     });
     ui.add_space(6.0);
 
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(6.0, 6.0);
+    // One line that scrolls sideways, fading at the edge it goes past.
+    super::widgets::chip_row(ui, filter_id.with("row"), palette.panel, |ui| {
+        ui.spacing_mut().item_spacing.x = 6.0;
         for (value, label) in [
             (Filter::Playlists, gettext(locale, "Playlists")),
             (Filter::Albums, gettext(locale, "Albums")),

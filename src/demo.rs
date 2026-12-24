@@ -3705,6 +3705,8 @@ mod tests {
     #[test]
     fn the_podcasts_shelf_leaves_out_audiobooks() {
         let (ctx, mut app) = accessible_app("library-podcasts-audiobooks");
+        // Wide enough for every filter chip: the row scrolls in a narrow one.
+        app.settings.sidebar_width = 500.0;
         let view = crate::ui::sidebar::show;
         view_frame(&ctx, &mut app, vec![], view);
         let painted = view_frame(&ctx, &mut app, vec![], view);
@@ -4164,6 +4166,7 @@ mod tests {
         ] {
             let (ctx, mut app) = accessible_app(&format!("library-sort-paging-{shelf:?}"));
             let view = crate::ui::sidebar::show;
+            app.settings.sidebar_width = 500.0;
             app.settings.library_sort.insert(shelf, LibrarySort::Name);
             app.library.albums.next_offset = Some(50);
             app.library.artists.complete = false;
@@ -4503,7 +4506,7 @@ mod tests {
     fn clearing_the_global_search_stays_on_the_current_page() {
         use egui::accesskit::{Action as AccessibleAction, Role};
         let (ctx, mut app) = accessible_app("global-search-clear");
-        app.open(Page::Home);
+        app.open(Page::Search);
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
         assert!(!app.search.query.is_empty());
@@ -4527,8 +4530,8 @@ mod tests {
         }
         assert!(app.search.query.is_empty());
         assert!(
-            matches!(app.page(), Page::Home),
-            "clearing must not open the search page"
+            matches!(app.page(), Page::Search),
+            "clearing stays where it was"
         );
         assert!(
             ctx.memory(|memory| memory.has_focus(egui::Id::unique("global-search"))),
@@ -4569,9 +4572,8 @@ mod tests {
         );
         // Clearing the field brings every row back.
         let tree = accessible_frame(&ctx, &mut app, vec![]);
-        // The populated demo also has a global search, with its own Clear
-        // button. Accessibility tree order does not identify which field a
-        // button belongs to. Click the one beside the Settings input.
+        // Away from Search the global field rests empty, so only the
+        // Settings input has a Clear button.
         let field = accessible_node(&tree, "Search settings", Role::TextInput);
         let field_bounds = tree
             .nodes
@@ -4587,7 +4589,7 @@ mod tests {
             .iter()
             .filter(|(_, node)| node.label() == Some("Clear") && node.role() == Role::Button)
             .collect();
-        assert_eq!(clear_buttons.len(), 2, "both searches have a Clear button");
+        assert_eq!(clear_buttons.len(), 1, "an old query is not shown here");
         let clear = clear_buttons
             .iter()
             .find(|(_, node)| {

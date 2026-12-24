@@ -382,12 +382,21 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             let selected = egui::TextEdit::load_state(ui.ctx(), id)
                 .and_then(|state| state.cursor.char_range())
                 .is_some_and(|range| !range.is_empty());
+            // Elsewhere the field rests empty: an old query in the bar reads
+            // as part of the page. It is kept, and shows again on Search.
+            let showing =
+                matches!(app.page(), Page::Search) || ui.memory(|memory| memory.has_focus(id));
+            let mut resting = String::new();
             let response = super::widgets::search_field(
                 ui,
                 &palette,
                 app.locale,
                 id,
-                &mut app.search.query,
+                if showing {
+                    &mut app.search.query
+                } else {
+                    &mut resting
+                },
                 &gettext(locale, "What do you want to play?"),
                 search_width,
             );
