@@ -120,6 +120,12 @@ including its rate limits. It goes to a shared grant from before 0.14.2
 while one is signed in, and otherwise to the personal app, which Spotify may
 refuse it. A different account's playback
 session never supplies this list.
+
+Songs that have to be looked up together, pasted song links and the copies of a
+liked song in loaded playlists, are read with `GET /tracks?ids=`, up to 50 in a
+request. Spotify removed that read from Development Mode apps in February 2026
+and returned it to them in December 2026; an app it refuses with 403 or 404
+reads the songs one at a time instead.
 An explicitly empty ranking is kept. If a nonempty ranking resolves to no
 tracks, the Web API gets its turn rather than showing a false empty answer.
 If Popular was requested before the session connected and failed, Spotifast

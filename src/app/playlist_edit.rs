@@ -455,6 +455,7 @@ impl App {
             found: HashMap::new(),
             missing: HashSet::new(),
         };
+        let mut unread = Vec::new();
         for uri in paste.uris.clone() {
             if paste.found.contains_key(&uri) || paste.missing.contains(&uri) {
                 continue;
@@ -463,12 +464,15 @@ impl App {
                 paste.found.insert(uri, item);
             } else if let Some(id) = uri.strip_prefix("spotify:track:").map(str::to_string) {
                 if self.track_requests.insert(id.clone()) {
-                    self.backend.api(ApiRequest::Track { id });
+                    unread.push(id);
                 }
             } else {
                 // Episodes are only added from what this app has shown.
                 paste.missing.insert(uri);
             }
+        }
+        if !unread.is_empty() {
+            self.backend.api(ApiRequest::Tracks { ids: unread });
         }
         self.pending_pastes.push(paste);
         self.finish_pastes();
