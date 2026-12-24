@@ -23,6 +23,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Last session | `~/.local/state/spotifast/session.json` | Yes |
 | Play history | `~/.local/state/spotifast/history.json` | Yes |
 | Audio cache | `~/.cache/spotifast/audio/` | Always |
+| Downloads | `~/.local/state/spotifast/downloads/` | To drop every download; prefer Remove all |
 | Artwork cache | `~/.cache/spotifast/art/` | Always |
 | Lyrics cache | `~/.cache/spotifast/lyrics/` | Always |
 | Account-scoped playlist page cache | `~/.cache/spotifast/playlists/<account-id>/` | Always |
@@ -57,6 +58,23 @@ compression and files still open during playback can affect the disk space
 actually freed. Clear history saves an empty history file rather than deleting
 the file. Sign-in credentials are managed by the system and have no file-size
 estimate here.
+
+**Downloads** are kept in the state folder, not the caches, so clearing
+caches never removes them. `downloads/audio/` holds Spotify's audio files,
+still encrypted, `downloads/partial/` the unfinished ones, and
+`downloads/index/` one list per account. A finished file is hard linked into
+the audio cache, where the player finds it (copied instead if the two
+folders are on different disks). Clear audio, the audio cache's space limit
+and turning the cache off leave downloads alone, and a cached song becomes a
+download without being fetched again. Signing out keeps the files; each
+account sees only its own list. Settings > Storage shows the space
+downloads take, sets a limit for them and removes them all. A download keeps
+at least 256 MB of the disk free. A list that cannot be read is renamed to
+`.json.unreadable`, its files are left where they are, and a new list starts.
+
+Spotifast trims the audio cache itself, removing the songs played longest
+ago; librespot's own limit is off. With the audio cache turned off, a song
+streamed is written and removed again within half a minute.
 
 **Clear audio** removes cached audio in the background, including when signed
 out or audio caching is disabled. It keeps the cache folder, sign-in, volume,
@@ -385,6 +403,7 @@ main fields are:
 | `podcast_speed` | `100` | How fast podcast episodes play in the built-in player, in percent from 50 to 300 |
 | `audio_device` | `null` | The output local playback uses, by the id of a device **Audio output** in the device picker lists: PipeWire's or PulseAudio's node name or an ALSA PCM on Linux, the WASAPI endpoint id on Windows, the CoreAudio UID on macOS. `null` is the system default. A device that is not there plays through the default. A name saved by 0.13.3 or earlier opens the output that still has it and is replaced by its id once music plays there; any other name plays through the default and is kept until another choice. The `audio_backend` older versions saved is ignored and no longer written |
 | `audio_cache_mb` | `1024` | On-disk audio cache budget |
+| `download_limit_mb` | `0` | Space downloads may take, in MiB; 0 for no limit |
 | `local_files_folder` | `null` | Folder, with its subfolders, that a playlist's local files play from |
 | `theme` | `system` | Follow the system appearance by default; explicit `dark` and `light` choices remain available |
 | `language` | `system` | Since 0.10.0: the interface language. `system` follows the operating system's preferred languages and falls back to English; a tag such as `es`, `de-DE`, `pt-BR` or `zh-Hant` selects that language. An unknown tag follows the system |

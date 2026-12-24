@@ -27,8 +27,10 @@ current release.
   directory. A copy started from the Windows ZIP keeps them, its state and
   its caches in `spotifast-data` next to it, so anyone who can read that
   folder, on a shared USB drive say, can read them.
-- **Caches.** Downloaded audio, artwork, lyrics and library metadata live in
+- **Caches.** Streamed audio, artwork, lyrics and library metadata live in
   the cache directory and can be deleted at any time.
+- **Downloads.** Music and podcasts you download are kept in the state
+  directory as Spotify sent them, still encrypted, until you remove them.
 - **Log.** `spotifast.log` records errors and diagnostics. It stays on your
   computer and never contains credentials; share it only if you choose to
   attach it to a bug report.

@@ -403,6 +403,22 @@ playlist, such as Release Radar, also checks it unless that happened in the
 last minute. A check reads the playlist's details once, and its songs again
 only when Spotify reports a new version.
 
+## Downloads
+
+Downloads use the playback session, not the Web API, so they spend none of
+its quota. Song lists come from the session's playlist, album and show
+metadata, and Liked Songs from the account's collection set. Each file is
+found by its id (`storage-resolve`) and fetched from Spotify's CDN in
+512 KiB ranges, the addresses playback streams from. No audio key is
+requested.
+
+At most two files download at once, with a short rest between ranges, and
+none while the player is loading a song. A `429` answer stops the queue for
+the time Spotify names; other failures are retried with a doubling wait.
+A downloaded album, playlist, show or Liked Songs is read again when its page
+is opened and every ten minutes. A song leaves a download only on the word
+of a complete list.
+
 ## When Spotify pushes back
 
 [Spotify is being slow](/troubleshooting/#rate-limits) explains rate limits

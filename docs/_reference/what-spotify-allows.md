@@ -226,6 +226,13 @@ librespot provides:
   playback session. Sonos receivers are discovered on the local network;
   the Web API alone cannot start or control them.
 - Songs and podcast episodes.
+- Downloads of songs, albums, playlists, Liked Songs and podcasts. Spotifast
+  keeps Spotify's audio file on disk exactly as it arrives, still encrypted,
+  and librespot plays it from there without streaming. Spotify still
+  authorises each play, so a download needs a connection to play. No audio
+  key is stored, and nothing is exported. A download is the file of the
+  streaming quality; changing the quality downloads it again. Downloads need
+  Premium and are not offered while Soloist plays.
 - Local files that a playlist lists, played from the local files folder chosen
   in Settings and its subfolders. Spotify keeps only a local file's artist,
   album, title and length, so the player matches each `spotify:local:` entry
@@ -293,8 +300,11 @@ The Web API and librespot do not provide these features:
 - **Audiobooks.** librespot does not play them. Spotify lists some
   audiobooks among saved shows; since 0.10.0, Spotifast asks the
   librespot session which ones and leaves them out of the Podcasts shelf.
-- **Offline listening and downloads.** Spotify's DRM and the project's scope
-  rule these out.
+- **Offline listening.** Spotify's DRM and the project's scope rule it out:
+  [downloads](#librespot-playback) play from disk, but each play needs the
+  audio key from Spotify, which Spotifast never stores.
+- **Exporting songs** to MP3, Ogg or any other format. Downloads stay
+  encrypted.
 - **Free-account playback.** Replacing Spotify audio with another source is
   also out of scope. See the
   [contribution guide](https://github.com/crmne/spotifast/blob/main/CONTRIBUTING.md).
