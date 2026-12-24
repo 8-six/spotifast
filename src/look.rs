@@ -193,7 +193,7 @@ fn focus_ring(ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         button.painter().rect_stroke(
             button.rect.expand(2.0),
             4.0,
-            ui.visuals().selection.stroke,
+            crate::theme::focus_stroke(ui),
             StrokeKind::Outside,
         );
     }

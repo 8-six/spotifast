@@ -745,13 +745,18 @@ pub fn focus_ring(ui: &egui::Ui, response: &Response) {
         ui.painter().rect_stroke(
             response.rect.expand(2.0),
             4.0,
-            ui.visuals().selection.stroke,
+            focus_stroke(ui),
             egui::StrokeKind::Outside,
         );
     }
     if response.gained_focus() {
         response.scroll_to_me(None);
     }
+}
+
+/// The focus ring's line: the accent, thick enough to find at a glance.
+pub fn focus_stroke(ui: &egui::Ui) -> Stroke {
+    Stroke::new(2.0, ui.visuals().selection.stroke.color)
 }
 
 /// The padding [`icon_button`] keeps around its glyph on every side. A
