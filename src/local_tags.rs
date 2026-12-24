@@ -185,6 +185,39 @@ pub(crate) mod tests {
         id3_frame(b"APIC", &body)
     }
 
+    /// librespot lists .mp4 files, so their tags must be readable and the
+    /// AAC inside them decodable.
+    #[test]
+    fn an_mp4_file_is_scanned_and_its_audio_decodes() {
+        let dir = folder("mp4");
+        std::fs::write(dir.join("tone.mp4"), include_bytes!("testdata/tone.mp4")).unwrap();
+        let found =
+            librespot_playback::local_file::create_local_file_lookup(std::slice::from_ref(&dir));
+        let uris: Vec<String> = found.iter().map(|(uri, _)| uri.to_uri()).collect();
+        assert_eq!(uris.len(), 1, "{uris:?}");
+        assert!(
+            uris[0].starts_with("spotify:local:Tester:Probe:Tone:"),
+            "{uris:?}"
+        );
+        let file = std::fs::File::open(dir.join("tone.mp4")).unwrap();
+        let stream = MediaSourceStream::new(Box::new(file), Default::default());
+        let probed = symphonia::default::get_probe()
+            .format(
+                &Hint::new(),
+                stream,
+                &FormatOptions::default(),
+                &MetadataOptions::default(),
+            )
+            .unwrap();
+        let track = probed.format.default_track().unwrap();
+        assert!(
+            symphonia::default::get_codecs()
+                .make(&track.codec_params, &Default::default())
+                .is_ok()
+        );
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     /// A `USLT` frame in ISO-8859-1 (0) or UTF-8 (3).
     fn uslt(encoding: u8, text: &str) -> Vec<u8> {
         let mut body = vec![encoding];
