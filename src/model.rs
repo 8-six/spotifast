@@ -770,6 +770,8 @@ pub struct HomeData {
     /// Whether playback was ready when the current shelf request began.
     pub made_for_you_session_requested: bool,
     pub top_mixes: Loadable<Vec<Playlist>>,
+    /// Every music section of the account's Home, in Spotify's order.
+    pub shelves: Loadable<Vec<crate::home_sections::HomeShelf>>,
     /// The latest releases from followed artists, newest first.
     pub new_releases: Loadable<Vec<Album>>,
     pub new_releases_generation: u64,
@@ -835,6 +837,8 @@ pub struct HomeSnapshot {
     pub made_for_you: Option<Vec<Playlist>>,
     pub made_for_you_personalized: bool,
     pub top_mixes: Option<Vec<Playlist>>,
+    #[serde(default)]
+    pub shelves: Option<Vec<crate::home_sections::HomeShelf>>,
     pub new_releases: Option<Vec<Album>>,
     /// Legacy search shelves, read for compatibility with older cache files.
     #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]

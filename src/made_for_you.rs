@@ -17,6 +17,7 @@ use tokio::sync::Mutex;
 
 use crate::api::ApiError;
 use crate::api::models::{Image, Owner, Playlist};
+use crate::home_sections::HomeShelf;
 use crate::http::Http;
 
 const ENDPOINT: &str = "https://api-partner.spotify.com/pathfinder/v2/query";
@@ -42,6 +43,9 @@ pub struct MadeForYou {
 pub struct Shelves {
     pub made_for_you: Vec<Playlist>,
     pub top_mixes: Result<Vec<Playlist>, ApiError>,
+    /// The whole Home, apart from the two sections above, which have their
+    /// own shelves.
+    pub home: Result<Vec<HomeShelf>, ApiError>,
 }
 
 #[derive(Default)]
@@ -180,11 +184,16 @@ impl MadeForYou {
             timezone: timezone.iana_name().unwrap_or("UTC"),
             context_token: &context_token,
         };
-        let (made_for_you, top_mixes) = tokio::join!(
+        let (made_for_you, top_mixes, home) = tokio::join!(
             read_section(&request, MADE_FOR_YOU),
-            read_section(&request, TOP_MIXES)
+            read_section(&request, TOP_MIXES),
+            read_home(&request)
         );
-        if let Some(wait) = longest_wait([&made_for_you, &top_mixes]) {
+        let waits = [
+            longest_wait([&made_for_you, &top_mixes]),
+            home.as_ref().err().and_then(SectionError::wait),
+        ];
+        if let Some(wait) = waits.into_iter().flatten().max() {
             state.cooldown = Some((Instant::now(), wait));
             log::warn!(
                 "Spotify rate limit source=session-home wait={}s",
@@ -194,11 +203,50 @@ impl MadeForYou {
         let shelves = Shelves {
             made_for_you: made_for_you.map_err(SectionError::into_api)?,
             top_mixes: top_mixes.map_err(SectionError::into_api),
+            home: home.map_err(SectionError::into_api),
         };
         state.cached = Some((Instant::now(), shelves.clone()));
         log::debug!("Spotify route operation=MadeForYou source=session");
         Ok(shelves)
     }
+}
+
+/// Reads the whole Home in one request.
+async fn read_home(request: &Request<'_>) -> Result<Vec<HomeShelf>, SectionError> {
+    let response = request
+        .client
+        .post(ENDPOINT)
+        .bearer_auth(request.token)
+        .header("client-token", request.client_token)
+        .json(&crate::home_sections::query(
+            request.timezone,
+            request.context_token,
+        ))
+        .send()
+        .await
+        .map_err(|error| ApiError::Network(error.without_url().to_string()))?;
+    let status = response.status();
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        return Err(SectionError::RateLimited(
+            librespot_core::http_client::HttpClient::get_retry_after(response.headers())
+                .unwrap_or(Duration::from_secs(30)),
+        ));
+    }
+    if !status.is_success() {
+        return Err(ApiError::Status {
+            status: status.as_u16(),
+            message: "Spotify couldn't load Home through the playback session.".into(),
+        }
+        .into());
+    }
+    let body = response
+        .json::<serde_json::Value>()
+        .await
+        .map_err(|_| response_error())?;
+    crate::home_sections::parse(&body).ok_or_else(|| {
+        log::warn!("Spotify's Home answer was not understood");
+        response_error().into()
+    })
 }
 
 /// The longest wait Spotify asked of either section. Both come from one
@@ -359,65 +407,65 @@ fn parse_page(body: serde_json::Value) -> Result<ShelfPage, ApiError> {
             let Some(data) = item.pointer("/content/data") else {
                 continue;
             };
-            if data.get("__typename").and_then(|value| value.as_str()) != Some("Playlist") {
-                continue;
+            if let Some(playlist) = playlist_card(data) {
+                playlists.push(playlist);
             }
-            let Some(uri) = data.get("uri").and_then(|value| value.as_str()) else {
-                continue;
-            };
-            if uri == UNSUPPORTED_DJ_URI {
-                continue;
-            }
-            let Some(id) = uri
-                .strip_prefix("spotify:playlist:")
-                .filter(|id| id.len() == 22 && id.bytes().all(|byte| byte.is_ascii_alphanumeric()))
-            else {
-                continue;
-            };
-            let Some(name) = data.get("name").and_then(|value| value.as_str()) else {
-                continue;
-            };
-            let images = data
-                .pointer("/images/items")
-                .and_then(|items| items.as_array())
-                .into_iter()
-                .flatten()
-                .filter_map(|image| image.get("sources").and_then(|sources| sources.as_array()))
-                .flatten()
-                .filter_map(|source| serde_json::from_value::<Image>(source.clone()).ok())
-                .filter(|image| image.url.starts_with("https://"))
-                .collect();
-            let owner = data.pointer("/ownerV2/data");
-            let owner_uri = owner
-                .and_then(|owner| owner.get("uri"))
-                .and_then(|uri| uri.as_str());
-            playlists.push(Playlist {
-                id: id.into(),
-                uri: uri.into(),
-                name: name.into(),
-                description: data
-                    .get("description")
-                    .and_then(|value| value.as_str())
-                    .map(str::to_owned),
-                images,
-                owner: Owner {
-                    id: owner_uri
-                        .and_then(|uri| uri.strip_prefix("spotify:user:"))
-                        .map(str::to_owned),
-                    uri: owner_uri.map(str::to_owned),
-                    display_name: owner
-                        .and_then(|owner| owner.get("name"))
-                        .and_then(|name| name.as_str())
-                        .map(str::to_owned),
-                },
-                ..Default::default()
-            });
         }
     }
     Ok(ShelfPage {
         playlists,
         count,
         total,
+    })
+}
+
+/// One Home card, if it is a playlist that can be opened and played.
+pub(crate) fn playlist_card(data: &serde_json::Value) -> Option<Playlist> {
+    if data.get("__typename").and_then(|value| value.as_str()) != Some("Playlist") {
+        return None;
+    }
+    let uri = data.get("uri").and_then(|value| value.as_str())?;
+    if uri == UNSUPPORTED_DJ_URI {
+        return None;
+    }
+    let id = uri
+        .strip_prefix("spotify:playlist:")
+        .filter(|id| id.len() == 22 && id.bytes().all(|byte| byte.is_ascii_alphanumeric()))?;
+    let name = data.get("name").and_then(|value| value.as_str())?;
+    let images = data
+        .pointer("/images/items")
+        .and_then(|items| items.as_array())
+        .into_iter()
+        .flatten()
+        .filter_map(|image| image.get("sources").and_then(|sources| sources.as_array()))
+        .flatten()
+        .filter_map(|source| serde_json::from_value::<Image>(source.clone()).ok())
+        .filter(|image| image.url.starts_with("https://"))
+        .collect();
+    let owner = data.pointer("/ownerV2/data");
+    let owner_uri = owner
+        .and_then(|owner| owner.get("uri"))
+        .and_then(|uri| uri.as_str());
+    Some(Playlist {
+        id: id.into(),
+        uri: uri.into(),
+        name: name.into(),
+        description: data
+            .get("description")
+            .and_then(|value| value.as_str())
+            .map(str::to_owned),
+        images,
+        owner: Owner {
+            id: owner_uri
+                .and_then(|uri| uri.strip_prefix("spotify:user:"))
+                .map(str::to_owned),
+            uri: owner_uri.map(str::to_owned),
+            display_name: owner
+                .and_then(|owner| owner.get("name"))
+                .and_then(|name| name.as_str())
+                .map(str::to_owned),
+        },
+        ..Default::default()
     })
 }
 
@@ -527,6 +575,7 @@ mod tests {
                 Shelves {
                     made_for_you: vec![],
                     top_mixes: Ok(vec![]),
+                    home: Ok(Vec::new()),
                 },
             )),
             cooldown: Some((Instant::now(), Duration::from_secs(120))),

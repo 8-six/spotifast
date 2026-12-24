@@ -530,6 +530,7 @@ impl App {
                 personalized,
                 result,
                 top_mixes,
+                home,
             } => {
                 if generation != self.home.made_for_you_generation {
                     return;
@@ -541,6 +542,7 @@ impl App {
                 }
                 self.home.made_for_you.refresh(result);
                 self.home.top_mixes.refresh(top_mixes);
+                self.home.shelves.refresh(home);
                 if self.home.made_for_you_loading {
                     self.home.made_for_you_loading = false;
                     self.home_answered(changed);

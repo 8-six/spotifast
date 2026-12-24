@@ -87,6 +87,11 @@ impl App {
         {
             home.top_mixes = Loadable::Loaded(mixes);
         }
+        if let Some(shelves) = cached.shelves
+            && home.shelves.get().is_none()
+        {
+            home.shelves = Loadable::Loaded(shelves);
+        }
         if let Some(albums) = cached.new_releases
             && home.new_releases.get().is_none()
         {
@@ -149,6 +154,7 @@ impl App {
             made_for_you: home.made_for_you.get().cloned(),
             made_for_you_personalized: home.made_for_you_personalized,
             top_mixes: home.top_mixes.get().cloned(),
+            shelves: home.shelves.get().cloned(),
             new_releases: home.new_releases.get().cloned(),
             discover: Default::default(),
             podcasts: home.podcasts.clone(),

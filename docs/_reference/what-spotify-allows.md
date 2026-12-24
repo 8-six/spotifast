@@ -104,6 +104,10 @@ clients. Spotifast uses its session for:
   service Spotify's own clients edit, so other copies keep their place and
   dates and local files can be removed. Without local playback it refuses the
   removal instead of failing or taking every copy.
+- **The whole Home**: every music section of the account's Home, from the web
+  player's private `home` query, read together with the two shelves above and
+  cached with them. Podcast, video and audiobook cards are left out. When the
+  query or its hash changes, the shelves built from other reads remain.
 - **Lyrics** when Spotify has them, with the translation Spotify sends
   along, when it sends one. Spotifast translates nothing itself.
 - **Song credits**: performers, writers and producers, from the private

@@ -21,6 +21,7 @@ pub mod downloads;
 pub mod emoji;
 pub mod eq;
 pub mod history;
+pub mod home_sections;
 pub mod http;
 pub mod i18n;
 pub mod images;

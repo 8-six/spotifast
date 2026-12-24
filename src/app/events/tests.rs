@@ -278,6 +278,7 @@ fn made_for_you_request_serial_survives_account_reset() {
         personalized: true,
         result: Ok(Vec::new()),
         top_mixes: Ok(Vec::new()),
+        home: Ok(Vec::new()),
     });
     assert!(app.home.made_for_you.is_loading());
     // Three shelves, Made for you and New releases.

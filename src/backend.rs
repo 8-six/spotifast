@@ -521,6 +521,8 @@ pub enum ApiResponse {
         personalized: bool,
         result: ApiResult<Vec<Playlist>>,
         top_mixes: ApiResult<Vec<Playlist>>,
+        /// Every section of the account's Home.
+        home: ApiResult<Vec<crate::home_sections::HomeShelf>>,
     },
     NewReleases {
         generation: u64,
@@ -5946,14 +5948,14 @@ async fn handle(
                 message: "The playback session is unavailable for Made for you.".into(),
             }),
         };
-        let (session_result, top_mixes) = match shelves {
+        let (session_result, top_mixes, home) = match shelves {
             Ok(shelves) => {
                 if let Err(error) = &shelves.top_mixes {
                     log::warn!("Your top mixes session read failed: {error}");
                 }
-                (Ok(shelves.made_for_you), shelves.top_mixes)
+                (Ok(shelves.made_for_you), shelves.top_mixes, shelves.home)
             }
-            Err(error) => (Err(error.clone()), Err(error)),
+            Err(error) => (Err(error.clone()), Err(error.clone()), Err(error)),
         };
         let (result, personalized, expired) =
             with_shared_made_for_you_fallback(session_result, || async {
@@ -5966,6 +5968,7 @@ async fn handle(
                 personalized,
                 result,
                 top_mixes,
+                home,
             },
             expired,
         );
@@ -9343,6 +9346,7 @@ mod authorization_tests {
                     personalized: false,
                     result: Ok(Vec::new()),
                     top_mixes: Err(ApiError::RateLimited),
+                    home: Ok(Vec::new()),
                 }),
                 expired: vec![ApiSource::Personal],
                 shared_lease: worker.credentials.lease(CredentialSlot::Shared),
@@ -9394,6 +9398,7 @@ mod authorization_tests {
                             ..Default::default()
                         }]),
                         top_mixes: Ok(Vec::new()),
+                        home: Ok(Vec::new()),
                     }),
                     expired: Vec::new(),
                     shared_lease,
@@ -9437,6 +9442,7 @@ mod authorization_tests {
                     personalized: true,
                     result: Ok(Vec::new()),
                     top_mixes: Ok(vec![mix]),
+                    home: Ok(Vec::new()),
                 }),
                 expired: Vec::new(),
                 shared_lease: worker.credentials.lease(CredentialSlot::Shared),
