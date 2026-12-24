@@ -2302,6 +2302,35 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// Home leads with the newest release from a followed artist, which the
+    /// New releases shelf then leaves out, and Recently played offers all
+    /// of it.
+    #[test]
+    fn home_leads_with_the_newest_release_and_shows_all_recents() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("home-release-feature");
+        app.open(Page::Home);
+        let releases = app.home.new_releases.get().unwrap().clone();
+        let view = crate::ui::home::show;
+        let size = egui::vec2(1280.0, 3200.0);
+        view_frame_sized(&ctx, &mut app, vec![], view, size);
+        let text = view_frame_sized(&ctx, &mut app, vec![], view, size);
+        assert!(text.iter().any(|(text, _)| text == "New release from"));
+        assert!(text.iter().any(|(text, _)| *text == releases[0].name));
+        accessible_frame_height(&ctx, &mut app, vec![], 3200.0);
+        let tree = accessible_frame_height(&ctx, &mut app, vec![], 3200.0);
+        let all = accessible_node(&tree, "Show all", Role::Link);
+        accessible_frame_height(
+            &ctx,
+            &mut app,
+            vec![accessible_action(all, AccessibleAction::Click, None)],
+            3200.0,
+        );
+        assert_eq!(*app.page(), Page::Queue);
+        assert_eq!(app.queue_tab, QueueTab::Recents);
+        app.backend.shutdown();
+    }
+
     fn accessible_frame(
         ctx: &egui::Context,
         app: &mut App,
@@ -8134,7 +8163,7 @@ mod tests {
             view_frame_sized(&ctx, &mut app, vec![], view, size);
             let text = view_frame_sized(&ctx, &mut app, vec![], view, size);
             for (label, expected) in [
-                ("Made for you", made_for_you),
+                ("Made for Carmine", made_for_you),
                 ("Your top mixes", made_for_you),
                 ("New releases", true),
                 ("Recommended for you", recommendations),
@@ -8197,7 +8226,7 @@ mod tests {
                 vec!["Remove from Your Library"],
             ),
             (
-                "Made for you".into(),
+                "Made for Carmine".into(),
                 playlist(0).name,
                 playlist(0).uri,
                 vec!["Remove from Your Library"],

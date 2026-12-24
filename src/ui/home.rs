@@ -60,6 +60,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         }
         return;
     }
+    release_feature(app, ui);
     if app.settings.home.made_for_you.visible {
         made_for_you(app, ui);
         top_mixes(app, ui);
@@ -426,22 +427,23 @@ fn made_for_you(app: &mut App, ui: &mut egui::Ui) {
     if playlists.is_empty() && !loading && failure.is_none() {
         return;
     }
-    widgets::shelf(
-        ui,
-        &palette,
-        "made-for-you",
-        &gettext(app.locale, "Made for you"),
-        |ui| {
-            if playlists.is_empty() && loading {
-                widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
-            } else if playlists.is_empty()
-                && let Some(message) = &failure
-            {
-                widgets::error_row(ui, app, message, Some(Page::Home));
-            }
-            playlist_cards(app, ui, "home-made_for_you-menu", &playlists);
-        },
-    );
+    let title = match app.user.as_ref().map(|user| user.name().to_string()) {
+        Some(name) if !name.is_empty() => {
+            // Translators: {name} is the listener's name.
+            gettext(app.locale, "Made for {name}").replace("{name}", &name)
+        }
+        _ => gettext(app.locale, "Made for you").into_owned(),
+    };
+    widgets::shelf(ui, &palette, "made-for-you", &title, |ui| {
+        if playlists.is_empty() && loading {
+            widgets::skeleton_cards(ui, &palette, app.locale, 7, false);
+        } else if playlists.is_empty()
+            && let Some(message) = &failure
+        {
+            widgets::error_row(ui, app, message, Some(Page::Home));
+        }
+        playlist_shelf(app, ui, "home-made_for_you-menu", &playlists, true);
+    });
 }
 
 fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
@@ -464,6 +466,187 @@ fn top_mixes(app: &mut App, ui: &mut egui::Ui) {
     );
 }
 
+/// The newest release from a followed artist, on its own: who it is, and
+/// one wide card to open, save or play it.
+fn release_feature(app: &mut App, ui: &mut egui::Ui) {
+    let Some(album) = app
+        .home
+        .new_releases
+        .get()
+        .and_then(|albums| albums.first())
+        .cloned()
+    else {
+        return;
+    };
+    let palette = app.palette;
+    let locale = app.locale;
+    let artist = album.artists.first().cloned();
+    let picture = artist
+        .as_ref()
+        .and_then(|artist| artist.id.as_deref())
+        .and_then(|id| app.known_artist(id))
+        .and_then(|artist| pick_image(&artist.images, app.art_px(48.0)).map(str::to_string));
+    ui.add_space(8.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = 12.0;
+        let (face, _) = ui.allocate_exact_size(Vec2::splat(48.0), Sense::hover());
+        widgets::paint_cover(
+            ui,
+            &palette,
+            picture.as_deref(),
+            face,
+            24.0,
+            Icon::User,
+            Some(app.backend.art()),
+        );
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            ui.add_space(4.0);
+            theme::text(
+                ui,
+                gettext(locale, "New release from"),
+                theme::regular(12.5),
+                palette.secondary,
+            );
+            if let Some(artist) = &artist {
+                match &artist.id {
+                    Some(id) => {
+                        if theme::link(ui, &artist.name, theme::bold(20.0), palette.text).clicked()
+                        {
+                            app.actions.push(Action::Open(Page::Artist(id.clone())));
+                        }
+                    }
+                    None => {
+                        theme::text(ui, &artist.name, theme::bold(20.0), palette.text);
+                    }
+                }
+            }
+        });
+    });
+    ui.add_space(8.0);
+    const ART: f32 = 128.0;
+    let width = ui.available_width().min(640.0);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, ART + 24.0), Sense::click());
+    response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &album.name));
+    let lit = crate::motion::transition(
+        ui.ctx(),
+        response.id.with("lit"),
+        ui.rect_contains_pointer(rect) || response.has_focus(),
+        crate::motion::QUICK,
+        crate::motion::QUICK,
+    );
+    ui.painter().rect_filled(
+        rect,
+        CornerRadius::same(theme::RADIUS),
+        palette.surface.lerp_to_gamma(palette.surface_hover, lit),
+    );
+    theme::focus_ring(ui, &response);
+    let cover = Rect::from_min_size(rect.min + vec2(12.0, 12.0), Vec2::splat(ART));
+    widgets::paint_cover(
+        ui,
+        &palette,
+        pick_image(&album.images, app.art_px(ART)),
+        cover,
+        6.0,
+        Icon::Music,
+        Some(app.backend.art()),
+    );
+    let left = cover.right() + 16.0;
+    let right = rect.right() - 16.0;
+    let line = |ui: &egui::Ui, y: f32, text: &str, font: egui::FontId, color: egui::Color32| {
+        crate::bidi::paint_line(ui.painter(), left, right, y, text, font, color);
+    };
+    line(
+        ui,
+        cover.top() + 14.0,
+        &album.kind_label(locale),
+        theme::regular(12.5),
+        palette.secondary,
+    );
+    line(
+        ui,
+        cover.top() + 40.0,
+        &album.name,
+        theme::bold(20.0),
+        palette.text,
+    );
+    let artists =
+        crate::api::models::join_names(album.artists.iter().map(|artist| artist.name.as_str()));
+    line(
+        ui,
+        cover.top() + 68.0,
+        &artists,
+        theme::regular(14.0),
+        palette.secondary,
+    );
+
+    let context_here = app.playing_context_uri().as_deref() == Some(album.uri.as_str());
+    let playing_here = context_here && app.believed_playing();
+    let play_rect =
+        Rect::from_center_size(pos2(right - 22.0, cover.bottom() - 22.0), Vec2::splat(44.0));
+    let save_rect =
+        Rect::from_center_size(pos2(left + 14.0, cover.bottom() - 16.0), Vec2::splat(30.0));
+    let in_cell = |ui: &mut egui::Ui, rect: Rect| {
+        ui.new_child(egui::UiBuilder::new().max_rect(rect).layout(
+            egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+        ))
+    };
+    let saved = app.is_saved(&album.uri).unwrap_or(false);
+    let (icon, color, label) = if saved {
+        (
+            Icon::CircleCheck,
+            palette.accent,
+            gettext(locale, "Remove from Your Library"),
+        )
+    } else {
+        (
+            Icon::CirclePlus,
+            palette.secondary,
+            gettext(locale, "Save to Your Library"),
+        )
+    };
+    let mut cell = in_cell(ui, save_rect);
+    if theme::icon_button(&mut cell, icon, 22.0, color, palette.text, &label).clicked() {
+        app.actions.push(Action::ToggleSaved(album.uri.clone()));
+    }
+    let mut cell = in_cell(ui, play_rect);
+    if theme::circle_button(
+        &mut cell,
+        if playing_here {
+            Icon::PauseFilled
+        } else {
+            Icon::PlayFilled
+        },
+        44.0,
+        palette.accent,
+        palette.accent_hover,
+        palette.on_accent,
+        &gettext(locale, if playing_here { "Pause" } else { "Play" }),
+    )
+    .clicked()
+    {
+        if context_here {
+            app.actions.push(Action::TogglePlay);
+        } else {
+            app.actions.push(Action::PlayContext {
+                uri: album.uri.clone(),
+                offset_uri: None,
+                offset_index: None,
+            });
+        }
+    }
+    if response.clicked() {
+        app.actions
+            .push(Action::Open(Page::Album(album.id.clone())));
+    }
+    fastframe_ui::Menu::new()
+        .id(ui.make_persistent_id(("home-release-feature-menu", &album.uri)))
+        .show_context(&response, |ui| {
+            widgets::context_menu_items(ui, app, &album.uri, &album.name, None);
+        });
+    ui.add_space(12.0);
+}
+
 /// The latest releases from followed artists. A card opens its release;
 /// the title opens the page that plays all their songs, newest first.
 fn new_releases(app: &mut App, ui: &mut egui::Ui) {
@@ -473,6 +656,11 @@ fn new_releases(app: &mut App, ui: &mut egui::Ui) {
         Loadable::Loading | Loadable::NotLoaded => (Vec::new(), true, None),
         Loadable::Failed(error) => (Vec::new(), false, Some(error.clone())),
     };
+    if albums.is_empty() && !loading && failure.is_none() {
+        return;
+    }
+    // The newest one leads the page on its own.
+    let albums: Vec<Album> = albums.into_iter().skip(1).collect();
     if albums.is_empty() && !loading && failure.is_none() {
         return;
     }
@@ -541,6 +729,16 @@ fn release_card(app: &mut App, ui: &mut egui::Ui, album: &Album) {
 }
 
 pub(super) fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playlists: &[Playlist]) {
+    playlist_shelf(app, ui, menu, playlists, false);
+}
+
+fn playlist_shelf(
+    app: &mut App,
+    ui: &mut egui::Ui,
+    menu: &str,
+    playlists: &[Playlist],
+    large: bool,
+) {
     for playlist in playlists {
         let subtitle = playlist
             .description
@@ -553,14 +751,21 @@ pub(super) fn playlist_cards(app: &mut App, ui: &mut egui::Ui, menu: &str, playl
             });
         let context_here = app.playing_context_uri().as_deref() == Some(playlist.uri.as_str());
         let playing_here = context_here && app.believed_playing();
-        let card_art = app.art_px(widgets::CARD_ART);
+        let card_art = app.art_px(if large {
+            widgets::LARGE_CARD_ART
+        } else {
+            widgets::CARD_ART
+        });
         let card = widgets::card(
             ui,
             app,
             pick_image(&playlist.images, card_art),
             &playlist.name,
             &subtitle,
-            widgets::CardCover::square(playing_here),
+            widgets::CardCover {
+                large,
+                ..widgets::CardCover::square(playing_here)
+            },
         );
         if card.play {
             if context_here {
@@ -634,11 +839,12 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
     if tracks.is_empty() {
         return;
     }
-    widgets::shelf(
+    let show_all = widgets::shelf_with_link(
         ui,
         &palette,
         "recent",
         &gettext(app.locale, "Recently played"),
+        &gettext(app.locale, "Show all"),
         |ui| {
             for entry in &tracks {
                 let track = &entry.track;
@@ -678,6 +884,11 @@ fn recently_played(app: &mut App, ui: &mut egui::Ui) {
             }
         },
     );
+    if show_all {
+        app.actions
+            .push(Action::SetQueueTab(crate::model::QueueTab::Recents));
+        app.actions.push(Action::Open(Page::Queue));
+    }
 }
 
 /// Why an episode is on the podcast shelf.

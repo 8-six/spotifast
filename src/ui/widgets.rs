@@ -19,6 +19,8 @@ use super::line::{Flow, Line};
 pub const CARD_WIDTH: f32 = 172.0;
 /// The cover inside a card, within its 12 point padding.
 pub const CARD_ART: f32 = CARD_WIDTH - 24.0;
+/// The cover of a leading shelf's card.
+pub const LARGE_CARD_ART: f32 = 196.0;
 pub const CARD_GAP: f32 = 14.0;
 pub const PAGE_PADDING: f32 = 24.0;
 
@@ -3156,6 +3158,8 @@ pub struct CardCover {
     pub playable: bool,
     /// The card's context is the one playing, so the control pauses.
     pub playing: bool,
+    /// A shelf that leads the page draws its covers larger.
+    pub large: bool,
 }
 
 impl CardCover {
@@ -3208,13 +3212,14 @@ pub fn card(
         circular,
         playable,
         playing,
+        large,
     } = cover;
     let palette = app.palette;
     const PAD: f32 = 12.0;
     const TITLE_GAP: f32 = 10.0;
     const SUBTITLE_GAP: f32 = 2.0;
     const BOTTOM_PAD: f32 = 8.0;
-    let image_size = CARD_ART;
+    let image_size = if large { LARGE_CARD_ART } else { CARD_ART };
     let text_width = image_size;
     let title_font = theme::semibold(14.0);
     let subtitle_font = theme::regular(12.5);
@@ -3230,7 +3235,8 @@ pub fn card(
     });
     let height =
         PAD + image_size + TITLE_GAP + title_row + SUBTITLE_GAP + 2.0 * subtitle_row + BOTTOM_PAD;
-    let (rect, response) = ui.allocate_exact_size(vec2(CARD_WIDTH, height), Sense::click());
+    let (rect, response) =
+        ui.allocate_exact_size(vec2(image_size + 2.0 * PAD, height), Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::labeled(
             egui::Role::Button,
@@ -3394,6 +3400,26 @@ pub fn linked_shelf(
     let mut clicked = false;
     shelf_heading(ui, palette, id, |ui| {
         clicked = theme::link(ui, title, theme::bold(17.0), palette.text).clicked();
+    });
+    shelf_cards(ui, id, add_contents);
+    clicked
+}
+
+/// A [`shelf`] with a quiet link after its title; true when it was clicked.
+pub fn shelf_with_link(
+    ui: &mut Ui,
+    palette: &Palette,
+    id: &str,
+    title: &str,
+    link: &str,
+    add_contents: impl FnOnce(&mut Ui),
+) -> bool {
+    ui.add_space(8.0);
+    let mut clicked = false;
+    shelf_heading(ui, palette, id, |ui| {
+        theme::section_title(ui, palette, title);
+        ui.add_space(8.0);
+        clicked = theme::link(ui, link, theme::semibold(13.0), palette.secondary).clicked();
     });
     shelf_cards(ui, id, add_contents);
     clicked

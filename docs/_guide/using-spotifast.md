@@ -69,6 +69,12 @@ Point at a horizontal shelf, such as Made for you or Recently played on
 Home, and use the arrows beside its title, or hold `Shift` while turning the mouse wheel. The shelf moves while
 the surrounding page stays put. Release `Shift` to scroll the page normally.
 
+## Home
+
+Under the tiles, Home leads with the newest release from an artist you
+follow, to open, save or play from its card. **Show all** beside Recently
+played opens the Recent list.
+
 ## Podcasts on Home
 
 Since 0.10.0, Home has a **Your podcasts** shelf below Recently
