@@ -56,6 +56,8 @@ pub struct EngineConfig {
     pub initial_volume: u16,
     pub volume_dir: PathBuf,
     pub audio_cache_dir: Option<PathBuf>,
+    /// Downloaded audio, which plays whatever quality it was downloaded at.
+    pub downloads_dir: Option<PathBuf>,
     /// Output buffer length in milliseconds.
     pub buffer_ms: u32,
     pub tap: Arc<AudioTap>,
@@ -834,6 +836,7 @@ impl Engine {
             // librespot reads this folder's tags on its own player thread
             // when the engine starts, never on the UI thread.
             local_file_directories: config.local_files.iter().cloned().collect(),
+            preferred_files: config.downloads_dir.clone(),
             ..PlayerConfig::default()
         };
 
@@ -2734,6 +2737,7 @@ mod tests {
             initial_volume: 1,
             volume_dir: PathBuf::new(),
             audio_cache_dir: None,
+            downloads_dir: None,
             proxy: crate::settings::ProxyConfig::Off,
             local_files: None,
         };

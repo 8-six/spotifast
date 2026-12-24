@@ -55,6 +55,7 @@ pub fn engine_config(
         volume_dir: dirs.volume_dir(),
         // Always set, so downloads play whether or not streaming is cached.
         audio_cache_dir: Some(dirs.audio_cache_dir()),
+        downloads_dir: Some(dirs.downloads_audio_dir()),
         proxy,
         local_files: settings.local_files_folder(),
     }
