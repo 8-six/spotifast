@@ -723,24 +723,20 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     let (rect, response) =
                         ui.allocate_exact_size(Vec2::splat(ICON_BUTTON_SIZE), Sense::hover());
                     if ui.is_rect_visible(rect) {
+                        // A square of the bar's own fill, as its other
+                        // buttons, with the warning colour to be noticed.
                         let fill = if response.hovered() {
-                            if palette.dark {
-                                egui::Color32::from_rgb(38, 110, 205)
-                            } else {
-                                egui::Color32::from_rgb(66, 133, 244)
-                            }
-                        } else if palette.dark {
-                            egui::Color32::from_rgb(28, 92, 178)
+                            palette.surface_hover
                         } else {
-                            egui::Color32::from_rgb(41, 121, 255)
+                            palette.surface
                         };
-                        theme::dot(ui.painter(), rect.center(), 14.5, fill);
+                        ui.painter().rect_filled(rect, theme::BUTTON_RADIUS, fill);
                         theme::paint_icon(
                             ui,
                             Icon::WifiOff,
                             rect,
                             ICON_BUTTON_ICON,
-                            egui::Color32::WHITE,
+                            palette.warning,
                         );
                     }
                     response.on_hover_text(gettext(
