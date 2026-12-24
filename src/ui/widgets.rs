@@ -3227,10 +3227,11 @@ pub fn card(
     if ui.is_rect_visible(rect) {
         let hovered = ui.rect_contains_pointer(rect);
         let focused = response.has_focus();
-        let lit = crate::motion::toggle(
+        let lit = crate::motion::transition(
             ui.ctx(),
             response.id.with("lit"),
             hovered || focused,
+            crate::motion::QUICK,
             crate::motion::QUICK,
         );
         if lit > 0.0 {
@@ -3288,11 +3289,12 @@ pub fn card(
 
         // The play button rises into the cover's corner as the card lights
         // up, and sinks away as it dims; a playing card keeps it.
-        let shown = crate::motion::toggle(
+        let shown = crate::motion::transition(
             ui.ctx(),
             response.id.with("play"),
             playable && (hovered || focused || playing),
             crate::motion::STANDARD,
+            crate::motion::QUICK,
         );
         if playable && shown > 0.0 {
             let button_rect = Rect::from_center_size(
