@@ -199,7 +199,8 @@ pub fn galley_pos(rect: Rect, galley: &Galley) -> Pos2 {
 }
 
 /// Paints one line of text centred on `y`, starting at `left`, or ending at
-/// `right` when it reads right to left. Returns the painted rect.
+/// `right` when it reads right to left, cut with an ellipsis if it is longer
+/// than the space between. Returns the painted rect.
 pub fn paint_line(
     painter: &Painter,
     left: f32,
@@ -209,10 +210,12 @@ pub fn paint_line(
     font: FontId,
     color: Color32,
 ) -> Rect {
-    if !fastframe_ui::bidi::has_rtl(text) {
-        return painter.text(pos2(left, y), Align2::LEFT_CENTER, text, font, color);
+    let width = (right - left).max(0.0);
+    let mut galley = layout_line(painter, text, font.clone(), color);
+    // Too long for its place, it ends in an ellipsis rather than mid letter.
+    if galley.size().x > width {
+        galley = layout(painter, text, font, color, width, 1, Some(ELLIPSIS));
     }
-    let galley = layout_line(painter, text, font, color);
     let rect = if is_rtl(text) {
         Align2::RIGHT_CENTER.anchor_size(pos2(right, y), galley.size())
     } else {
