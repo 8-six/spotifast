@@ -12008,9 +12008,12 @@ fn check_discography_category_scroll(width: f32, light: bool) {
     );
     assert!(
         tree.nodes.iter().all(|(_, node)| {
-            !node
-                .label()
-                .is_some_and(|label| label.starts_with("Previous release "))
+            // The latest release above the chips stays whatever they show.
+            node.bounds()
+                .is_none_or(|bounds| bounds.y0 < f64::from(at.y))
+                || !node
+                    .label()
+                    .is_some_and(|label| label.starts_with("Previous release "))
         }),
         "the previous category's cards must disappear while loading"
     );

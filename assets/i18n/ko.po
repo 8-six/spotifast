@@ -4374,3 +4374,7 @@ msgstr "알 수 없는 앨범"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "폴더를 읽을 수 없습니다."
+
+#: src/ui/artist.rs:610
+msgid "Latest release"
+msgstr "최신 발매"

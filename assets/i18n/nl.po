@@ -4472,3 +4472,7 @@ msgstr "Onbekend album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "De mappen konden niet worden gelezen."
+
+#: src/ui/artist.rs:610
+msgid "Latest release"
+msgstr "Nieuwste release"

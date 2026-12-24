@@ -657,7 +657,7 @@ const PLAY_SIDE: f32 = 48.0;
 const ACTIONS_WIDTH: f32 = PLAY_SIDE + 5.0 * 38.0 + 5.0 * 8.0;
 
 /// Where this frame's header left room for the buttons.
-fn hero_actions_id() -> egui::Id {
+pub(super) fn hero_actions_id() -> egui::Id {
     egui::Id::unique("hero-actions")
 }
 
