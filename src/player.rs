@@ -56,7 +56,6 @@ pub struct EngineConfig {
     pub initial_volume: u16,
     pub volume_dir: PathBuf,
     pub audio_cache_dir: Option<PathBuf>,
-    pub audio_cache_limit: Option<u64>,
     /// Output buffer length in milliseconds.
     pub buffer_ms: u32,
     pub tap: Arc<AudioTap>,
@@ -82,7 +81,9 @@ impl EngineConfig {
             None,
             Some(self.volume_dir.as_path()),
             self.audio_cache_dir.as_deref(),
-            self.audio_cache_limit,
+            // Spotifast trims the cache itself, sparing downloads
+            // (`crate::storage`).
+            None,
         )
         .map(Cache::with_memory_credentials)
         .context("unable to open the playback cache")
@@ -2733,7 +2734,6 @@ mod tests {
             initial_volume: 1,
             volume_dir: PathBuf::new(),
             audio_cache_dir: None,
-            audio_cache_limit: None,
             proxy: crate::settings::ProxyConfig::Off,
             local_files: None,
         };

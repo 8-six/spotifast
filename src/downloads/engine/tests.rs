@@ -181,6 +181,7 @@ impl Rig {
 
     /// Ends the run, keeping the folder.
     async fn stop(self) -> (TestDir, Arc<Fake>) {
+        self.downloads.flush().await;
         self.task.abort();
         let _ = self.task.await;
         (self.dir, self.source)

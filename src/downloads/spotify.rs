@@ -89,8 +89,9 @@ fn whole_size(content_range: &str) -> Option<u64> {
 }
 
 impl Spotify {
-    pub fn set_session(&self, session: Option<Session>) {
-        *lock(&self.session) = session;
+    /// Returns whether there was a session before.
+    pub fn set_session(&self, session: Option<Session>) -> bool {
+        std::mem::replace(&mut *lock(&self.session), session).is_some()
     }
 
     fn session(&self) -> Result<Session, FetchError> {

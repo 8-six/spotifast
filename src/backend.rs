@@ -1311,6 +1311,7 @@ pub struct Backend {
     commands: mpsc::UnboundedSender<Command>,
     events: std::sync::mpsc::Receiver<Event>,
     art: ArtLoader,
+    downloads: crate::downloads::Service,
     activity: Arc<NetActivity>,
     thread: Option<std::thread::JoinHandle<()>>,
     offline: bool,
@@ -1382,6 +1383,11 @@ impl Backend {
         let art = ArtLoader::new(http.clone(), runtime.handle().clone(), dirs.art_cache_dir());
         let activity = Arc::new(NetActivity::default());
 
+        let downloads_waker = waker.clone();
+        let downloads = crate::downloads::Service::new(move || downloads_waker.wake());
+        runtime.spawn(downloads.engine(&dirs));
+        let worker_downloads = downloads.clone();
+
         let soloist_output_volume = crate::soloist::OutputVolume::default();
         let worker_output_volume = soloist_output_volume.clone();
         let worker_activity = Arc::clone(&activity);
@@ -1403,6 +1409,7 @@ impl Backend {
                         waker,
                     );
                     worker.soloist_output_volume = worker_output_volume;
+                    worker.downloads = worker_downloads;
                     if restore_sign_in {
                         worker.restore_session();
                     }
@@ -1418,6 +1425,7 @@ impl Backend {
             commands: command_tx,
             events: event_rx,
             art,
+            downloads,
             activity,
             thread: Some(thread),
             offline: false,
@@ -1860,6 +1868,10 @@ impl Backend {
         &self.art
     }
 
+    pub fn downloads(&self) -> &crate::downloads::Downloads {
+        &self.downloads.queue
+    }
+
     pub fn shutdown(&mut self) {
         self.send(Command::Shutdown);
         if let Some(thread) = self.thread.take() {
@@ -2056,6 +2068,8 @@ impl PlaylistHeaderLookup {
 
 struct Worker {
     soloist_output_volume: crate::soloist::OutputVolume,
+    /// Given this session as it comes and goes.
+    downloads: crate::downloads::Service,
     soloist: Option<crate::soloist::Handle>,
     soloist_generation: u64,
     /// The Soloist key entered this session, kept for later starts in case
@@ -2197,6 +2211,7 @@ impl Worker {
     ) -> Self {
         Self {
             soloist_output_volume: crate::soloist::OutputVolume::default(),
+            downloads: crate::downloads::Service::new(|| {}),
             soloist: None,
             soloist_generation: 0,
             soloist_session_key: None,
@@ -2412,6 +2427,7 @@ impl Worker {
             self.waker.clone(),
         ));
         while let Some(command) = commands.recv().await {
+            self.share_session();
             if self.restoring_proxy
                 && !matches!(
                     &command,
@@ -2638,7 +2654,10 @@ impl Worker {
                         waker.wake();
                     });
                 }
-                Command::Shutdown => break,
+                Command::Shutdown => {
+                    self.downloads.queue.flush().await;
+                    break;
+                }
                 Command::SignIn {
                     request,
                     config,
@@ -3829,12 +3848,15 @@ impl Worker {
         let commands = self.commands.clone();
         let waker = self.waker.clone();
         let lease = self.credentials.lease(CredentialSlot::Playback);
+        let downloads = self.downloads.queue.clone();
         Arc::new(move |event| {
             if !lease.current() {
                 return;
             }
             match event {
                 EngineEvent::State(state) => {
+                    // Downloads wait while a song is loading.
+                    downloads.set_player_busy(state.loading);
                     let _ = events.send(Event::Local(Box::new(state)));
                     waker.wake();
                 }
@@ -3916,6 +3938,16 @@ impl Worker {
         }
         self.take_engine_for_resume();
         self.resume_engine();
+    }
+
+    /// Keeps downloads on the session the player uses. Every change to it
+    /// is followed by a command, such as the engine saying it connected.
+    fn share_session(&mut self) {
+        let session = self.engine.as_ref().map(|engine| engine.session().clone());
+        let had = self.downloads.source.set_session(session);
+        if had != self.engine.is_some() {
+            self.downloads.queue.wake();
+        }
     }
 
     /// Starts clearing cached audio on the disk worker and goes back to the
@@ -4444,6 +4476,7 @@ impl Worker {
                     self.schedule_resume_check(1_500);
                 }
                 self.engine = Some(engine);
+                self.share_session();
                 self.start_rootlist();
                 self.reconnects.clear();
                 self.emit(Event::Playback(LocalPlayback::Ready { device_id }));

@@ -35,6 +35,7 @@ impl App {
 
     pub(super) fn tick(&mut self, ctx: &egui::Context) {
         self.poll_custom_themes(ctx);
+        self.sync_downloads();
         self.retry_soloist_when_due(ctx);
         self.apply_soloist_prefs_when_due(ctx);
         if self.queued_play.is_some() && self.soloist_waiting() && !self.soloist_recovering() {
