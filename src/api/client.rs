@@ -1359,6 +1359,46 @@ impl ApiClient {
         self.get(&format!("/tracks/{id}"), &[]).await
     }
 
+    /// Several tracks at once, each with its own answer, in the order asked.
+    /// Spotify took the batch read from Development Mode apps in February
+    /// 2026 and gave it back to them in December; an app it still refuses
+    /// reads them one at a time.
+    pub async fn tracks(&self, ids: &[String]) -> Vec<(String, Result<Track>)> {
+        /// Ids in one request.
+        const BATCH: usize = 50;
+        #[derive(serde::Deserialize)]
+        struct Tracks {
+            tracks: Vec<Option<Track>>,
+        }
+        let mut answers = Vec::with_capacity(ids.len());
+        for chunk in ids.chunks(BATCH) {
+            match self
+                .get::<Tracks>("/tracks", &[("ids", chunk.join(","))])
+                .await
+            {
+                Ok(found) => {
+                    let mut found = found.tracks.into_iter();
+                    answers.extend(chunk.iter().map(|id| {
+                        let track = found.next().flatten().ok_or_else(|| ApiError::Status {
+                            status: 404,
+                            message: "track not found".into(),
+                        });
+                        (id.clone(), track)
+                    }));
+                }
+                Err(error) if matches!(error.status(), Some(403 | 404)) => {
+                    for id in chunk {
+                        answers.push((id.clone(), self.track(id).await));
+                    }
+                }
+                Err(error) => {
+                    answers.extend(chunk.iter().map(|id| (id.clone(), Err(error.clone()))));
+                }
+            }
+        }
+        answers
+    }
+
     pub async fn episode(&self, id: &str) -> Result<Episode> {
         self.get(&format!("/episodes/{id}"), &[]).await
     }
@@ -2066,6 +2106,88 @@ mod tests {
             tokens.access_token(Some("dummy-stale")).await.unwrap(),
             "dummy-access"
         );
+    }
+
+    #[tokio::test]
+    async fn tracks_are_read_in_one_request_or_one_at_a_time_when_refused() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        for refused in [false, true] {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let address = listener.local_addr().unwrap();
+            let server = tokio::spawn(async move {
+                let mut paths = Vec::new();
+                for index in 0..if refused { 3 } else { 1 } {
+                    let (mut socket, _) =
+                        tokio::time::timeout(Duration::from_secs(5), listener.accept())
+                            .await
+                            .unwrap()
+                            .unwrap();
+                    let mut request = Vec::new();
+                    while !request.ends_with(b"\r\n\r\n") {
+                        request.push(socket.read_u8().await.unwrap());
+                        assert!(request.len() < 8192);
+                    }
+                    let request = String::from_utf8(request).unwrap();
+                    paths.push(request.split(' ').nth(1).unwrap().to_string());
+                    let (status, body) = match (refused, index) {
+                        (false, _) => (
+                            "200 OK",
+                            r#"{"tracks":[{"name":"One","uri":"spotify:track:a"},null]}"#,
+                        ),
+                        (true, 0) => ("403 Forbidden", "{}"),
+                        _ => ("200 OK", r#"{"name":"One","uri":"spotify:track:a"}"#),
+                    };
+                    socket
+                        .write_all(
+                            format!(
+                                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                                body.len()
+                            )
+                            .as_bytes(),
+                        )
+                        .await
+                        .unwrap();
+                }
+                paths
+            });
+            let http = crate::http::plain_builder().no_proxy().build().unwrap();
+            let mut client = ApiClient::new(
+                http.clone(),
+                Arc::new(NetActivity::default()),
+                20,
+                50,
+                ApiSource::Shared,
+            );
+            client.base_url = Some(format!("http://{address}"));
+            client.set_token_provider(Some(TokenProvider::Web(WebTokens::new(
+                http,
+                crate::auth::StoredToken {
+                    access_token: "test-only".into(),
+                    expires_at: u64::MAX,
+                    ..Default::default()
+                },
+                crate::credentials::Store::in_memory(crate::paths::AppDirs {
+                    config: std::env::temp_dir().join("unused-tracks-token/config"),
+                    state: std::env::temp_dir().join("unused-tracks-token/state"),
+                    cache: std::env::temp_dir().join("unused-tracks-token/cache"),
+                })
+                .lease(crate::credentials::Slot::Shared),
+                ApiSource::Shared,
+                Arc::new(|_| {}),
+            ))));
+            let answers = client.tracks(&["a".to_owned(), "b".to_owned()]).await;
+            let paths = server.await.unwrap();
+            assert_eq!(answers.len(), 2);
+            assert_eq!(answers[0].0, "a");
+            assert_eq!(answers[0].1.as_ref().unwrap().name, "One");
+            if refused {
+                assert_eq!(paths[1..], ["/tracks/a", "/tracks/b"]);
+                assert!(answers[1].1.is_ok());
+            } else {
+                assert_eq!(paths, ["/tracks?ids=a%2Cb"]);
+                assert_eq!(answers[1].1.as_ref().unwrap_err().status(), Some(404));
+            }
+        }
     }
 
     #[tokio::test]

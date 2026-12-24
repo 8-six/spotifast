@@ -316,10 +316,12 @@ impl App {
                 }
             }
         }
-        for id in candidates {
-            if self.track_requests.insert(id.clone()) {
-                self.backend.api(ApiRequest::Track { id });
-            }
+        let ids: Vec<String> = candidates
+            .into_iter()
+            .filter(|id| self.track_requests.insert(id.clone()))
+            .collect();
+        if !ids.is_empty() {
+            self.backend.api(ApiRequest::Tracks { ids });
         }
     }
 

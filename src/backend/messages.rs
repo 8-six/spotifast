@@ -298,6 +298,10 @@ pub enum ApiRequest {
     Track {
         id: String,
     },
+    /// Several tracks in as few reads as Spotify allows.
+    Tracks {
+        ids: Vec<String>,
+    },
     /// One episode, asked for by a link to it: the podcast it belongs to
     /// is the page that opens.
     Episode {
@@ -593,6 +597,8 @@ pub enum ApiResponse {
         id: String,
         result: ApiResult<Track>,
     },
+    /// The answer to [`ApiRequest::Tracks`], one for each id.
+    Tracks(Vec<(String, ApiResult<Track>)>),
     Episode {
         id: String,
         result: ApiResult<Episode>,

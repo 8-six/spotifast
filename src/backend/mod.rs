@@ -37,6 +37,7 @@ mod actions;
 mod album_type_lookup_tests;
 #[cfg(test)]
 mod authorization_tests;
+mod cache_queue;
 #[cfg(test)]
 mod cover_routing_tests;
 mod devices;
@@ -864,6 +865,7 @@ impl Worker {
     }
 
     async fn run(&mut self, mut commands: mpsc::UnboundedReceiver<Command>) {
+        let account_caches = cache_queue::CacheQueue::spawn();
         let (cache_writes, cache_write_receiver) = mpsc::channel(1);
         let cache_writer = tokio::spawn(store_playlist_caches(
             cache_write_receiver,
@@ -1130,13 +1132,17 @@ impl Worker {
                         self.emit(Event::Error("Could not remove Soloist pairing data. Check the application state directory's permissions.".into()));
                     }
                     // The account caches go in command order, so nothing a
-                    // sign-in after this stores goes with them. This loop
-                    // writes the snapshots, so they go now. The playlist
-                    // pages queue behind a page still being written and
-                    // ahead of the next account's.
-                    for dir in self.dirs.account_snapshot_dirs() {
-                        log_cache_removal(&dir, tokio::fs::remove_dir_all(&dir).await);
-                    }
+                    // sign-in after this stores goes with them. The snapshots
+                    // go behind their queued writes, before the next command.
+                    // The playlist pages queue behind a page still being
+                    // written and ahead of the next account's.
+                    let snapshots = self.dirs.account_snapshot_dirs();
+                    account_caches.push(async move {
+                        for dir in snapshots {
+                            log_cache_removal(&dir, tokio::fs::remove_dir_all(&dir).await);
+                        }
+                    });
+                    account_caches.drain().await;
                     let purge = PlaylistCacheJob::Purge(self.dirs.playlist_cache_dir());
                     if cache_writes.send(purge).await.is_err() {
                         log::warn!("unable to remove the playlist caches: writer unavailable");
@@ -1522,7 +1528,7 @@ impl Worker {
                         let path = self.dirs.liked_songs_cache_file(&account_id);
                         let events = self.events.clone();
                         let waker = self.waker.clone();
-                        tokio::spawn(async move {
+                        account_caches.push(async move {
                             let cache = crate::liked::read(&path, &account_id).await;
                             let _ = events.send(Event::LikedSongsCache {
                                 account_id,
@@ -1540,9 +1546,11 @@ impl Worker {
                         .is_some_and(|account| account.as_str() == cache.account_id)
                     {
                         let path = self.dirs.liked_songs_cache_file(&cache.account_id);
-                        if let Err(error) = crate::liked::write(&path, &cache).await {
-                            log::warn!("unable to store Liked Songs cache: {error}");
-                        }
+                        account_caches.push(async move {
+                            if let Err(error) = crate::liked::write(&path, &cache).await {
+                                log::warn!("unable to store Liked Songs cache: {error}");
+                            }
+                        });
                     }
                 }
                 Command::LoadAccountCaches {
@@ -1558,7 +1566,7 @@ impl Worker {
                         let home = self.dirs.home_cache_file(&account_id);
                         let events = self.events.clone();
                         let waker = self.waker.clone();
-                        tokio::spawn(async move {
+                        account_caches.push(async move {
                             let playlists = crate::account_cache::read(&library, &account_id).await;
                             let home = crate::account_cache::read(&home, &account_id).await;
                             let _ = events.send(Event::AccountCaches {
@@ -1578,9 +1586,11 @@ impl Worker {
                         .is_some_and(|account| account.as_str() == cache.account_id)
                     {
                         let path = self.dirs.library_cache_file(&cache.account_id);
-                        if let Err(error) = crate::account_cache::write(&path, &cache).await {
-                            log::warn!("unable to store the playlist list cache: {error}");
-                        }
+                        account_caches.push(async move {
+                            if let Err(error) = crate::account_cache::write(&path, &cache).await {
+                                log::warn!("unable to store the playlist list cache: {error}");
+                            }
+                        });
                     }
                 }
                 Command::StoreHomeCache(cache) => {
@@ -1590,9 +1600,11 @@ impl Worker {
                         .is_some_and(|account| account.as_str() == cache.account_id)
                     {
                         let path = self.dirs.home_cache_file(&cache.account_id);
-                        if let Err(error) = crate::account_cache::write(&path, &cache).await {
-                            log::warn!("unable to store the Home cache: {error}");
-                        }
+                        account_caches.push(async move {
+                            if let Err(error) = crate::account_cache::write(&path, &cache).await {
+                                log::warn!("unable to store the Home cache: {error}");
+                            }
+                        });
                     }
                 }
                 Command::AlbumTypes(uris) => self.fetch_album_types(uris),
@@ -1709,6 +1721,7 @@ impl Worker {
         }
         self.stop_kept_player();
         self.stop_soloist().await;
+        account_caches.finish().await;
         drop(cache_writes);
         let _ = cache_writer.await;
     }

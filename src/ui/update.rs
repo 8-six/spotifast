@@ -1,6 +1,6 @@
 use std::borrow::Cow;
 
-use egui::{Align, CornerRadius, Frame, Layout, Margin, RichText, Stroke};
+use egui::{Align, CornerRadius, Frame, Layout, Margin, RichText};
 
 use crate::app::App;
 use crate::i18n::{Locale, gettext};
@@ -22,7 +22,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut close = ctx.input(|input| input.key_pressed(egui::Key::Escape));
     let frame = Frame::new()
         .fill(palette.overlay)
-        .stroke(Stroke::new(1.0, palette.outline))
+        .stroke(theme::hairline(&palette))
         .corner_radius(CornerRadius::same(theme::RADIUS + 4))
         .inner_margin(Margin::same(24))
         .shadow(egui::epaint::Shadow {

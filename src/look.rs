@@ -26,7 +26,9 @@ pub fn colors(palette: &Palette) -> Colors {
             surface: palette.surface,
             surface_hover: palette.surface_hover,
             surface_active: palette.surface_active,
-            outline: palette.outline,
+            // Seen on the lighter surface of menus and dialogs too, like the
+            // hairline round the panels.
+            outline: crate::ui::blend(palette.overlay, palette.text, 0.12),
             text: palette.text,
             secondary: palette.secondary,
             accent: palette.accent,
