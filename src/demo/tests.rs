@@ -11911,16 +11911,20 @@ fn check_discography_category_scroll(width: f32, light: bool) {
     let mut at = None;
     let mut before = 0.0;
     let mut direction = 1.0;
-    for _ in 0..20 {
+    // The band starts below the top bar, which macOS pushes down to make
+    // room for the traffic lights. A notch there moves the page 40 points,
+    // against 120 on Linux, so the page may need many of them.
+    let top = 60.0 + f64::from(crate::theme::titlebar_inset(&ctx));
+    for _ in 0..60 {
         let (offset, tree) = draw(&mut app, Vec::new());
         let Some(bounds) = chip_bounds(&tree) else {
             draw(&mut app, wheel(direction));
             settle!();
             continue;
         };
-        // A notch moves the page 120 points: a narrower band could be
+        // A notch moves the page up to 120 points: a narrower band could be
         // stepped over for ever.
-        if bounds.y0 >= 60.0 && bounds.y0 <= 190.0 {
+        if bounds.y0 >= top && bounds.y0 <= top + 130.0 {
             before = offset;
             at = Some(egui::pos2(
                 ((bounds.x0 + bounds.x1) / 2.0) as f32,
@@ -11928,7 +11932,7 @@ fn check_discography_category_scroll(width: f32, light: bool) {
             ));
             break;
         }
-        direction = if bounds.y0 < 60.0 { -1.0 } else { 1.0 };
+        direction = if bounds.y0 < top { -1.0 } else { 1.0 };
         draw(&mut app, wheel(direction));
         settle!();
     }
