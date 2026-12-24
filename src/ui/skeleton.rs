@@ -624,7 +624,7 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
     let mut y = page.top() + 65.0;
     wave.line(pos2(left, y), 250.0_f32.min(width), 18.0);
     y += 37.0;
-    let columns = ((width / 280.0) as usize).clamp(1, 3);
+    let columns = if width >= 720.0 { 3 } else { 1 };
     let tile = (width - 12.0 * (columns - 1) as f32) / columns as f32;
     let height = if columns == 1 { 64.0 } else { 120.0 };
     for index in 0..3 {

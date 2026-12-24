@@ -258,6 +258,8 @@ const SLIM_HEIGHT: f32 = 64.0;
 const SLIM_COVER: f32 = 48.0;
 /// How many places Home offers to go on with.
 const CONTINUE_TILES: usize = 3;
+/// The width three full tiles need.
+const THREE_ACROSS: f32 = 720.0;
 
 /// What a Continue tile says under its name, and how far that song was.
 struct Stopped {
@@ -316,6 +318,15 @@ fn stopped_at(app: &App, tile: &Tile, here: bool) -> Stopped {
     Stopped { line, progress }
 }
 
+/// Three tiles across or one under another, never two and a lone third.
+fn continue_columns(available: f32) -> usize {
+    if available >= THREE_ACROSS {
+        CONTINUE_TILES
+    } else {
+        1
+    }
+}
+
 /// The top of Home: the places last played from, each ready to go on with.
 fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     let palette = app.palette;
@@ -341,13 +352,7 @@ fn continue_tiles(app: &mut App, ui: &mut egui::Ui, filter: Filter) {
     );
     ui.add_space(10.0);
     let available = ui.available_width();
-    let columns = if available >= 720.0 {
-        3
-    } else if available >= 480.0 {
-        2
-    } else {
-        1
-    };
+    let columns = continue_columns(available);
     let width = (available - TILE_GAP * (columns as f32 - 1.0)) / columns as f32;
     // Stacked, they are short rows rather than a page of tiles.
     let slim = columns == 1;
@@ -1398,6 +1403,13 @@ fn recommendations(app: &mut App, ui: &mut egui::Ui) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn continue_tiles_are_never_two_and_one() {
+        for width in 200..2000 {
+            assert_ne!(super::continue_columns(width as f32), 2, "at {width}");
+        }
+    }
+
     use super::*;
     use crate::api::models::ResumePoint;
 
