@@ -693,6 +693,8 @@ fn header_wash(
     overview: bool,
     art: Option<Color32>,
 ) -> Option<(Color32, Color32)> {
+    // A cover without a hue would only lay a grey band over the page.
+    let art = art.filter(|art| crate::images::has_hue([art.r(), art.g(), art.b()]));
     if let Some(art) = art {
         // A light page takes a soft wash, or a bright cover floods it.
         let strength = match (palette.dark, overview) {
