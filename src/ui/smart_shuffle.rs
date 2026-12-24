@@ -5,11 +5,12 @@ use egui::{Align2, CornerRadius, Sense, Ui, Vec2, pos2, vec2};
 
 use crate::api::models::{PlayableItem, Track};
 use crate::app::App;
-use crate::i18n::{gettext, ngettext};
+use crate::i18n::{Locale, gettext, ngettext};
 use crate::model::{Action, Page};
 use crate::smart_shuffle::{Entry, State};
 use crate::theme::{self, Icon};
 
+use super::collection::{Hero, HeroArt, hero, hero_actions_id, hero_images};
 use super::widgets;
 
 /// The page smart shuffle mixes for this context: a playlist or Liked Songs.
@@ -24,19 +25,20 @@ pub fn source_of(context_uri: &str) -> Option<Page> {
 
 const ROW_HEIGHT: f32 = theme::ROW_HEIGHT;
 const ART: f32 = 44.0;
+const PLAY_SIDE: f32 = 48.0;
 
 pub fn page(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    ui.add_space(8.0);
-    theme::text(
-        ui,
-        gettext(locale, "Smart shuffle"),
-        theme::bold(28.0),
-        palette.text,
-    );
-    ui.add_space(4.0);
     let Some(mix) = &app.smart else {
+        ui.add_space(8.0);
+        theme::text(
+            ui,
+            gettext(locale, "Smart shuffle"),
+            theme::bold(28.0),
+            palette.text,
+        );
+        ui.add_space(4.0);
         theme::paragraph(
             ui,
             gettext(
@@ -59,22 +61,25 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         );
         return;
     };
-    let source = mix.source.clone();
-    let name = app.smart_source_name();
-    let Some(mix) = &app.smart else {
-        return;
+    let state = match &mix.state {
+        State::Gathering => State::Gathering,
+        State::Failed(error) => State::Failed(error.clone()),
+        State::Ready(entries) => State::Ready(entries.clone()),
     };
-    if theme::link(ui, name, theme::semibold(14.0), palette.secondary).clicked() {
-        app.actions.push(Action::Open(source));
-    }
-    ui.add_space(14.0);
-    let entries = match &mix.state {
+    let without = mix.without_additions;
+    let source = mix.source.clone();
+    let note = match &state {
+        State::Ready(entries) => Some(note(locale, entries, without)),
+        _ => None,
+    };
+    header(app, ui, &source, note);
+    actions(app, ui, matches!(state, State::Ready(_)));
+    let entries = match state {
         State::Gathering => {
             widgets::loading_row(ui, &palette, locale);
             return;
         }
         State::Failed(error) => {
-            let error = error.clone();
             widgets::error_row(ui, app, &error, None);
             if theme::soft_button(ui, &palette, None, &gettext(locale, "Try again"), false)
                 .clicked()
@@ -83,17 +88,88 @@ pub fn page(app: &mut App, ui: &mut Ui) {
             }
             return;
         }
-        State::Ready(entries) => entries.clone(),
+        State::Ready(entries) => entries,
     };
-    let without = mix.without_additions;
-    let added = entries.iter().filter(|entry| entry.added).count() as u32;
+    widgets::virtual_rows(ui, entries.len(), ROW_HEIGHT, |ui, index| {
+        row(app, ui, index, &entries[index]);
+    });
+}
 
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 18.0;
+/// How many songs the station added, or why it added none.
+fn note(locale: Locale, entries: &[Entry], without: bool) -> String {
+    if without {
+        return gettext(
+            locale,
+            "No station songs could be added. They come from playback on this computer.",
+        )
+        .into_owned();
+    }
+    let added = entries.iter().filter(|entry| entry.added).count() as u32;
+    ngettext(
+        locale,
+        "{count} song added from this list's station",
+        "{count} songs added from this list's station",
+        added,
+    )
+    .replace("{count}", &added.to_string())
+}
+
+/// The band a song list has, with the mixed list's cover and name.
+fn header(app: &mut App, ui: &mut Ui, source: &Page, note: Option<String>) {
+    let name = app.smart_source_name();
+    let playlist = match source {
+        Page::Playlist(id) => app
+            .playlist_pages
+            .get(id)
+            .and_then(|page| page.playlist.get())
+            .map(|playlist| playlist.images.clone()),
+        _ => None,
+    };
+    let art = HeroArt::of(app);
+    let images = playlist.as_deref().map_or_else(Default::default, |images| {
+        hero_images(images, None, false, art)
+    });
+    hero(
+        app,
+        ui,
+        Hero {
+            images,
+            liked: matches!(source, Page::LikedSongs),
+            kind: gettext(app.locale, "Smart shuffle"),
+            title: &name,
+            description: None,
+            byline: note.map(|note| (note, None)).into_iter().collect(),
+            byline_tooltip: None,
+            avatar: None,
+            round: false,
+            spare: Vec::new(),
+        },
+    );
+}
+
+/// Play and Shuffle again, beside the header where it left room.
+fn actions(app: &mut App, ui: &mut Ui, ready: bool) {
+    let beside = ui.data_mut(|data| {
+        let rect = data.get_temp::<egui::Rect>(hero_actions_id());
+        data.remove::<egui::Rect>(hero_actions_id());
+        rect
+    });
+    if !ready {
+        return;
+    }
+    let palette = app.palette;
+    let locale = app.locale;
+    let again = gettext(locale, "Shuffle again");
+    // Beside the header where it left room, as an icon where that room is
+    // narrow, and under it where it left none.
+    let named = beside
+        .is_none_or(|rect| rect.width() >= theme::soft_button_width(ui, &again) + PLAY_SIDE + 16.0);
+    let buttons = |app: &mut App, ui: &mut Ui| {
+        ui.spacing_mut().item_spacing.x = 8.0;
         if theme::filled_button(
             ui,
             Icon::PlayFilled,
-            48.0,
+            PLAY_SIDE,
             palette.accent,
             palette.accent_hover,
             palette.on_accent,
@@ -103,40 +179,36 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         {
             app.actions.push(Action::SmartShufflePlay(0));
         }
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::Shuffle),
-            &gettext(locale, "Shuffle again"),
-            false,
-        )
-        .clicked()
-        {
+        let shuffle = if named {
+            theme::soft_button(ui, &palette, Some(Icon::Shuffle), &again, false)
+        } else {
+            theme::icon_button(
+                ui,
+                Icon::Shuffle,
+                26.0,
+                palette.secondary,
+                palette.text,
+                &again,
+            )
+        };
+        if shuffle.clicked() {
             app.actions.push(Action::SmartShuffleAgain);
         }
-    });
-    ui.add_space(8.0);
-    let note = if without {
-        gettext(
-            locale,
-            "No station songs could be added. They come from playback on this computer.",
-        )
-        .into_owned()
-    } else {
-        ngettext(
-            locale,
-            "{count} song added from this list's station",
-            "{count} songs added from this list's station",
-            added,
-        )
-        .replace("{count}", &added.to_string())
     };
-    theme::paragraph(ui, note, theme::regular(13.0), palette.secondary);
-    ui.add_space(10.0);
-
-    widgets::virtual_rows(ui, entries.len(), ROW_HEIGHT, |ui, index| {
-        row(app, ui, index, &entries[index]);
-    });
+    match beside {
+        Some(rect) => {
+            let mut child = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(rect)
+                    .layout(egui::Layout::right_to_left(egui::Align::Center)),
+            );
+            buttons(app, &mut child);
+        }
+        None => {
+            ui.horizontal(|ui| buttons(app, ui));
+            ui.add_space(8.0);
+        }
+    }
 }
 
 fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry) {

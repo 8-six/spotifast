@@ -12358,3 +12358,37 @@ fn the_translation_shows_under_each_line_until_switched_off() {
     );
     app.backend.shutdown();
 }
+
+/// A narrow playlist header leaves entries out rather than take a third
+/// line, the saves count first.
+#[test]
+fn a_narrow_header_drops_the_saves_count_first() {
+    let (ctx, mut app) = accessible_app("header-byline");
+    app.open(Page::Playlist("pl1".into()));
+    let mut shows = |width: f32| {
+        let size = egui::vec2(width, 800.0);
+        let mut found = false;
+        for _ in 0..2 {
+            let mut output = ctx.run_ui(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, size)),
+                    ..Default::default()
+                },
+                |ui| app.frame_ui(ui),
+            );
+            output.textures_delta.clear();
+            // A label's words are its value.
+            found = output
+                .platform_output
+                .accesskit_update
+                .unwrap()
+                .nodes
+                .iter()
+                .any(|(_, node)| node.value() == Some("12,346 saves"));
+        }
+        found
+    };
+    assert!(shows(1400.0), "the saves in a wide window");
+    assert!(!shows(820.0), "the saves in a narrow one");
+    app.backend.shutdown();
+}

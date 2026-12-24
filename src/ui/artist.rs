@@ -495,6 +495,7 @@ pub fn liked_songs(app: &mut App, ui: &mut egui::Ui, id: &str) {
             byline_tooltip: None,
             avatar: None,
             round: artist.as_ref().is_some_and(|a| !a.images.is_empty()),
+            spare: Vec::new(),
         },
     );
     let context_uri = format!("spotifast:artist-liked:{id}");
@@ -879,6 +880,7 @@ fn artist_hero(app: &mut App, ui: &mut egui::Ui, artist: &Artist, preview: Optio
             byline_tooltip: None,
             avatar: None,
             round: true,
+            spare: Vec::new(),
         },
     );
 }

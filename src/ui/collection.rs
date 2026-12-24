@@ -39,6 +39,9 @@ pub(super) struct Hero<'a> {
     /// without an owner, an album or an artist say, draws nothing.
     pub avatar: Option<Avatar>,
     pub round: bool,
+    /// Byline entries left out, first first, while the words would run past
+    /// two lines.
+    pub spare: Vec<usize>,
 }
 
 #[derive(Default)]
@@ -96,7 +99,7 @@ pub(super) fn hero_images<'a>(
     }
 }
 
-pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
+pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, mut hero: Hero<'_>) {
     let palette = app.palette;
     let art = app.backend.art().clone();
     let softened = hero
@@ -220,6 +223,17 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
             {
                 hero_description(app, ui, &palette, description);
             }
+            let mut spare = std::mem::take(&mut hero.spare);
+            while !spare.is_empty() && byline_lines(ui, &hero, width) > 2 {
+                let dropped = spare.remove(0);
+                if dropped >= hero.byline.len() {
+                    continue;
+                }
+                hero.byline.remove(dropped);
+                for later in &mut spare {
+                    *later -= usize::from(*later > dropped);
+                }
+            }
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 theme::text(
@@ -281,6 +295,17 @@ pub(super) fn hero(app: &mut App, ui: &mut egui::Ui, hero: Hero<'_>) {
                                 app.actions.push(Action::Open(page.clone()));
                             }
                             response
+                        }
+                        // An entry longer than the whole line wraps rather
+                        // than being cut.
+                        None if ui
+                            .painter()
+                            .layout_no_wrap(text.clone(), theme::regular(13.5), palette.text)
+                            .size()
+                            .x
+                            > width =>
+                        {
+                            theme::paragraph(ui, text, theme::regular(13.5), palette.secondary)
                         }
                         None => theme::text(ui, text, theme::regular(13.5), palette.secondary),
                     };
@@ -370,6 +395,38 @@ pub(super) fn fill_band(
 /// Where a header's band may paint: the page panel, from its top edge.
 pub(super) fn band_clip_id() -> egui::Id {
     egui::Id::unique("page-band-clip")
+}
+
+/// How many lines a header's kind and byline take at `width`, by the rule
+/// they are laid out with: an entry that does not fit starts the next line.
+fn byline_lines(ui: &egui::Ui, hero: &Hero<'_>, width: f32) -> usize {
+    let measure = |text: &str| {
+        ui.painter()
+            .layout_no_wrap(
+                text.to_string(),
+                theme::semibold(13.5),
+                egui::Color32::WHITE,
+            )
+            .size()
+            .x
+    };
+    let mut lines = 1;
+    let mut used = measure(&hero.kind);
+    for (index, (text, _)) in hero.byline.iter().enumerate() {
+        let avatar = if index == 0 && hero.avatar.is_some() {
+            22.0
+        } else {
+            0.0
+        };
+        let entry = measure(text) + avatar;
+        if width - used < entry + 24.0 {
+            lines += 1;
+            used = entry;
+        } else {
+            used += entry + 16.0;
+        }
+    }
+    lines
 }
 
 /// A description on one line, its links clickable as in Spotify: a Spotify
@@ -3136,6 +3193,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
             let others = other_adders(owner_id, &page.contributors, &user_id);
             let made_together = playlist.collaborative || !others.is_empty();
             let mut byline = vec![(owner_name(app, playlist).to_string(), None)];
+            let mut spare = Vec::new();
             // Most of one's own playlists have none, which is not worth a line.
             if let Some(saves) = playlist
                 .followers
@@ -3143,6 +3201,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 .map(|followers| followers.total)
                 .filter(|saves| *saves > 0)
             {
+                spare.push(byline.len());
                 byline.push((saves_text(app.locale, saves), None));
             }
             if !others.is_empty() {
@@ -3150,6 +3209,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     .iter()
                     .filter_map(|id| app.user_names.get(*id)?.clone())
                     .collect();
+                spare.push(byline.len());
                 byline.push((contributors_text(app.locale, &named, others.len()), None));
             }
             let count_text = if page.items.is_complete() {
@@ -3170,7 +3230,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
             // is no collaborative playlist anyone could add to.
             let collaborative =
                 playlist.collaborative || (made_together && !spotify_owned(owner_id));
-            playlist_hero(app, ui, playlist, images, byline, collaborative);
+            playlist_hero(app, ui, playlist, images, byline, collaborative, spare);
             let owned = playlist.owned_by(&user_id);
             let saved = app.is_saved(&playlist.uri).unwrap_or(false);
             let needle = page.filter.trim().to_lowercase();
@@ -3636,7 +3696,15 @@ fn playlist_loading_hero(app: &mut App, ui: &mut egui::Ui, playlist: &Playlist) 
     if count > 0 {
         byline.push((song_count(app.locale, count), None));
     }
-    playlist_hero(app, ui, playlist, images, byline, playlist.collaborative);
+    playlist_hero(
+        app,
+        ui,
+        playlist,
+        images,
+        byline,
+        playlist.collaborative,
+        Vec::new(),
+    );
 }
 
 fn playlist_hero<'a>(
@@ -3646,6 +3714,7 @@ fn playlist_hero<'a>(
     images: HeroImages<'a>,
     byline: Vec<(String, Option<Page>)>,
     collaborative: bool,
+    spare: Vec<usize>,
 ) {
     // The slot always shows: the official app draws the placeholder circle
     // as soon as the page opens, before (and instead of) a picture.
@@ -3680,6 +3749,7 @@ fn playlist_hero<'a>(
             byline_tooltip: None,
             avatar,
             round: false,
+            spare,
         },
     );
 }
@@ -3823,6 +3893,7 @@ fn album_hero(
             byline_tooltip,
             avatar: None,
             round: false,
+            spare: Vec::new(),
         },
     );
 }
@@ -3943,6 +4014,7 @@ pub fn liked(app: &mut App, ui: &mut egui::Ui) {
             byline_tooltip: None,
             avatar: None,
             round: false,
+            spare: Vec::new(),
         },
     );
     let collection_uri = app
@@ -4357,6 +4429,7 @@ mod tests {
                                 byline_tooltip: None,
                                 avatar: None,
                                 round: false,
+                                spare: Vec::new(),
                             },
                         );
                     },
