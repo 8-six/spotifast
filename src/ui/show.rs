@@ -401,17 +401,17 @@ pub fn episode_row(
         theme::button_spinner(
             &mut child,
             32.0,
-            palette.text,
-            palette.window,
+            palette.accent,
+            palette.on_accent,
             &gettext(locale, "Starting…"),
         );
     } else if theme::filled_button(
         &mut child,
         icon,
         32.0,
-        palette.text,
-        palette.text_hover(),
-        palette.window,
+        palette.accent,
+        palette.accent_hover,
+        palette.on_accent,
         &gettext(locale, "Play"),
     )
     .clicked()
