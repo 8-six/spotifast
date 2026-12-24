@@ -15,6 +15,7 @@ mod line;
 pub mod login;
 mod lyrics;
 pub mod new_releases;
+mod now_playing;
 pub mod player_bar;
 mod prerelease;
 pub mod queue;
@@ -101,10 +102,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ),
         );
     }
+    let playing_view = now_playing::progress(app, ctx);
     player_bar::show(app, ui);
+    // The room above the player bar, which the Now Playing view covers.
+    let above = ui.available_rect_before_wrap();
     if app.lyrics_fullscreen.is_some() {
         lyrics::fullscreen(app, ui);
-    } else {
+    } else if playing_view < 1.0 {
         // One bar spans the window above every panel, as in Spotify's own
         // layout: the navigation, Home and search, and the window's buttons.
         let height = topbar::height(ui.ctx(), ui.max_rect().width());
@@ -132,6 +136,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         if !beside && app.show_friends_panel {
             friends::overlay(app, ctx, room);
         }
+    }
+    if playing_view > 0.0 {
+        now_playing::show(app, ui, above, playing_view);
     }
     keep_room_for_panels(app, ctx);
     devices::popup(app, ctx);

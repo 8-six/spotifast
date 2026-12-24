@@ -451,15 +451,21 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
         return;
     };
 
-    super::widgets::playing_cover(
-        ui,
-        &palette,
-        app.backend.art(),
-        "player-bar",
-        app.small_art(now, cover_rect.width()),
-        cover_rect,
-        6.0,
-    );
+    ui.ctx().data_mut(|data| {
+        data.insert_temp(super::now_playing::bar_cover_id(), cover_rect);
+    });
+    // While the large cover is out, its place in the bar stays empty.
+    if !app.now_playing_open {
+        super::widgets::playing_cover(
+            ui,
+            &palette,
+            app.backend.art(),
+            "player-bar",
+            app.small_art(now, cover_rect.width()),
+            cover_rect,
+            6.0,
+        );
+    }
     let song = app.now_playing_item();
     let drag_sense = if song.is_some() {
         Sense::click_and_drag()
@@ -487,12 +493,10 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
     );
     let offer_expand = art_available && !app.settings.art_expanded && app.settings.sidebar_visible;
     let over_expand = offer_expand && ui.rect_contains_pointer(expand_rect);
+    let label = gettext(app.locale, "Open Now Playing");
+    cover_response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &*label));
     if cover_response.clicked() && !over_expand {
-        if let Some(id) = &now.album_id {
-            app.actions.push(Action::Open(Page::Album(id.clone())));
-        } else if let Some(id) = &now.show_id {
-            app.actions.push(Action::Open(Page::Show(id.clone())));
-        }
+        super::now_playing::toggle(app, ui.ctx());
     }
     if offer_expand && (cover_response.hovered() || over_expand) {
         let expand = ui.interact(

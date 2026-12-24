@@ -1343,6 +1343,11 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.library.filter = "No matching playlist".into();
             }
             "queue" => app.show_queue_panel = true,
+            "now-playing" => {
+                app.lyrics_uri = app.now_playing().map(|now| now.uri);
+                app.lyrics = Loadable::Loaded(Some(sample_lyrics()));
+                app.now_playing_open = true;
+            }
             "friends" => {
                 app.show_friends_panel = true;
                 app.friends = Loadable::Loaded(demo_friends());
@@ -2208,6 +2213,55 @@ mod tests {
             assert_eq!(*app.page(), Page::Home);
         }
         assert!(reached, "the search field was tabbed through");
+        app.backend.shutdown();
+    }
+
+    /// The player bar's cover opens the Now Playing view; Esc, its close
+    /// button and going to another page close it.
+    #[test]
+    fn the_playing_cover_opens_now_playing_until_escape_or_another_page() {
+        use egui::accesskit::{Action as AccessibleAction, Role};
+        let (ctx, mut app) = accessible_app("now-playing-view");
+        app.open(Page::Home);
+        let open = |ctx: &egui::Context, app: &mut App| {
+            let tree = accessible_frame(ctx, app, vec![]);
+            let cover = accessible_node(&tree, "Open Now Playing", Role::Button);
+            accessible_frame(
+                ctx,
+                app,
+                vec![accessible_action(cover, AccessibleAction::Click, None)],
+            );
+            assert!(app.now_playing_open);
+            // Let it finish opening.
+            for _ in 0..30 {
+                accessible_frame(ctx, app, vec![]);
+            }
+            accessible_frame(ctx, app, vec![])
+        };
+        let tree = open(&ctx, &mut app);
+        accessible_node(&tree, "Close Now Playing", Role::Button);
+        assert!(
+            !tree
+                .nodes
+                .iter()
+                .any(|(_, node)| node.label() == Some("Search Your Library")),
+            "nothing under the view is reachable"
+        );
+        accessible_frame(
+            &ctx,
+            &mut app,
+            vec![keyboard(egui::Key::Escape, egui::Modifiers::NONE)],
+        );
+        assert!(!app.now_playing_open, "Esc closes it");
+
+        // Closed, it finishes leaving before the cover is back.
+        for _ in 0..30 {
+            accessible_frame(&ctx, &mut app, vec![]);
+        }
+        open(&ctx, &mut app);
+        app.open(Page::LikedSongs);
+        accessible_frame(&ctx, &mut app, vec![]);
+        assert!(!app.now_playing_open, "going to a page closes it");
         app.backend.shutdown();
     }
 

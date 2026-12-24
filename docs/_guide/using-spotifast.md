@@ -669,6 +669,13 @@ resume playback directly from the notch.
 To turn on the notch overlay, check **MacBook notch widget** in
 **Settings > System**.
 
+## Now Playing
+
+Click the cover in the player bar to open Now Playing: the large cover, the
+lines being sung, the next few songs and the artist, above the player bar.
+`Esc`, the arrow at the top or going to another page closes it. The song's
+title in the player bar still opens its album.
+
 ## Where the music is playing from
 
 Above the current song, the queue panel says what it is playing from: the

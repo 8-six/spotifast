@@ -367,6 +367,7 @@ impl App {
             show_queue_panel: session.queue_open.unwrap_or(false),
             show_lyrics_panel: false,
             show_friends_panel: false,
+            now_playing_open: false,
             friends: Loadable::NotLoaded,
             friends_in_flight: false,
             friends_fetched_at: None,
