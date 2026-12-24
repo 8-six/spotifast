@@ -110,6 +110,9 @@ struct File {
     plays: Vec<Play>,
 }
 
+/// What a set of rankings was made for: the period, the day and the plays.
+type Key = (Period, i64, u64);
+
 /// A handle on a recorded play, to add the rest of its listening time. It
 /// names the song, so it holds across [`Stats::absorb`].
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,7 +145,7 @@ pub struct AlbumEntry {
 }
 
 /// The rankings of one period.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, PartialEq)]
 pub struct Summary {
     pub plays: u32,
     pub listened_ms: u64,
@@ -162,8 +165,9 @@ pub struct Stats {
     plays: Arc<Vec<Play>>,
     index: HashMap<String, u32>,
     revision: u64,
-    /// The last summary made, by period, day and revision.
-    cached: Option<(Period, i64, u64, Arc<Summary>)>,
+    /// The last rankings made, and the request still out.
+    cached: Option<(Key, Arc<Summary>)>,
+    pending: Option<(Key, mpsc::Receiver<Summary>)>,
     dirty: bool,
     /// The file could not be read: it is not written over this session.
     frozen: bool,
@@ -389,99 +393,130 @@ impl Stats {
             .collect()
     }
 
-    /// The rankings of `period`, ranked by plays and then by time heard.
-    /// Kept until a play is recorded or the day turns.
-    pub fn summary(&mut self, period: Period, now: i64) -> Arc<Summary> {
-        let day = now.div_euclid(DAY);
-        if let Some((held, held_day, revision, summary)) = &self.cached
-            && (*held, *held_day, *revision) == (period, day, self.revision)
-        {
-            return summary.clone();
+    /// The rankings of `period` as far as they are made: those of the last
+    /// request until the new ones arrive from `disk`'s thread, as building
+    /// them from years of plays takes many frames. The flag says whether
+    /// newer ones are on their way.
+    pub fn ranking(
+        &mut self,
+        disk: &Disk,
+        period: Period,
+        now: i64,
+    ) -> (Option<Arc<Summary>>, bool) {
+        if let Some((key, coming)) = &self.pending {
+            match coming.try_recv() {
+                Ok(summary) => {
+                    self.cached = Some((*key, Arc::new(summary)));
+                    self.pending = None;
+                }
+                Err(mpsc::TryRecvError::Disconnected) => self.pending = None,
+                Err(mpsc::TryRecvError::Empty) => {}
+            }
         }
-        let summary = Arc::new(self.summarize(period.since(now)));
-        self.cached = Some((period, day, self.revision, summary.clone()));
-        summary
+        let key = (period, now.div_euclid(DAY), self.revision);
+        let held = self.cached.as_ref().is_some_and(|(held, _)| *held == key);
+        if !held && self.pending.as_ref().is_none_or(|(asked, _)| *asked != key) {
+            let (answer, coming) = mpsc::channel();
+            disk.send(Job::Rank {
+                songs: self.songs.clone(),
+                plays: self.plays.clone(),
+                since: period.since(now),
+                answer,
+            });
+            self.pending = Some((key, coming));
+        }
+        (
+            self.cached.as_ref().map(|(_, summary)| summary.clone()),
+            self.pending.is_some(),
+        )
     }
 
-    fn summarize(&self, since: i64) -> Summary {
-        let first = self.plays.partition_point(|play| play.0 < since);
-        let mut per_song: HashMap<u32, (u32, u64)> = HashMap::new();
-        let mut summary = Summary::default();
-        for &Play(_, song, ms) in &self.plays[first..] {
-            let held = per_song.entry(song).or_default();
-            held.0 += 1;
-            held.1 += u64::from(ms);
-            summary.plays += 1;
-            summary.listened_ms += u64::from(ms);
-        }
-        let mut artists: HashMap<String, Ranked<ArtistEntry>> = HashMap::new();
-        let mut albums: HashMap<String, Ranked<AlbumEntry>> = HashMap::new();
-        let mut ranked: Vec<Ranked<&Song>> = Vec::new();
-        for (&index, &(plays, listened_ms)) in &per_song {
-            let Some(song) = self.songs.get(index as usize) else {
-                continue;
-            };
-            for artist in &song.artists {
-                let key = artist.id.clone().unwrap_or_else(|| artist.name.clone());
-                if key.is_empty() {
-                    continue;
-                }
-                let row = artists.entry(key).or_insert_with(|| Ranked {
-                    item: ArtistEntry {
-                        id: artist.id.clone(),
-                        name: artist.name.clone(),
-                    },
-                    plays: 0,
-                    listened_ms: 0,
-                });
-                row.plays += plays;
-                row.listened_ms += listened_ms;
-            }
-            if !song.album.is_empty() {
-                // A local file has no album ID: two records of one name stay
-                // apart by their first artist.
-                let key = song.album_id.clone().unwrap_or_else(|| {
-                    let first = song.artists.first().map_or("", |a| a.name.as_str());
-                    format!("{first}\0{}", song.album)
-                });
-                let row = albums.entry(key).or_insert_with(|| Ranked {
-                    item: AlbumEntry {
-                        id: song.album_id.clone(),
-                        name: song.album.clone(),
-                        artists: song
-                            .artists
-                            .first()
-                            .map(|artist| artist.name.clone())
-                            .unwrap_or_default(),
-                        image: song.image.clone(),
-                    },
-                    plays: 0,
-                    listened_ms: 0,
-                });
-                row.plays += plays;
-                row.listened_ms += listened_ms;
-            }
-            ranked.push(Ranked {
-                item: song,
-                plays,
-                listened_ms,
-            });
-        }
-        rank(&mut ranked, |song| &song.name);
-        summary.songs = ranked
-            .into_iter()
-            .map(|row| Ranked {
-                item: row.item.clone(),
-                plays: row.plays,
-                listened_ms: row.listened_ms,
-            })
-            .collect();
-        summary.artists = artists.into_values().collect();
-        summary.albums = albums.into_values().collect();
-        rank(&mut summary.artists, |artist| &artist.name);
-        rank(&mut summary.albums, |album| &album.name);
-        summary
+    /// The rankings built at once, for tests.
+    #[cfg(test)]
+    pub fn summary(&mut self, period: Period, now: i64) -> Arc<Summary> {
+        Arc::new(summarize(&self.songs, &self.plays, period.since(now)))
     }
+}
+
+/// The rankings of the plays since `since`, by plays and then by time heard.
+fn summarize(songs: &[Song], plays: &[Play], since: i64) -> Summary {
+    let first = plays.partition_point(|play| play.0 < since);
+    let mut per_song: HashMap<u32, (u32, u64)> = HashMap::new();
+    let mut summary = Summary::default();
+    for &Play(_, song, ms) in &plays[first..] {
+        let held = per_song.entry(song).or_default();
+        held.0 += 1;
+        held.1 += u64::from(ms);
+        summary.plays += 1;
+        summary.listened_ms += u64::from(ms);
+    }
+    let mut artists: HashMap<String, Ranked<ArtistEntry>> = HashMap::new();
+    let mut albums: HashMap<String, Ranked<AlbumEntry>> = HashMap::new();
+    let mut ranked: Vec<Ranked<&Song>> = Vec::new();
+    for (&index, &(plays, listened_ms)) in &per_song {
+        let Some(song) = songs.get(index as usize) else {
+            continue;
+        };
+        for artist in &song.artists {
+            let key = artist.id.clone().unwrap_or_else(|| artist.name.clone());
+            if key.is_empty() {
+                continue;
+            }
+            let row = artists.entry(key).or_insert_with(|| Ranked {
+                item: ArtistEntry {
+                    id: artist.id.clone(),
+                    name: artist.name.clone(),
+                },
+                plays: 0,
+                listened_ms: 0,
+            });
+            row.plays += plays;
+            row.listened_ms += listened_ms;
+        }
+        if !song.album.is_empty() {
+            // A local file has no album ID: two records of one name stay
+            // apart by their first artist.
+            let key = song.album_id.clone().unwrap_or_else(|| {
+                let first = song.artists.first().map_or("", |a| a.name.as_str());
+                format!("{first}\0{}", song.album)
+            });
+            let row = albums.entry(key).or_insert_with(|| Ranked {
+                item: AlbumEntry {
+                    id: song.album_id.clone(),
+                    name: song.album.clone(),
+                    artists: song
+                        .artists
+                        .first()
+                        .map(|artist| artist.name.clone())
+                        .unwrap_or_default(),
+                    image: song.image.clone(),
+                },
+                plays: 0,
+                listened_ms: 0,
+            });
+            row.plays += plays;
+            row.listened_ms += listened_ms;
+        }
+        ranked.push(Ranked {
+            item: song,
+            plays,
+            listened_ms,
+        });
+    }
+    rank(&mut ranked, |song| &song.name);
+    summary.songs = ranked
+        .into_iter()
+        .map(|row| Ranked {
+            item: row.item.clone(),
+            plays: row.plays,
+            listened_ms: row.listened_ms,
+        })
+        .collect();
+    summary.artists = artists.into_values().collect();
+    summary.albums = albums.into_values().collect();
+    rank(&mut summary.artists, |artist| &artist.name);
+    rank(&mut summary.albums, |album| &album.name);
+    summary
 }
 
 enum Job {
@@ -495,6 +530,12 @@ enum Job {
         path: std::path::PathBuf,
         history: Vec<PlayHistory>,
         answer: mpsc::Sender<Stats>,
+    },
+    Rank {
+        songs: Arc<Vec<Song>>,
+        plays: Arc<Vec<Play>>,
+        since: i64,
+        answer: mpsc::Sender<Summary>,
     },
     Flush(mpsc::Sender<()>),
 }
@@ -529,6 +570,14 @@ impl Default for Disk {
                             answer,
                         } => {
                             let _ = answer.send(Stats::load(&path, &history));
+                        }
+                        Job::Rank {
+                            songs,
+                            plays,
+                            since,
+                            answer,
+                        } => {
+                            let _ = answer.send(summarize(&songs, &plays, since));
                         }
                         Job::Flush(done) => {
                             let _ = done.send(());
@@ -677,6 +726,26 @@ mod tests {
         // Never more than the song lasts, as after a repeat.
         stats.finish(&id, 900_000);
         assert_eq!(stats.summary(Period::Week, NOW).listened_ms, 200_000);
+    }
+
+    #[test]
+    fn rankings_come_from_the_thread_and_the_old_ones_stay_meanwhile() {
+        let disk = Disk::default();
+        let mut stats = Stats::default();
+        stats.record(&track("a", "one", "x"), NOW, 1);
+        let wait = |stats: &mut Stats| loop {
+            let (found, pending) = stats.ranking(&disk, Period::AllTime, NOW);
+            if !pending {
+                return found.unwrap();
+            }
+            assert!(disk.flush(Duration::from_secs(10)));
+        };
+        assert_eq!(stats.ranking(&disk, Period::AllTime, NOW).0, None);
+        assert_eq!(wait(&mut stats).plays, 1);
+        stats.record(&track("b", "one", "x"), NOW, 1);
+        let (meanwhile, pending) = stats.ranking(&disk, Period::AllTime, NOW);
+        assert_eq!((meanwhile.unwrap().plays, pending), (1, true));
+        assert_eq!(wait(&mut stats).plays, 2);
     }
 
     #[test]

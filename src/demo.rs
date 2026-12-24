@@ -2217,12 +2217,25 @@ mod tests {
                 .map(|(text, _)| text)
                 .collect()
         };
-        let text = drawn(&mut app);
+        // The rankings arrive from the statistics thread.
+        let waited = std::time::Instant::now();
+        let mut text = drawn(&mut app);
+        while !text.iter().any(|text| text == "Top songs") {
+            assert!(waited.elapsed().as_secs() < 10, "{text:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            text = drawn(&mut app);
+        }
         for label in ["Your listening", "Top artists", "Top albums", "Top songs"] {
             assert!(text.iter().any(|text| text == label), "{label}: {text:?}");
         }
         app.apply(Action::ClearPlayHistory, &ctx);
-        let text = drawn(&mut app);
+        let waited = std::time::Instant::now();
+        let mut text = drawn(&mut app);
+        while !text.iter().any(|text| text == "Nothing to show yet") {
+            assert!(waited.elapsed().as_secs() < 10, "{text:?}");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            text = drawn(&mut app);
+        }
         assert!(
             text.iter().any(|text| text == "Nothing to show yet"),
             "{text:?}"
