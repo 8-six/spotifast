@@ -8,6 +8,7 @@
 use std::time::{Duration, Instant};
 
 use super::*;
+use crate::api::models::SavedTrack;
 use crate::app::testing::*;
 
 const ROWS: usize = 10_000;
@@ -33,6 +34,16 @@ fn timed<T>(label: &str, runs: usize, mut work: impl FnMut() -> T) {
         })
         .collect();
     report(label, times);
+}
+
+fn template_track(app: &App, n: usize) -> Track {
+    let rows = &app.playlist_pages["pl1"].items.items;
+    let Some(PlayableItem::Track(track)) = &rows[n % rows.len()].item else {
+        return Track::default();
+    };
+    let mut track = track.clone();
+    track.uri = format!("spotify:track:liked{n}");
+    track
 }
 
 /// The demo library grown to a large account's size.
@@ -166,5 +177,34 @@ async fn cache_reads_with_a_large_library() {
     timed(&format!("read playlist cache of {ROWS} rows"), 15, || {
         crate::backend::read_playlist_cache_for_perf(&playlist).unwrap()
     });
+    let mut liked = crate::liked::LikedSongs::default();
+    liked.absorb(
+        0,
+        crate::api::models::Page {
+            items: (0..ROWS)
+                .map(|n| SavedTrack {
+                    track: template_track(&app, n),
+                    ..SavedTrack::default()
+                })
+                .collect(),
+            total: ROWS as u32,
+            limit: ROWS as u32,
+            offset: 0,
+            next: None,
+        },
+        jiff::Timestamp::now().as_second(),
+    );
+    let cache = liked
+        .checkpoint("listener".into(), true)
+        .expect("something to store");
+    let path = root.join("liked.json");
+    crate::liked::write(&path, &cache).await.unwrap();
+    let mut times = Vec::new();
+    for _ in 0..15 {
+        let start = Instant::now();
+        std::hint::black_box(crate::liked::read(&path, "listener").await);
+        times.push(start.elapsed());
+    }
+    report(&format!("read Liked Songs cache of {ROWS} songs"), times);
     let _ = std::fs::remove_dir_all(root);
 }

@@ -26,10 +26,18 @@ impl<T> Cache<T> {
     }
 }
 
-pub async fn read<T: DeserializeOwned>(path: &std::path::Path, account: &str) -> Option<T> {
-    let bytes = tokio::fs::read(path).await.ok()?;
-    let cache: Cache<T> = serde_json::from_slice(&bytes).ok()?;
-    (cache.version == VERSION && cache.account_id == account).then_some(cache.data)
+pub async fn read<T: DeserializeOwned + Send + 'static>(
+    path: &std::path::Path,
+    account: &str,
+) -> Option<T> {
+    let (path, account) = (path.to_owned(), account.to_owned());
+    tokio::task::spawn_blocking(move || {
+        let bytes = std::fs::read(path).ok()?;
+        let cache: Cache<T> = serde_json::from_slice(&bytes).ok()?;
+        (cache.version == VERSION && cache.account_id == account).then_some(cache.data)
+    })
+    .await
+    .ok()?
 }
 
 /// Replaces the snapshot atomically, so a failed write leaves the previous
