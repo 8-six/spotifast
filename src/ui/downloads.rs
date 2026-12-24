@@ -329,14 +329,30 @@ fn fraction(status: &Status) -> Option<f32> {
 fn entry_row(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
     let locale = app.locale;
     let uri = entry.group.uri.clone();
+    let row = egui::Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 60.0));
+    let lit = crate::motion::transition(
+        ui.ctx(),
+        ui.unique_id().with("lit"),
+        ui.rect_contains_pointer(row),
+        crate::motion::QUICK,
+        crate::motion::QUICK,
+    );
+    if lit > 0.0 {
+        ui.painter().rect_filled(
+            row,
+            CornerRadius::same(theme::CONTROL_RADIUS),
+            widgets::row_hover_fill(palette).gamma_multiply(lit),
+        );
+    }
     ui.horizontal(|ui| {
-        ui.set_height(52.0);
+        ui.set_height(60.0);
+        ui.add_space(8.0);
         let fallback = if entry.group.uri == LIKED {
             Icon::HeartFilled
         } else {
             Icon::Music
         };
-        widgets::cover(ui, palette, entry.image.as_deref(), 44.0, 4.0, fallback);
+        widgets::cover(ui, palette, entry.image.as_deref(), 48.0, 6.0, fallback);
         ui.add_space(4.0);
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             if theme::icon_button(
@@ -390,6 +406,12 @@ fn entry_row(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
             }
             ui.with_layout(Layout::top_down(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
+                // The words sit in the middle of the row.
+                ui.add_space(if fraction(&entry.status).is_some() {
+                    8.0
+                } else {
+                    12.0
+                });
                 let title = theme::link(ui, &entry.title, theme::medium(14.5), palette.text);
                 if title.clicked() {
                     let page = if entry.group.kind.is_single() {
@@ -421,7 +443,7 @@ fn entry_row(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
                         Sense::hover(),
                     );
                     ui.painter()
-                        .rect_filled(rect, CornerRadius::same(2), palette.dim);
+                        .rect_filled(rect, CornerRadius::same(2), palette.surface_active);
                     let mut done = rect;
                     done.set_width(rect.width() * fraction.clamp(0.0, 1.0));
                     ui.painter()
@@ -497,36 +519,6 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
     let problems = found
         .iter()
         .any(|entry| matches!(entry.status, Status::Problem { .. }));
-    if outdated > 0 {
-        ui.add(
-            egui::Label::new(
-                egui::RichText::new(
-                    // Translators: {count} is a number of downloads.
-                    gettext(
-                        locale,
-                        "Downloads made at another quality than the download quality: {count}",
-                    )
-                    .replace("{count}", &outdated.to_string()),
-                )
-                .font(theme::regular(13.0))
-                .color(palette.text),
-            )
-            .wrap(),
-        );
-        ui.add_space(4.0);
-        if theme::soft_button(
-            ui,
-            &palette,
-            Some(Icon::Refresh),
-            &update_label(locale),
-            false,
-        )
-        .clicked()
-        {
-            act(app, DownloadAction::Update(None));
-        }
-        ui.add_space(8.0);
-    }
     ui.horizontal(|ui| {
         if paused {
             if theme::soft_button(
@@ -577,7 +569,42 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
                 .push(Action::ShowDialog(Dialog::ConfirmRemoveDownloads));
         }
     });
-    ui.add_space(8.0);
+    if outdated > 0 {
+        ui.add_space(12.0);
+        egui::Frame::new()
+            .fill(palette.surface)
+            .corner_radius(CornerRadius::same(theme::RADIUS))
+            .inner_margin(egui::Margin::symmetric(16, 12))
+            .show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = vec2(16.0, 8.0);
+                    theme::text(
+                        ui,
+                        // Translators: {count} is a number of downloads.
+                        gettext(
+                            locale,
+                            "Downloads made at another quality than the download quality: {count}",
+                        )
+                        .replace("{count}", &outdated.to_string()),
+                        theme::regular(13.0),
+                        palette.text,
+                    );
+                    if theme::soft_button(
+                        ui,
+                        &palette,
+                        Some(Icon::Refresh),
+                        &update_label(locale),
+                        false,
+                    )
+                    .clicked()
+                    {
+                        act(app, DownloadAction::Update(None));
+                    }
+                });
+            });
+    }
+    ui.add_space(12.0);
     for entry in &found {
         ui.push_id(&entry.group.uri, |ui| entry_row(app, ui, &palette, entry));
         ui.add_space(2.0);
