@@ -127,6 +127,7 @@ pub enum Page {
     /// seed's URI.
     Radio(String),
     Queue,
+    Downloads,
     Settings,
 }
 
@@ -149,6 +150,7 @@ impl Page {
             Page::Show(id) => format!("show:{id}"),
             Page::Radio(seed) => format!("radio:{seed}"),
             Page::Queue => "queue".into(),
+            Page::Downloads => "downloads".into(),
             Page::Settings => "settings".into(),
         }
     }
@@ -165,6 +167,7 @@ impl Page {
             "podcasts" => Page::Podcasts,
             "episodes" => Page::Episodes,
             "queue" => Page::Queue,
+            "downloads" => Page::Downloads,
             "settings" => Page::Settings,
             other => {
                 let (kind, id) = other.split_once(':')?;
@@ -1196,6 +1199,7 @@ pub enum Dialog {
         duplicate_uris: Vec<String>,
     },
     Shortcuts,
+    ConfirmRemoveDownloads,
     /// The signed-in account is not Premium, so nothing will play.
     PremiumNeeded,
     /// Introduce personal Spotify apps to eligible listeners once.
@@ -1229,6 +1233,7 @@ pub enum LyricsPosition {
 #[derive(Clone, Debug)]
 pub enum Action {
     Open(Page),
+    Downloads(crate::downloads::DownloadAction),
     /// Opens the radio of a song shown in a list, after caching the row's
     /// song so the page has its name and cover (#644).
     OpenSongRadio {

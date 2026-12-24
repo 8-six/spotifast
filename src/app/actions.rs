@@ -1447,6 +1447,7 @@ impl App {
                 self.rebuild_recents();
                 self.toast(gettext(self.locale, "Play history cleared"));
             }
+            Action::Downloads(action) => self.apply_download(action),
             Action::ClearAudioCache => {
                 if !self.clearing_audio_cache {
                     self.clearing_audio_cache = true;

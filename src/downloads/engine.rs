@@ -257,6 +257,15 @@ impl Downloads {
         }
     }
 
+    /// Shows a library without reading or writing any file.
+    #[cfg(any(test, feature = "demo"))]
+    pub fn preset(&self, account: &str, library: Library) {
+        let mut data = lock(&self.shared.data);
+        data.wanted = Some(account.to_owned());
+        data.account = Some(account.to_owned());
+        data.library = library;
+    }
+
     /// Call when the source becomes able to answer.
     pub fn wake(&self) {
         self.shared.wake.notify_one();

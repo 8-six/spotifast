@@ -253,6 +253,7 @@ fn show_actions(
         if theme::icon_button(ui, icon, 26.0, color, palette.text, &tooltip).clicked() {
             app.actions.push(Action::ToggleSaved(show.uri.clone()));
         }
+        super::downloads::header_button(app, ui, &show.uri, &show.name);
         let more = theme::icon_button(
             ui,
             Icon::Ellipsis,
@@ -437,6 +438,7 @@ pub fn episode_row(
                 theme::regular(12.0),
                 palette.secondary,
             );
+            x += 72.0;
         } else if resume.resume_position_ms > 0 && episode.duration_ms > 0 {
             let bar = Rect::from_min_size(pos2(x, footer_y - 2.0), vec2(72.0, 4.0));
             ui.painter().rect_filled(bar, 2.0, palette.surface_active);
@@ -447,7 +449,10 @@ pub fn episode_row(
             x += 80.0;
         }
     }
-    let _ = x;
+    if let Some((icon, color)) = super::downloads::mark(app, &episode.uri) {
+        let rect = Rect::from_center_size(pos2(x + 7.0, footer_y), Vec2::splat(14.0));
+        theme::paint_icon(ui, icon, rect, 14.0, color);
+    }
     // More menu.
     let more_rect = Rect::from_center_size(pos2(inner.right() - 16.0, footer_y), Vec2::splat(32.0));
     let mut more_ui = ui.new_child(

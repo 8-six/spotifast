@@ -269,6 +269,7 @@ impl App {
                     self.refresh_queue(true);
                 }
             }
+            Page::Downloads => {}
             Page::Settings => self.refresh_autostart(),
         }
     }
