@@ -526,6 +526,11 @@ The choice is remembered on this computer and only affects the Playlists shelf.
 It uses the ownership information already loaded with your library and makes no
 additional Spotify requests.
 
+With no filter chosen, the Library lists playlists, albums, artists and
+podcasts together, pinned ones first and then by what was played last. Click
+a filter to see one kind, and click it again to return. Dragging rows to
+reorder them works on a filtered shelf.
+
 Since 0.8.0, the sort button beside the Library filters selects an order
 for each section; point at it to see the order in use. **Name** and **Recently played** are available throughout.
 Albums and podcasts also offer **Recently added**, using their actual save

@@ -2079,6 +2079,14 @@ mod tests {
         populate(&mut app);
         // These frames never advance the clock or take pictures.
         app.reveal_theme_changes = false;
+        // Most of these drive one shelf of the library, so they start on
+        // the playlists; the mixed list has a test of its own.
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("sidebar-filter"),
+                Some(crate::settings::LibraryShelf::Playlists),
+            );
+        });
         (ctx, app)
     }
 
@@ -2328,6 +2336,52 @@ mod tests {
         );
         assert_eq!(*app.page(), Page::Queue);
         assert_eq!(app.queue_tab, QueueTab::Recents);
+        app.backend.shutdown();
+    }
+
+    /// With no filter chosen the library lists playlists, albums, artists
+    /// and podcasts together, and clicking the chosen filter again returns
+    /// there.
+    #[test]
+    fn the_library_mixes_every_kind_until_a_filter_is_chosen() {
+        let (ctx, mut app) = accessible_app("library-everything");
+        app.settings.sidebar_width = 500.0;
+        ctx.data_mut(|data| {
+            data.remove::<Option<crate::settings::LibraryShelf>>(egui::Id::unique(
+                "sidebar-filter",
+            ));
+        });
+        let view = crate::ui::sidebar::show;
+        let size = egui::vec2(1280.0, 6000.0);
+        view_frame_sized(&ctx, &mut app, vec![], view, size);
+        let painted = view_frame_sized(&ctx, &mut app, vec![], view, size);
+        let album = app.library.albums.items[0].album.name.clone();
+        let artist = app.library.artists.items[0].name.clone();
+        let playlist = app.library.playlists.get().unwrap()[0].name.clone();
+        let has = |painted: &[(String, egui::Rect)], name: &str| {
+            painted.iter().any(|(text, _)| text == name)
+        };
+        for name in [&album, &artist, &playlist] {
+            assert!(has(&painted, name), "{name} is in the mixed list");
+        }
+        let chip = painted
+            .iter()
+            .find(|(text, _)| text == "Albums")
+            .unwrap()
+            .1
+            .center();
+        for expect_artist in [false, true] {
+            view_frame_sized(
+                &ctx,
+                &mut app,
+                pointer_click(chip, egui::PointerButton::Primary),
+                view,
+                size,
+            );
+            let painted = view_frame_sized(&ctx, &mut app, vec![], view, size);
+            assert!(has(&painted, &album));
+            assert_eq!(has(&painted, &artist), expect_artist);
+        }
         app.backend.shutdown();
     }
 
@@ -11880,6 +11934,13 @@ mod tests {
             },
         );
         app.attach(&ctx);
+        // Rows are reordered on a shelf, not in the mixed list.
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("sidebar-filter"),
+                Some(crate::settings::LibraryShelf::Playlists),
+            );
+        });
         populate(&mut app);
         app.settings.pinned_contexts =
             vec!["spotify:playlist:pl2".into(), "spotify:playlist:pl4".into()];
@@ -11959,6 +12020,13 @@ mod tests {
             },
         );
         app.attach(&ctx);
+        // Rows are reordered on a shelf, not in the mixed list.
+        ctx.data_mut(|data| {
+            data.insert_temp(
+                egui::Id::unique("sidebar-filter"),
+                Some(crate::settings::LibraryShelf::Playlists),
+            );
+        });
         populate(&mut app);
         assert!(app.settings.pinned_contexts.is_empty());
         assert!(app.settings.sidebar_order.is_empty());
