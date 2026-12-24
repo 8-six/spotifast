@@ -2443,6 +2443,33 @@ mod tests {
         app.backend.shutdown();
     }
 
+    /// A row of choices reads smallest first whether it sits beside its
+    /// words or on a line of its own.
+    #[test]
+    fn download_limit_choices_read_forward_in_a_narrow_window() {
+        for width in [800.0, 1280.0] {
+            let (ctx, mut app) = accessible_app("limit-order");
+            apply_flags(&mut app, Some("settings"), Some("settings-storage"));
+            let size = egui::vec2(width, 1400.0);
+            view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            let texts = view_frame_sized(&ctx, &mut app, vec![], App::frame_ui, size);
+            let at = |label: &str| {
+                texts
+                    .iter()
+                    .find(|(text, _)| text == label)
+                    .unwrap_or_else(|| panic!("missing {label} at {width}"))
+                    .1
+                    .min
+            };
+            let (first, last) = (at("No limit"), at("64 GB"));
+            assert!(
+                (first.y - last.y).abs() > 1.0 || first.x < last.x,
+                "No limit leads at {width}: {first:?} {last:?}"
+            );
+            app.backend.shutdown();
+        }
+    }
+
     fn accessible_frame(
         ctx: &egui::Context,
         app: &mut App,

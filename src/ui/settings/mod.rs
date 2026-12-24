@@ -212,8 +212,8 @@ impl Row {
         })
     }
 
-    /// One of a few choices, side by side where they fit and otherwise in a
-    /// column. `pick` stores the choice and says whether settings changed.
+    /// One of a few choices, side by side where they fit and otherwise
+    /// wrapped onto more lines. `pick` stores the choice and says whether settings changed.
     fn choice<T: Copy + PartialEq + 'static>(
         title: impl Into<Text>,
         description: impl Into<Text>,
@@ -241,14 +241,21 @@ impl Row {
                 }
             };
             if ui.available_width() >= width(ui) {
-                // Laid right to left, so the last choice goes first.
+                // Beside the words the control runs right to left, so the last
+                // choice goes first; on a line of its own it reads forward.
+                let backwards = ui.layout().prefer_right_to_left();
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = CHOICE_GAP;
-                    choices.iter().rev().for_each(|each| choose(ui, each));
+                    if backwards {
+                        choices.iter().rev().for_each(|each| choose(ui, each));
+                    } else {
+                        choices.iter().for_each(|each| choose(ui, each));
+                    }
                 });
             } else {
-                ui.with_layout(Layout::top_down(Align::Max), |ui| {
-                    ui.spacing_mut().item_spacing.y = CHOICE_GAP;
+                // As many to a line as fit, in reading order.
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(CHOICE_GAP, CHOICE_GAP);
                     choices.iter().for_each(|each| choose(ui, each));
                 });
             }
