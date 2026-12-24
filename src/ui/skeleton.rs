@@ -473,113 +473,188 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool, find: b
 
 /// The window's shape while a saved sign-in is being restored and nothing is
 /// cached yet: every region where it will be, so the first frame is never
-/// blank or the sign-in card. `message` says what is awaited.
+/// blank or the sign-in card. `library` is the panel's width, and `message`
+/// says what is awaited.
 pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
     let window = ui.max_rect();
     ui.painter().rect_filled(window, 0.0, palette.window);
     let gap = f32::from(theme::PANEL_GAP);
     let bar = theme::top_bar_height() + theme::titlebar_inset(ui.ctx());
     let player = window.bottom() - theme::PLAYER_BAR_HEIGHT;
-    let wave = Wave::new(ui, palette, window);
-    let top = window.top() + bar / 2.0;
-
-    // The top bar: navigation, search, account.
-    for index in 0..2 {
-        let at = pos2(window.left() + 24.0 + index as f32 * 40.0, top - 16.0);
-        wave.block(
-            Rect::from_min_size(at, Vec2::splat(32.0)),
-            theme::CONTROL_RADIUS,
-        );
+    // The bars sit on the window itself, where a light palette's soft fill
+    // would not show.
+    let mut chrome = *palette;
+    if !palette.dark {
+        chrome.surface = palette.surface_active;
     }
-    let search = (window.width() * 0.34).clamp(200.0, 440.0);
-    wave.block(
-        Rect::from_center_size(pos2(window.center().x, top), vec2(search, 34.0)),
-        theme::CONTROL_RADIUS,
-    );
-    wave.block(
-        Rect::from_center_size(pos2(window.right() - 42.0, top), Vec2::splat(36.0)),
-        theme::CONTROL_RADIUS,
-    );
+    let wave = Wave::new(ui, &chrome, window);
+    let top = window.top() + theme::titlebar_inset(ui.ctx()) + theme::top_bar_height() / 2.0;
+    let block = |left: f32, middle: f32, size: Vec2| {
+        wave.block(
+            Rect::from_min_size(pos2(left, middle - size.y / 2.0), size),
+            theme::BUTTON_RADIUS,
+        );
+    };
 
-    // The library.
-    let side = Rect::from_min_max(
-        pos2(window.left() + gap, window.top() + bar),
-        pos2(window.left() + gap + library, player),
-    );
+    // The top bar: back and forward, the tabs, then search, settings and the
+    // account at its end. A narrow window shows the tabs as icons.
+    let square = Vec2::splat(36.0);
+    let mut x = window.left() + 16.0;
+    for _ in 0..2 {
+        block(x, top, square);
+        x += 44.0;
+    }
+    x += 16.0;
+    let tabs: [f32; 3] = if window.width() >= 900.0 {
+        [86.0, 92.0, 118.0]
+    } else {
+        [38.0; 3]
+    };
+    for width in tabs {
+        block(x, top, vec2(width, 36.0));
+        x += width + 4.0;
+    }
+    let right = window.right();
+    block(right - 52.0, top, square);
+    block(right - 100.0, top, square);
+    let search = (window.width() * 0.24).clamp(160.0, 270.0);
+    block(right - 108.0 - search, top, vec2(search, 34.0));
+
     let panel = |rect: Rect| {
         ui.painter()
-            .rect_filled(rect, CornerRadius::same(theme::RADIUS), palette.panel);
+            .rect_filled(rect, CornerRadius::same(theme::PANEL_RADIUS), palette.panel);
     };
-    panel(side);
+    let side = Rect::from_min_max(
+        pos2(window.left() + gap, window.top() + bar),
+        pos2(window.left() + library, player - gap),
+    );
     let page = Rect::from_min_max(
         pos2(side.right() + gap, side.top()),
-        pos2(window.right() - gap, player),
+        pos2(window.right() - gap, player - gap),
     );
+    panel(side);
     panel(page);
     let wave = Wave::new(ui, palette, window);
-    wave.line(side.min + vec2(16.0, 20.0), 88.0, 16.0);
-    let mut y = side.top() + 56.0;
+
+    // The library: heading, pills, the find row and its rows; a rail keeps
+    // only the covers.
+    let rail = library <= super::sidebar::RAIL_WIDTH;
+    let mut y = side.top() + 16.0;
+    if !rail {
+        wave.line(pos2(side.left() + 18.0, y + 3.0), 72.0, 15.0);
+        y += 38.0;
+        let mut x = side.left() + 12.0;
+        for width in [32.0, 64.0, 60.0, 56.0] {
+            if x + width > side.right() - 12.0 {
+                break;
+            }
+            wave.block(
+                Rect::from_min_size(pos2(x, y), vec2(width, 28.0)),
+                theme::BUTTON_RADIUS,
+            );
+            x += width + 6.0;
+        }
+        // The find glyph and the order button.
+        wave.block(
+            Rect::from_min_size(pos2(side.left() + 18.0, y + 48.0), Vec2::splat(16.0)),
+            4,
+        );
+        wave.block(
+            Rect::from_min_size(pos2(side.right() - 128.0, y + 48.0), vec2(112.0, 16.0)),
+            4,
+        );
+        y += 82.0;
+    }
     let mut index = 0;
-    while y + 52.0 <= side.bottom() {
-        let art = Rect::from_min_size(pos2(side.left() + 16.0, y + 4.0), Vec2::splat(44.0));
-        wave.block(art, theme::CONTROL_RADIUS);
-        let room = side.right() - art.right() - 28.0;
-        wave.line(
-            pos2(art.right() + 12.0, y + 14.0),
-            room * share(index, 0),
-            11.0,
-        );
-        wave.line(
-            pos2(art.right() + 12.0, y + 31.0),
-            room * share(index, 1),
-            9.0,
-        );
-        y += 56.0;
+    while y + 50.0 <= side.bottom() {
+        let left = if rail {
+            side.center().x - 20.0
+        } else {
+            side.left() + 19.0
+        };
+        let art = Rect::from_min_size(pos2(left, y + 6.0), Vec2::splat(38.0));
+        wave.block(art, 6);
+        if !rail {
+            let room = side.right() - art.right() - 40.0;
+            wave.line(
+                pos2(art.right() + 12.0, y + 13.0),
+                room * share(index, 0),
+                11.0,
+            );
+            wave.line(
+                pos2(art.right() + 12.0, y + 30.0),
+                room * share(index, 1),
+                9.0,
+            );
+        }
+        y += 50.0;
         index += 1;
     }
 
-    // The page: greeting, quick tiles and a shelf.
-    let inner = page.shrink2(vec2(24.0, 24.0));
+    // Home: its pills, the places to go on with and a shelf.
     let wave = Wave::new(ui, palette, page);
-    wave.line(inner.min, 220.0_f32.min(inner.width()), 30.0);
-    let columns = ((inner.width() / 300.0) as usize).clamp(2, 4);
-    let tile = (inner.width() - 10.0 * (columns - 1) as f32) / columns as f32;
-    let tiles_top = inner.top() + 56.0;
-    for index in 0..columns * 2 {
+    let left = page.left() + 32.0;
+    let width = (page.width() - 64.0).max(0.0);
+    let mut x = left;
+    for pill in [32.0, 52.0, 70.0] {
+        wave.block(
+            Rect::from_min_size(pos2(x, page.top() + 12.0), vec2(pill, 28.0)),
+            theme::BUTTON_RADIUS,
+        );
+        x += pill + 8.0;
+    }
+    let mut y = page.top() + 65.0;
+    wave.line(pos2(left, y), 250.0_f32.min(width), 18.0);
+    y += 37.0;
+    let columns = ((width / 280.0) as usize).clamp(1, 3);
+    let tile = (width - 12.0 * (columns - 1) as f32) / columns as f32;
+    let height = if columns == 1 { 64.0 } else { 120.0 };
+    for index in 0..3 {
         let at = pos2(
-            inner.left() + (index % columns) as f32 * (tile + 10.0),
-            tiles_top + (index / columns) as f32 * 68.0,
+            left + (index % columns) as f32 * (tile + 12.0),
+            y + (index / columns) as f32 * (height + 12.0),
         );
         wave.block(
-            Rect::from_min_size(at, vec2(tile, 60.0)),
-            theme::CONTROL_RADIUS,
+            Rect::from_min_size(at, vec2(tile, height)),
+            theme::PANEL_RADIUS,
         );
     }
-    let shelf = tiles_top + 2.0 * 68.0 + 24.0;
-    wave.line(pos2(inner.left(), shelf), 140.0, 18.0);
-    let mut x = inner.left();
-    while x < inner.right() {
-        let art = Rect::from_min_size(pos2(x, shelf + 36.0), Vec2::splat(CARD_ART));
-        wave.block(art, theme::CONTROL_RADIUS);
-        wave.line(pos2(x, art.bottom() + 12.0), CARD_ART * 0.7, 12.0);
-        x += CARD_WIDTH + CARD_GAP / 2.0;
+    y += 3_usize.div_ceil(columns) as f32 * (height + 12.0) + 25.0;
+    wave.line(pos2(left, y), 170.0_f32.min(width), 18.0);
+    y += 45.0;
+    let mut x = left;
+    while x < page.right() - 32.0 {
+        let size = super::widgets::LARGE_CARD_ART;
+        let art = Rect::from_min_size(pos2(x, y), Vec2::splat(size));
+        wave.block(art, 6);
+        wave.line(pos2(x, art.bottom() + 12.0), size * 0.62, 12.0);
+        wave.line(pos2(x, art.bottom() + 32.0), size * 0.34, 9.0);
+        x += size + 31.0;
     }
 
-    // The player bar.
-    let wave = Wave::new(ui, palette, window);
-    let middle = player + theme::PLAYER_BAR_HEIGHT / 2.0;
-    let art = Rect::from_min_size(pos2(window.left() + 16.0, middle - 28.0), Vec2::splat(56.0));
-    wave.block(art, theme::CONTROL_RADIUS);
-    wave.line(pos2(art.right() + 12.0, middle - 12.0), 120.0, 11.0);
-    wave.line(pos2(art.right() + 12.0, middle + 6.0), 80.0, 9.0);
+    // The player bar: the flush cover, the song, the transport and the seek
+    // line along the window's foot.
+    let wave = Wave::new(ui, &chrome, window);
+    let middle = player + theme::PLAYER_BAR_HEIGHT / 2.0 - 2.0;
+    let art = Rect::from_min_size(pos2(window.left(), player), Vec2::splat(72.0));
+    wave.block(art, 0);
+    wave.line(pos2(art.right() + 12.0, middle - 13.0), 92.0, 11.0);
+    wave.line(pos2(art.right() + 12.0, middle + 5.0), 120.0, 9.0);
+    for (offset, side) in [
+        (-86.0, 24.0),
+        (-46.0, 24.0),
+        (46.0, 24.0),
+        (86.0, 24.0),
+        (0.0, 44.0),
+    ] {
+        wave.block(
+            Rect::from_center_size(pos2(window.center().x + offset, middle), Vec2::splat(side)),
+            theme::BUTTON_RADIUS,
+        );
+    }
     wave.block(
-        Rect::from_center_size(pos2(window.center().x, middle - 10.0), Vec2::splat(36.0)),
-        theme::CONTROL_RADIUS,
-    );
-    let seek = (window.width() * 0.3).clamp(200.0, 560.0);
-    wave.block(
-        Rect::from_center_size(pos2(window.center().x, middle + 24.0), vec2(seek, 4.0)),
-        2,
+        Rect::from_min_max(pos2(window.left(), window.bottom() - 4.0), window.max),
+        0,
     );
 
     // What is awaited, centred over the window.

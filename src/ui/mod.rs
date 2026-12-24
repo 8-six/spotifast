@@ -168,7 +168,7 @@ fn startup_shell(app: &App, ui: &mut egui::Ui) {
             (ui.max_rect().width() * 0.3).max(SIDEBAR_MIN_WIDTH),
         )
     } else {
-        0.0
+        sidebar::RAIL_WIDTH
     };
     let palette = app.palette;
     skeleton::shell(ui, &palette, library, &message);
