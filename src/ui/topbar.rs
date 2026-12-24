@@ -134,7 +134,8 @@ impl Tab {
             | Page::Show(_)
             | Page::Radio(_)
             | Page::Stats
-            | Page::SmartShuffle => Self::Library,
+            | Page::SmartShuffle
+            | Page::LocalFiles => Self::Library,
             Page::Downloads => Self::Downloads,
             Page::Search | Page::Queue | Page::Settings => return None,
         })
@@ -672,6 +673,15 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                             &gettext(locale, "Your listening"),
                         ) {
                             app.actions.push(Action::Open(Page::Stats));
+                        }
+                        if super::widgets::menu_item(
+                            ui,
+                            &palette,
+                            Some(Icon::Disc),
+                            &gettext(locale, "Local files"),
+                        ) {
+                            app.actions
+                                .push(Action::OpenLocalLibrary(Default::default()));
                         }
                         if super::widgets::menu_item(
                             ui,

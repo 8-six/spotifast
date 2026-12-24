@@ -108,6 +108,7 @@ impl App {
                 }
             }
             Page::Search | Page::Stats | Page::SmartShuffle => {}
+            Page::LocalFiles => self.load_local_library(),
             Page::LikedSongs => self.ensure_liked_songs(),
             // The playlists come with the account.
             Page::Playlists => {}

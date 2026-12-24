@@ -86,13 +86,13 @@ impl App {
                     self.cover_checked(&id, request, images, result);
                 }
                 Event::LocalFilesFolderChosen(Some(folder)) => {
-                    self.set_local_files_folder(Some(folder));
+                    self.add_local_folder(&folder);
                 }
                 Event::LocalFilesFolderChosen(None) => {}
-                Event::LocalFiles { folder, uris } => {
-                    // A scan of a folder since replaced says nothing now.
-                    if self.settings.local_files_folder().as_ref() == Some(&folder) {
-                        self.local_files = Some((folder, uris));
+                Event::LocalFiles { folders, uris } => {
+                    // A scan of folders since changed says nothing now.
+                    if self.settings.local_folders() == folders {
+                        self.local_files = Some((folders, uris));
                     }
                 }
                 Event::PlaylistCoverChosen {
@@ -525,6 +525,7 @@ impl App {
                 }
             }
             Page::Search | Page::Stats | Page::SmartShuffle => {}
+            Page::LocalFiles => self.load_local_library(),
             Page::LikedSongs => {
                 if !self.liked_songs.cache_checked {
                     self.ensure_liked_songs();

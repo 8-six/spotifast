@@ -240,8 +240,9 @@ librespot provides:
   streaming quality (a librespot patch in `patches/`). After the download
   quality changes, the Downloads page offers to fetch older files again,
   keeping each until the new one is whole. Downloads need Premium and are not offered while Soloist plays.
-- Local files that a playlist lists, played from the local files folder chosen
-  in Settings and its subfolders. Spotify keeps only a local file's artist,
+- Local files, played from the folders added on the Local files page (or in
+  Settings) and their subfolders, both where a playlist lists them and from
+  that page. Spotify keeps only a local file's artist,
   album, title and length, so the player matches each `spotify:local:` entry
   to the MP3, MP4, M4P or FLAC file whose tags and length give the same.
   Without an exact match it takes the one file that differs only in blanks

@@ -2025,9 +2025,9 @@ fn local_files_queue_on_this_computers_player() {
     let ctx = egui::Context::default();
     let mut app = app_with_local_manual_queue();
     app.backend.set_offline(true);
-    app.settings.local_files_folder = Some("/music".into());
+    app.settings.local_folders = vec!["/music".into()];
     app.local_files = Some((
-        "/music".into(),
+        vec!["/music".into()],
         Arc::new(
             HashMap::from([
                 (local_file_key(HELD), "/music/Home.mp3".into()),

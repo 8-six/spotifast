@@ -769,6 +769,15 @@ The same play reported both locally and by Spotify appears once.
 The local list is stored in `history.json` and is never uploaded. Settings →
 Storage shows its location and has a **Clear history** button.
 
+## Local files
+
+**Local files**, in the menu under your picture, shows the songs in your
+folders by album, artist and song, with a search. Add and remove folders there;
+their subfolders are read too, and the songs also play where your playlists
+list them. MP3 and FLAC files play, tagged with their title, artist and album.
+They play only on this computer's built-in player, not on Soloist or another
+device. Folders are read again after a restart or when you change them.
+
 ## Smart shuffle
 
 **Smart shuffle**, the sparkles button on a playlist or Liked Songs and in a

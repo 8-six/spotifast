@@ -65,3 +65,5 @@ src/ui/skeleton.rs
 src/app/smart.rs
 src/ui/smart_shuffle.rs
 src/ui/stats.rs
+src/ui/local_files.rs
+src/app/local_library.rs

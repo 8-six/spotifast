@@ -106,9 +106,9 @@ narrow, so there are no settings to hide individual buttons.
 
 ### Local files
 
-Local files play from the folder chosen in Settings. A view to browse them,
-several folders and similar requests wait for a design from the maintainer;
-until then they are collected, not promised.
+Local files play from the folders the listener adds, and the Local files page
+browses them by album, artist and song. They play on this computer's built-in
+player only.
 
 ### Other projects' Spotify apps
 

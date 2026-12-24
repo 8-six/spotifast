@@ -57,7 +57,7 @@ pub fn engine_config(
         audio_cache_dir: Some(dirs.audio_cache_dir()),
         downloads_dir: Some(dirs.downloads_audio_dir()),
         proxy,
-        local_files: settings.local_files_folder(),
+        local_files: settings.local_folders(),
     }
 }
 
@@ -243,6 +243,10 @@ impl App {
             soloist_prefs_changed: None,
             soloist_onboarding,
             liked_ids: Default::default(),
+            local_index: Loadable::NotLoaded,
+            local_scan: None,
+            local_view: Default::default(),
+            local_filter: String::new(),
             track_credits: HashMap::new(),
             enable_playback_after_sign_in: false,
             soloist_key: String::new(),
@@ -544,9 +548,7 @@ impl App {
         };
         app.local.volume = app.settings.volume;
         app.sync_liked_ids();
-        if let Some(folder) = app.settings.local_files_folder() {
-            app.backend.send(Command::ScanLocalFiles(folder));
-        }
+        app.scan_local_files();
         // What was played here is on disk and needs nothing from the
         // network, so the tab has rows before Spotify has answered.
         app.rebuild_recents();

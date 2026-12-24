@@ -276,9 +276,14 @@ pub struct Settings {
     /// The quality downloads are fetched at, in kbit/s; 0 to follow the
     /// streaming quality.
     pub download_quality: u16,
-    /// The folder, searched with its subfolders, that a playlist's
-    /// `spotify:local:` songs play from; `None` plays none.
+    /// Where older versions kept their one folder. Read into
+    /// `local_folders`, and no longer written.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub local_files_folder: Option<String>,
+    /// Every folder whose songs play and show under Local files. Older
+    /// files hold one in `local_files_folder`, which moves here on load.
+    #[serde(default)]
+    pub local_folders: Vec<String>,
     pub theme: ThemeChoice,
     /// The interface language; older files without it follow the system.
     pub language: LanguageChoice,
@@ -462,6 +467,7 @@ impl Default for Settings {
             podcast_speed: 100,
             audio_device: None,
             local_files_folder: None,
+            local_folders: Vec::new(),
             audio_buffer_ms: default_buffer_ms(),
             audio_cache: true,
             audio_cache_mb: 1024,
@@ -534,12 +540,33 @@ fn default_buffer_ms() -> u32 {
 }
 
 impl Settings {
-    /// The local files folder, when one is set.
-    pub fn local_files_folder(&self) -> Option<std::path::PathBuf> {
-        self.local_files_folder
-            .as_deref()
+    /// The local files folders, in the order they were added.
+    pub fn local_folders(&self) -> Vec<std::path::PathBuf> {
+        self.local_folders
+            .iter()
             .filter(|folder| !folder.trim().is_empty())
             .map(std::path::PathBuf::from)
+            .collect()
+    }
+
+    /// Adds a folder, once.
+    pub fn add_local_folder(&mut self, folder: &std::path::Path) -> bool {
+        let folder = folder.to_string_lossy().into_owned();
+        let new = !self.local_folders.contains(&folder);
+        if new {
+            self.local_folders.push(folder);
+        }
+        new
+    }
+
+    /// Moves the single folder older versions saved into the list.
+    fn migrate_local_folder(&mut self) {
+        if let Some(folder) = self.local_files_folder.take()
+            && !folder.trim().is_empty()
+            && !self.local_folders.contains(&folder)
+        {
+            self.local_folders.insert(0, folder);
+        }
     }
 
     /// The one palette shown whatever the system's appearance: a chosen
@@ -633,6 +660,7 @@ impl Settings {
                     Self::default()
                 });
                 settings.migrate_proxy(text);
+                settings.migrate_local_folder();
                 settings.proxy_password_legacy = !settings.proxy_password.is_empty();
                 settings
             }
@@ -1971,5 +1999,27 @@ mod session_tests {
         );
         assert!(crate::util::temporary_files(path.parent().unwrap()).is_empty());
         let _ = std::fs::remove_dir_all(root);
+    }
+}
+
+#[cfg(test)]
+mod local_folder_tests {
+    use super::*;
+
+    #[test]
+    fn the_single_folder_of_older_versions_moves_into_the_list() {
+        let dir = std::env::temp_dir().join(format!(
+            "spotifast-folder-migration-{:016x}",
+            rand::random::<u64>()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.json");
+        std::fs::write(&path, r#"{"local_files_folder":"/music"}"#).unwrap();
+        let settings = Settings::load(&path);
+        assert_eq!(settings.local_folders, ["/music"]);
+        assert_eq!(settings.local_files_folder, None);
+        let text = settings.encode().unwrap();
+        assert!(!text.contains("local_files_folder"), "{text}");
+        std::fs::remove_dir_all(dir).unwrap();
     }
 }

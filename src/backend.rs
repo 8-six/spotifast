@@ -53,8 +53,8 @@ const RADIO_TIMEOUT: Duration = Duration::from_secs(20);
 /// they play for, found exactly as the player finds them, so the songs a
 /// playlist lists that will play are the ones shown as playable, and each
 /// one's file can be read for its cover and lyrics.
-fn local_files(folder: &std::path::Path) -> crate::app::LocalFiles {
-    librespot_playback::local_file::create_local_file_lookup(&[folder.to_path_buf()]).into()
+fn local_files(folders: &[std::path::PathBuf]) -> crate::app::LocalFiles {
+    librespot_playback::local_file::create_local_file_lookup(folders).into()
 }
 /// Newest episodes read from each saved podcast for Home's podcast shelf.
 const HOME_EPISODES_PER_SHOW: u32 = 5;
@@ -841,7 +841,7 @@ pub enum Command {
     },
     /// Find the songs in the local files folder, off the UI thread, as the
     /// player does when it starts.
-    ScanLocalFiles(std::path::PathBuf),
+    ScanLocalFiles(Vec<std::path::PathBuf>),
     /// Start (or restart) the Web API sign-in in the browser.
     SignIn {
         request: u64,
@@ -1099,7 +1099,7 @@ pub enum Event {
     LocalFilesFolderChosen(Option<std::path::PathBuf>),
     /// The songs in `folder`, by the `spotify:local:` URIs they play for.
     LocalFiles {
-        folder: std::path::PathBuf,
+        folders: Vec<std::path::PathBuf>,
         uris: Arc<crate::app::LocalFiles>,
     },
     ProxyRestored {
@@ -2622,18 +2622,18 @@ impl Worker {
                         waker.wake();
                     });
                 }
-                Command::ScanLocalFiles(folder) => {
+                Command::ScanLocalFiles(folders) => {
                     let events = self.events.clone();
                     let waker = self.waker.clone();
                     tokio::spawn(async move {
-                        let scanned = folder.clone();
+                        let scanned = folders.clone();
                         let Ok(uris) =
                             tokio::task::spawn_blocking(move || local_files(&scanned)).await
                         else {
                             return;
                         };
                         let _ = events.send(Event::LocalFiles {
-                            folder,
+                            folders,
                             uris: Arc::new(uris),
                         });
                         waker.wake();

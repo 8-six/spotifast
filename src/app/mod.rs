@@ -47,6 +47,7 @@ mod liked_ids;
 mod liked_songs;
 mod links;
 mod local_files;
+mod local_library;
 mod media_controls;
 mod notices;
 mod now_playing;
@@ -443,6 +444,12 @@ pub struct App {
     /// Who made the songs asked about this run, by URI. See
     /// [`App::request_credits`].
     pub track_credits: HashMap<String, Loadable<crate::credits::TrackCredits>>,
+    /// The local folders as albums and artists, read when the page asks.
+    pub local_index: Loadable<std::sync::Arc<crate::local_library::Index>>,
+    local_scan: Option<local_library::Scan>,
+    pub local_view: crate::model::LocalView,
+    /// What the local files page is filtered by.
+    pub local_filter: String,
     pub saved: HashMap<String, bool>,
     /// Hearts painted from disk. See `liked_ids.rs`.
     liked_ids: liked_ids::LikedIds,
@@ -611,7 +618,7 @@ pub struct App {
     /// The row the current song was started from, while it still plays.
     played_row: Option<PlayedRow>,
     /// The songs found in the local files folder; `None` until it is read.
-    pub local_files: Option<(std::path::PathBuf, std::sync::Arc<LocalFiles>)>,
+    pub local_files: Option<(Vec<std::path::PathBuf>, std::sync::Arc<LocalFiles>)>,
     /// Requested shuffle mode, applied to every context until changed.
     shuffle_wanted: bool,
     /// The repeat mode saved by the last run, which the first local load
