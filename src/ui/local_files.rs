@@ -16,20 +16,23 @@ use super::widgets;
 
 const ROW_HEIGHT: f32 = 52.0;
 const ART: f32 = 40.0;
+/// The find field's width, and the least it shares the pills' line with.
+const FIND_WIDTH: f32 = 280.0;
+const FIND_MIN: f32 = 180.0;
 
 pub fn page(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    ui.add_space(12.0);
+    ui.add_space(8.0);
     theme::text(
         ui,
         gettext(locale, "Local files"),
-        theme::bold(30.0),
+        theme::bold(28.0),
         palette.text,
     );
     ui.add_space(12.0);
     folders(app, ui);
-    ui.add_space(14.0);
+    ui.add_space(12.0);
 
     if app.settings.local_folders().is_empty() {
         widgets::empty_state(
@@ -103,46 +106,132 @@ fn plays_here(app: &App) -> bool {
     app.local_ready && matches!(app.target(), Target::Local)
 }
 
+/// The chosen folders and Add folder, one row that wraps.
 fn folders(app: &mut App, ui: &mut Ui) {
     let palette = app.palette;
     let locale = app.locale;
-    for folder in app.settings.local_folders() {
-        ui.horizontal(|ui| {
-            theme::text(
-                ui,
-                folder.display().to_string(),
-                theme::regular(13.0),
-                palette.secondary,
-            );
-            if theme::icon_button(
-                ui,
-                Icon::X,
-                14.0,
-                palette.secondary,
-                palette.text,
-                &gettext(locale, "Remove folder"),
-            )
-            .clicked()
-            {
+    let remove = gettext(locale, "Remove folder");
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+        for folder in app.settings.local_folders() {
+            if folder_pill(ui, &palette, &folder.display().to_string(), &remove) {
                 app.actions.push(Action::RemoveLocalFolder(folder.clone()));
             }
-        });
-    }
-    if theme::soft_button(
-        ui,
-        &palette,
-        Some(Icon::Plus),
-        &gettext(locale, "Add folder"),
-        false,
+        }
+        let add = gettext(locale, "Add folder");
+        if theme::soft_button(ui, &palette, Some(Icon::Plus), &add, false).clicked() {
+            app.actions.push(Action::ChooseLocalFilesFolder);
+        }
+    });
+}
+
+/// A folder's path with the button that forgets it. Painted at one size, so
+/// the row wraps between folders. True when the button is used.
+fn folder_pill(ui: &mut Ui, palette: &theme::Palette, path: &str, remove: &str) -> bool {
+    const TEXT_MAX: f32 = 320.0;
+    const BUTTON: f32 = 28.0;
+    let room = (ui.max_rect().width() - BUTTON - 16.0).clamp(0.0, TEXT_MAX);
+    let galley = crate::bidi::layout(
+        ui.painter(),
+        path,
+        theme::regular(13.0),
+        palette.secondary,
+        room,
+        1,
+        Some(crate::bidi::ELLIPSIS),
+    );
+    let size = vec2(12.0 + galley.size().x + 4.0 + BUTTON + 2.0, 32.0);
+    let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+    response.on_hover_text(path);
+    ui.painter()
+        .rect_filled(rect, theme::BUTTON_RADIUS, palette.surface);
+    ui.painter().galley(
+        pos2(rect.left() + 12.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        palette.secondary,
+    );
+    let button = egui::Rect::from_center_size(
+        pos2(rect.right() - 2.0 - BUTTON / 2.0, rect.center().y),
+        Vec2::splat(BUTTON),
+    );
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(button).layout(
+        egui::Layout::centered_and_justified(egui::Direction::LeftToRight),
+    ));
+    theme::icon_button(
+        &mut child,
+        Icon::X,
+        14.0,
+        palette.secondary,
+        palette.text,
+        remove,
     )
     .clicked()
-    {
-        app.actions.push(Action::ChooseLocalFilesFolder);
+}
+
+/// The kind pills and the find field on one line, the field at its end. A
+/// window without the room puts the field below.
+fn pills_and_find(app: &mut App, ui: &mut Ui, options: &[(u8, &str)], current: u8) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let pills = |app: &mut App, ui: &mut Ui| {
+        for (value, label) in options {
+            if theme::chip(ui, label, *value == current).clicked() {
+                app.actions.push(Action::ShowLocal(match value {
+                    1 => LocalView::Artists,
+                    2 => LocalView::Songs,
+                    _ => LocalView::Albums,
+                }));
+            }
+        }
+    };
+    let find = |app: &mut App, ui: &mut Ui| {
+        let hint = gettext(locale, "Search local files");
+        let id = ui.make_persistent_id("local-filter");
+        let width = ui.available_width().min(FIND_WIDTH);
+        widgets::search_field(
+            ui,
+            &palette,
+            locale,
+            id,
+            &mut app.local_filter,
+            &hint,
+            width,
+        );
+    };
+    // The pills' own width, so the line is chosen before anything is drawn.
+    let pill_width: f32 = options
+        .iter()
+        .map(|(_, label)| {
+            let text = ui.painter().layout_no_wrap(
+                (*label).to_string(),
+                theme::medium(13.0),
+                palette.text,
+            );
+            text.size().x + 32.0
+        })
+        .sum();
+    if ui.available_width() >= pill_width + FIND_MIN {
+        // As tall as the find field from the start, so both centre on it.
+        let size = vec2(ui.available_width(), 34.0);
+        let row = egui::Layout::left_to_right(egui::Align::Center);
+        ui.allocate_ui_with_layout(size, row, |ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            pills(app, ui);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                find(app, ui);
+            });
+        });
+    } else {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing.x = 8.0;
+            pills(app, ui);
+        });
+        ui.add_space(8.0);
+        find(app, ui);
     }
 }
 
 fn browse(app: &mut App, ui: &mut Ui, index: &Arc<Index>, view: &LocalView) {
-    let palette = app.palette;
     let locale = app.locale;
     let labels = [
         (0u8, gettext(locale, "Albums")),
@@ -155,27 +244,7 @@ fn browse(app: &mut App, ui: &mut Ui, index: &Arc<Index>, view: &LocalView) {
         LocalView::Songs => 2,
         _ => 0,
     };
-    ui.horizontal_wrapped(|ui| {
-        if let Some(picked) = widgets::chips(ui, &palette, &options, current) {
-            app.actions.push(Action::ShowLocal(match picked {
-                1 => LocalView::Artists,
-                2 => LocalView::Songs,
-                _ => LocalView::Albums,
-            }));
-        }
-    });
-    ui.add_space(8.0);
-    let hint = gettext(locale, "Search local files");
-    let id = ui.make_persistent_id("local-filter");
-    widgets::search_field(
-        ui,
-        &palette,
-        locale,
-        id,
-        &mut app.local_filter,
-        &hint,
-        280.0_f32.min(ui.available_width()),
-    );
+    pills_and_find(app, ui, &options, current);
     ui.add_space(10.0);
 
     let query = app.local_filter.clone();

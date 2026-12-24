@@ -47,6 +47,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, page: Page) {
             if theme::soft_button(ui, &palette, Some(Icon::Music), &label, false).clicked() {
                 app.actions.push(Action::Open(Page::Stats));
             }
+            let label = gettext(locale, "Local files");
+            if theme::soft_button(ui, &palette, Some(Icon::Disc), &label, false).clicked() {
+                app.actions.push(Action::Open(Page::LocalFiles));
+            }
         });
     });
     ui.add_space(12.0);

@@ -12275,3 +12275,45 @@ fn the_player_bar_keeps_play_centred_and_nothing_overlapping() {
     }
     app.backend.shutdown();
 }
+
+/// Local files is reached from the Library, and its pills and find field
+/// share a line.
+#[test]
+fn local_files_are_a_click_from_the_library_and_filter_on_one_line() {
+    let (ctx, mut app) = accessible_app("local-files-line");
+    app.open(Page::Playlists);
+    let size = egui::vec2(1280.0, 800.0);
+    let button = bounds_in(&ctx, &mut app, size, "Local files").expect("the Library's link");
+    assert!(button.y1 < 160.0, "the link sits beside the heading");
+
+    app.settings
+        .add_local_folder(std::path::Path::new("/music"));
+    let index = crate::local_library::Index {
+        songs: vec![crate::local_library::Song {
+            uri: "spotify:local:a:b:c:1".into(),
+            path: "/music/c.flac".into(),
+            title: "c".into(),
+            artist: "a".into(),
+            album: "b".into(),
+            album_artist: "a".into(),
+            disc: 1,
+            number: 1,
+            year: None,
+            duration_ms: 1000,
+        }],
+        ..Default::default()
+    };
+    app.local_index = Loadable::Loaded(std::sync::Arc::new(index));
+    app.open(Page::LocalFiles);
+    let pill = bounds_in(&ctx, &mut app, size, "Songs").expect("the songs pill");
+    let find = bounds_in(&ctx, &mut app, size, "Search local files").expect("the find field");
+    let middle = |rect: egui::accesskit::Rect| (rect.y0 + rect.y1) / 2.0;
+    // The find field's node is its text, which sits a little above the
+    // field's middle; a second line would be a whole row away.
+    assert!(
+        (middle(pill) - middle(find)).abs() < 4.0,
+        "pill {pill:?} and find {find:?} are not on one line"
+    );
+    bounds_in(&ctx, &mut app, size, "Remove folder").expect("the folder can be forgotten");
+    app.backend.shutdown();
+}
