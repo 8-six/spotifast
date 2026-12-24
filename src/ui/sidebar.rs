@@ -378,18 +378,14 @@ fn sort_menu(app: &mut App, ui: &mut egui::Ui, shelf: Filter, selected: LibraryS
         .find(|(sort, _)| *sort == selected)
         .expect("sort label")
         .1;
-    // Quieter than the filter chips above it: it orders, it does not choose.
-    let response = ui.add(
-        egui::Button::image_and_text(
-            Icon::ChevronDown.image(app.palette.secondary, 15.0),
-            egui::RichText::new(label.as_ref())
-                .font(theme::medium(13.0))
-                .color(app.palette.secondary),
-        )
-        .wrap()
-        .fill(egui::Color32::TRANSPARENT)
-        .corner_radius(theme::RADIUS)
-        .min_size(vec2(0.0, 28.0)),
+    // An icon after the chips: its name and tooltip are the order in use.
+    let response = theme::icon_button(
+        ui,
+        Icon::ArrowUpDown,
+        16.0,
+        app.palette.secondary,
+        app.palette.text,
+        label,
     );
     fastframe_ui::Menu::new().show(&response, |ui| {
         for (sort, label) in &labels {
@@ -1107,11 +1103,6 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 filter = value;
             }
         }
-    });
-    let sort = selected_sort(app, filter);
-    ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        sort_menu(app, ui, filter, sort);
         if filter == Filter::Playlists {
             // Translators: Library filter for playlists created by the signed-in user.
             let label = gettext(locale, "By You");
@@ -1124,7 +1115,10 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
                 app.actions.push(Action::SetLibraryByYou(!by_you));
             }
         }
+        let sort = selected_sort(app, filter);
+        sort_menu(app, ui, filter, sort);
     });
+    let sort = selected_sort(app, filter);
     ui.data_mut(|data| {
         data.insert_temp(filter_id, filter);
         data.insert_temp(show_search_id, show_search);
