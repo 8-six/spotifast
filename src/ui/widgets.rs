@@ -3594,20 +3594,19 @@ fn shelf_cards(ui: &mut Ui, id: &str, add_contents: impl FnOnce(&mut Ui)) {
             });
         })
     });
+    // The area reports only the height that was left on the page.
+    let cards = row
+        .inner_rect
+        .with_max_y(row.inner_rect.top() + row.content_size.y);
     shelf.offset = row.state.clamped_offset().x;
     shelf.page = row.inner_rect.width();
     shelf.max = (row.content_size.x - shelf.page).max(0.0);
-    shelf.area = Some(row.inner_rect.with_min_y(top - 32.0));
+    shelf.area = Some(cards.with_min_y(top - 32.0));
     if shelf.max - shelf.offset > 0.5 {
-        edge_fade(ui, row.inner_rect, ui.visuals().panel_fill, SHELF_FADE);
+        edge_fade(ui, cards, ui.visuals().panel_fill, SHELF_FADE);
     }
     if shelf.offset > 0.5 {
-        leading_fade(
-            ui,
-            row.inner_rect,
-            ui.visuals().panel_fill,
-            SHELF_FADE / 2.0,
-        );
+        leading_fade(ui, cards, ui.visuals().panel_fill, SHELF_FADE / 2.0);
     }
     ui.data_mut(|data| data.insert_temp(state_id, shelf));
     ui.add_space(12.0);
