@@ -79,7 +79,6 @@ impl App {
         // settings beside it until migration binds that password in the store.
         settings.proxy_password_legacy |= dirs.proxy_secret_file().try_exists().unwrap_or(true);
         let plays = crate::history::History::load(&dirs.history_file());
-        let stats = crate::stats::Stats::load(&dirs.stats_file(), plays.plays());
         let tap = crate::vis::AudioTap::new();
         let mix = crate::crossfade::SharedMix::default();
         mix.set_crossfade_seconds(settings.crossfade_seconds);
@@ -321,7 +320,10 @@ impl App {
             plays,
             files: fastframe_file::Writer::new(),
             listening: None,
-            stats,
+            stats: Default::default(),
+            stats_account: None,
+            stats_seeded: false,
+            stats_clear_armed: false,
             stats_period: crate::stats::Period::default(),
             smart: None,
             recents: crate::model::CursorList::default(),

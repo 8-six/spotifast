@@ -150,9 +150,14 @@ impl AppDirs {
         self.state.join("history.json")
     }
 
-    /// Listening statistics. See [`crate::stats`].
-    pub fn stats_file(&self) -> PathBuf {
-        self.state.join("stats.json")
+    /// One account's listening statistics. See [`crate::stats`].
+    pub fn stats_file(&self, account: &str) -> PathBuf {
+        self.stats_dir()
+            .join(format!("{}.json", urlencoding::encode(account)))
+    }
+
+    pub fn stats_dir(&self) -> PathBuf {
+        self.state.join("stats")
     }
 
     pub fn shared_web_token_file(&self) -> PathBuf {

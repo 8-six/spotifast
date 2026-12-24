@@ -195,7 +195,7 @@ impl App {
             .record(&track, at.as_second(), listening.heard_ms());
         self.plays.record(track, at);
         self.plays.save(&self.files, &self.dirs.history_file());
-        self.stats.save(&self.files, &self.dirs.stats_file());
+        self.save_stats();
         self.rebuild_recents();
     }
 
@@ -205,8 +205,40 @@ impl App {
             && let Some(id) = listening.stat
         {
             self.stats.finish(id, listening.heard_ms());
-            self.stats.save(&self.files, &self.dirs.stats_file());
+            self.save_stats();
         }
+    }
+
+    pub(super) fn save_stats(&mut self) {
+        if let Some(account) = &self.stats_account {
+            let path = self.dirs.stats_file(account);
+            self.stats.save(&self.files, &path);
+        }
+    }
+
+    /// Keeps the statistics in hand those of the signed-in account. The
+    /// first account to have any starts from the play history.
+    pub(super) fn sync_stats_account(&mut self) {
+        if self.stats_account == self.last_account {
+            return;
+        }
+        self.finish_listening();
+        self.listening = None;
+        self.save_stats();
+        self.stats_account = self.last_account.clone();
+        self.stats = match &self.stats_account {
+            Some(account) => {
+                // The history belongs to no account: only one may count it.
+                // The folder is written off this thread, so the run
+                // remembers having made it.
+                let first = !self.stats_seeded && !self.dirs.stats_dir().exists();
+                self.stats_seeded = true;
+                let history = if first { self.plays.plays() } else { &[] };
+                crate::stats::Stats::load(&self.dirs.stats_file(account), history)
+            }
+            None => Default::default(),
+        };
+        self.save_stats();
     }
 }
 

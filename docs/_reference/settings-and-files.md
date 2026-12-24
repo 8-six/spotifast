@@ -22,7 +22,7 @@ Spotifast follows each platform's conventions. On Linux:
 | Legacy proxy password | `~/.local/state/spotifast/proxy_password` | Removed after protected migration |
 | Last session | `~/.local/state/spotifast/session.json` | Yes |
 | Play history | `~/.local/state/spotifast/history.json` | Yes |
-| Listening statistics | `~/.local/state/spotifast/stats.json` | Yes |
+| Account-scoped listening statistics | `~/.local/state/spotifast/stats/<account-id>.json` | Yes |
 | Audio cache | `~/.cache/spotifast/audio/` | Always |
 | Downloads | `~/.local/state/spotifast/downloads/` | To drop every download; prefer Remove all |
 | Artwork cache | `~/.cache/spotifast/art/` | Always |

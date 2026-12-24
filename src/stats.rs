@@ -16,6 +16,9 @@ use crate::api::models::{ArtistRef, PlayHistory, Track};
 
 /// The most plays kept: over ten years at forty songs a day.
 const KEPT: usize = 150_000;
+/// How many plays go at once when the list is full, so it is not rewritten
+/// for every play after that.
+const TRIMMED: usize = 1_000;
 
 const DAY: i64 = 24 * 60 * 60;
 
@@ -168,7 +171,12 @@ impl Stats {
         let text = match std::fs::read_to_string(path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                let mut stats = Self::default();
+                // Written even when empty, so a later account does not take
+                // the history for its own.
+                let mut stats = Self {
+                    dirty: true,
+                    ..Self::default()
+                };
                 for play in history.iter().rev() {
                     if let Some(at) = play
                         .played_at
@@ -270,11 +278,36 @@ impl Stats {
             after,
             Play(at, song, capped(listened_ms, track.duration_ms)),
         );
-        if self.plays.len() > KEPT {
-            self.plays.drain(..self.plays.len() - KEPT);
-        }
         self.changed();
+        if self.plays.len() > KEPT {
+            self.trim(KEPT - TRIMMED);
+        }
+        // Trimming renumbers the songs.
+        let song = *self.index.get(&track.uri)?;
         Some(PlayId { at, song })
+    }
+
+    /// Drops the oldest plays down to `kept`, and the songs none of the
+    /// rest are of, so neither list grows without bound.
+    fn trim(&mut self, kept: usize) {
+        self.plays.drain(..self.plays.len().saturating_sub(kept));
+        let mut renumbered = vec![None; self.songs.len()];
+        let mut songs = Vec::new();
+        for play in &mut self.plays {
+            let old = play.1 as usize;
+            let new = *renumbered[old].get_or_insert_with(|| {
+                songs.push(std::mem::take(&mut self.songs[old]));
+                songs.len() as u32 - 1
+            });
+            play.1 = new;
+        }
+        self.songs = songs;
+        self.index = self
+            .songs
+            .iter()
+            .enumerate()
+            .map(|(at, song)| (song.uri.clone(), at as u32))
+            .collect();
     }
 
     /// Sets how long a recorded play was heard, once it is over.
@@ -491,6 +524,26 @@ mod tests {
         episode.uri = "spotify:episode:e".into();
         assert!(stats.record(&episode, NOW, 30_000).is_none());
         assert!(stats.is_empty());
+    }
+
+    #[test]
+    fn trimming_drops_old_plays_and_the_songs_only_they_had() {
+        let mut stats = Stats::default();
+        for (at, name) in ["a", "b", "c", "b"].iter().enumerate() {
+            stats.record(&track(name, "one", "x"), NOW + at as i64, 1);
+        }
+        stats.trim(2);
+        assert_eq!(stats.songs.len(), 2);
+        let summary = stats.summary(Period::AllTime, NOW + 10);
+        let mut names: Vec<&str> = summary.songs.iter().map(|r| r.item.name.as_str()).collect();
+        names.sort_unstable();
+        assert_eq!(names, ["b", "c"]);
+        // The renumbered songs take new plays.
+        stats.record(&track("c", "one", "x"), NOW + 9, 1);
+        assert_eq!(
+            stats.summary(Period::AllTime, NOW + 10).songs[0].item.name,
+            "c"
+        );
     }
 
     #[test]

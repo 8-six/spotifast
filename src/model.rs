@@ -1254,6 +1254,8 @@ pub enum Action {
     SmartShufflePlay(usize),
     /// Takes an added song out of the mix.
     SmartShuffleRemove(String),
+    /// Asks to delete the listening statistics, or with `true` confirms it.
+    ClearStats(bool),
     /// The period the listening statistics show.
     SetStatsPeriod(crate::stats::Period),
     /// Opens the radio of a song shown in a list, after caching the row's

@@ -1448,7 +1448,19 @@ impl App {
                     }
                 });
             }
-            Action::SetStatsPeriod(period) => self.stats_period = period,
+            Action::SetStatsPeriod(period) => {
+                self.stats_period = period;
+                self.stats_clear_armed = false;
+            }
+            Action::ClearStats(confirmed) => {
+                if confirmed && self.stats_clear_armed {
+                    // A play still counting must not come back after this.
+                    self.listening = None;
+                    self.stats.clear();
+                    self.save_stats();
+                }
+                self.stats_clear_armed = !confirmed && !self.stats_clear_armed;
+            }
             Action::SmartShuffle(source) => self.start_smart_shuffle(source, true),
             Action::SmartShuffleAgain => self.shuffle_again(),
             Action::SmartShufflePlay(index) => self.play_smart_shuffle(index),
@@ -1460,7 +1472,7 @@ impl App {
                 // A play still counting must not come back after this.
                 self.listening = None;
                 self.stats.clear();
-                self.stats.save(&self.files, &self.dirs.stats_file());
+                self.save_stats();
                 self.rebuild_recents();
                 self.toast(gettext(self.locale, "Play history cleared"));
             }

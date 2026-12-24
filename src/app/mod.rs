@@ -361,8 +361,15 @@ pub struct App {
     pub home: HomeData,
     /// Local play history. See [`crate::history`].
     pub plays: crate::history::History,
-    /// Listening statistics, on this computer only. See [`crate::stats`].
+    /// Listening statistics of the signed-in account, on this computer only.
+    /// See [`crate::stats`].
     pub stats: crate::stats::Stats,
+    /// The account `stats` belongs to.
+    stats_account: Option<String>,
+    /// An account has had statistics since the start of the run.
+    stats_seeded: bool,
+    /// Clearing the statistics was asked for and waits to be confirmed.
+    pub stats_clear_armed: bool,
     /// The smart shuffle mix, while there is one.
     pub smart: Option<crate::smart_shuffle::Mix>,
     /// The period the statistics page shows.
