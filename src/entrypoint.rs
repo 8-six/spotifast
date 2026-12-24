@@ -658,7 +658,6 @@ pub(crate) fn run() -> eframe::Result<()> {
         let options = profile_options(options, window_file.clone());
         #[cfg(windows)]
         let thumbbar_enabled = desktop_surfaces && options.viewport.taskbar != Some(false);
-        #[cfg(target_os = "linux")]
         // Without the wgpu feature OpenGL is the only renderer, so there is
         // one try and each of these is asked for once. When it cannot draw,
         // fastframe-graphics says why in a native dialog rather than letting
@@ -756,8 +755,6 @@ fn relaunch_arguments(link: Option<&str>, device_name: Option<&str>, verbose: bo
     arguments
 }
 
-/// The main window's remembered geometry. A demo run opens at its default
-/// size, wherever the window manager puts it.
 /// Whether the first window waits in the tray: asked for (a start at login
 /// in the tray), with no link to show, outside a demo, and not a restart
 /// after an update, which shows what it installed.
@@ -765,6 +762,8 @@ fn start_hidden(requested: bool, link: bool, demo: bool, receipt: bool) -> bool 
     requested && !link && !demo && !receipt
 }
 
+/// The main window's remembered geometry. A demo run opens at its default
+/// size, wherever the window manager puts it.
 fn main_geometry(app: &app::App) -> Geometry {
     if app.offline {
         Geometry::default()

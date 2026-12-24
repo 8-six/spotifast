@@ -1,6 +1,6 @@
 //! The Settings page: a menu of areas beside the chosen area's groups of rows.
 //!
-//! Each area is a module that lists its [`Section`]s. A [`Row`] carries its
+//! Each area is a module that lists its `Section`s. A `Row` carries its
 //! own text and control, so the search and the page read the same list and a
 //! row can move between groups without touching anything else.
 
