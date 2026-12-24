@@ -25,6 +25,13 @@ framework behind a family of native desktop apps. It plays music through
 [Spotify Soloist](https://spotifast.rocks/soloist/) or the built-in
 [librespot](https://github.com/librespot-org/librespot) player, and has no browser engine.
 
+This repository is a personal project based on
+[crmne/spotifast](https://github.com/crmne/spotifast) by Carmine Paolino. It
+keeps the original's name, icon and MIT license, and follows its own direction
+in interface, performance and features. The links to spotifast.rocks, the
+downloads and the user guide there belong to the original project and may not
+match what is here.
+
 The interface includes complete
 [translations for all supported languages](docs/_reference/translating.md#languages-and-coverage).
 
@@ -70,7 +77,7 @@ While Soloist starts and its account is verified, the Spotify loading screen sho
 steps, and ends with choosing the named device in Spotify, with the built-in
 player available as a quiet alternative below the card. If Soloist stops later,
 a banner over the app says so while Spotifast restarts it, and offers **Try
-again** if that does not work. **Settings → Spotify Soloist → Spotify access**
+again** if that does not work. **Settings → Playback → Spotify Soloist → Spotify access**
 connects the separate Spotify session for Made for you, listening activity and
 Spotify lyrics without changing players.
 
