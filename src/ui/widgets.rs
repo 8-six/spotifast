@@ -1548,6 +1548,21 @@ fn item_menu_at(
                     track: Box::new(track.clone()),
                 });
             }
+            // Read over the playback session, so offered only with one.
+            if !local
+                && app.local_ready
+                && menu_item(
+                    ui,
+                    &palette,
+                    Some(Icon::Info),
+                    &gettext(locale, "Song credits"),
+                )
+            {
+                app.actions.push(Action::ShowCredits {
+                    uri: uri.clone(),
+                    title: track.name.clone(),
+                });
+            }
             let artists: Vec<&ArtistRef> = track
                 .artists
                 .iter()

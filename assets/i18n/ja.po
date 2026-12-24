@@ -4479,3 +4479,15 @@ msgstr "左 {percent}%"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "右 {percent}%"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "曲のクレジット"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotifyにはこの曲のクレジットがありません。"
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "提供元: {names}"

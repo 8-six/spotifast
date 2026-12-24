@@ -779,6 +779,14 @@ The same play reported both locally and by Spotify appears once.
 The local list is stored in `history.json` and is never uploaded. Settings →
 Storage shows its location and has a **Clear history** button.
 
+## Song credits
+
+**Song credits** in a song's menu lists its performers, writers and producers,
+with the source Spotify names; an artist with a page is a link. It is read over
+the playback session, so the entry shows only while this computer's player is
+connected, and not on local files or podcast episodes. Spotify has none for
+some songs.
+
 ## Local files
 
 **Local files**, in the menu under your picture, shows the songs in your

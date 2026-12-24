@@ -4536,3 +4536,15 @@ msgstr "Links {percent} %"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "Rechts {percent} %"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "Songcredits"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify nennt für diesen Titel keine Credits."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "Quelle: {names}"

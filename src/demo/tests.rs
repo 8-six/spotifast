@@ -12709,6 +12709,7 @@ fn a_local_file_offers_nothing_spotify_would_refuse() {
         "Save to Liked Songs",
         "Add to playlist",
         "Go to song radio",
+        "Song credits",
         "Copy link",
         "Open in Spotify",
     ] {

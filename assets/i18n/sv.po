@@ -4467,3 +4467,15 @@ msgstr "Vänster {percent} %"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "Höger {percent} %"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "Medverkande på låten"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify anger inga medverkande för den här låten."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "Källa: {names}"

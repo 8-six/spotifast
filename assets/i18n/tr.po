@@ -4487,3 +4487,15 @@ msgstr "Sol %{percent}"
 #: src/ui/settings/sound.rs
 msgid "Right {percent}%"
 msgstr "Sağ %{percent}"
+
+#: src/ui/dialogs.rs
+msgid "Song credits"
+msgstr "Şarkı künyesi"
+
+#: src/ui/dialogs.rs
+msgid "Spotify gives no credits for this song."
+msgstr "Spotify bu şarkı için künye vermiyor."
+
+#: src/ui/dialogs.rs
+msgid "Source: {names}"
+msgstr "Kaynak: {names}"
