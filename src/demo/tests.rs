@@ -12708,3 +12708,18 @@ fn a_failed_search_offers_to_try_again() {
     bounds_in(&ctx, &mut app, size, "Try again").expect("the retry button");
     app.backend.shutdown();
 }
+
+/// In a short window the sidebar's places share one line of icons, so the
+/// Library keeps its rows; each keeps its name for a screen reader.
+#[test]
+fn a_short_window_puts_the_places_in_one_line() {
+    let (ctx, mut app) = accessible_app("short-places");
+    for (height, one_line) in [(560.0, true), (860.0, false)] {
+        let size = egui::vec2(1000.0, height);
+        bounds_in(&ctx, &mut app, size, "Home");
+        let home = bounds_in(&ctx, &mut app, size, "Home").expect("Home");
+        let listening = bounds_in(&ctx, &mut app, size, "Your listening").expect("listening");
+        assert_eq!(home.y0 == listening.y0, one_line, "at {height}");
+    }
+    app.backend.shutdown();
+}

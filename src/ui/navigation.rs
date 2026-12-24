@@ -13,12 +13,29 @@ use crate::theme::{self, Icon};
 const ROW: f32 = 36.0;
 const GAP: f32 = 2.0;
 const PADDING: f32 = 6.0;
-/// The block's whole height, which the window's shape while starting draws
-/// too.
-pub(crate) const HEIGHT: f32 = 2.0 * PADDING + 3.0 * ROW + 2.0 * GAP;
+/// Below this height the sidebar's column puts the places side by side as
+/// icons, so the Library keeps its rows.
+const SHORT: f32 = 480.0;
 
-/// Draws the block's rows in `block`; `rail` keeps the icons alone.
-pub(super) fn show(app: &mut App, ui: &mut egui::Ui, block: Rect, rail: bool) {
+/// Whether a column `height` tall and wide enough for names puts the places
+/// in one line of icons.
+pub(crate) fn short(height: f32, rail: bool) -> bool {
+    !rail && height < SHORT
+}
+
+/// The block's height in a column `height` tall, which the window's shape
+/// while starting draws too.
+pub(crate) fn height(height: f32, rail: bool) -> f32 {
+    if short(height, rail) {
+        2.0 * PADDING + ROW
+    } else {
+        2.0 * PADDING + 3.0 * ROW + 2.0 * GAP
+    }
+}
+
+/// Draws the block's rows in `block`; `rail` keeps the icons alone, and
+/// `short` puts those side by side.
+pub(super) fn show(app: &mut App, ui: &mut egui::Ui, block: Rect, rail: bool, short: bool) {
     let locale = app.locale;
     let places: [(Page, Icon, Cow<'static, str>); 3] = [
         (Page::Home, Icon::House, gettext(locale, "Home")),
@@ -33,14 +50,26 @@ pub(super) fn show(app: &mut App, ui: &mut egui::Ui, block: Rect, rail: bool) {
             gettext(locale, "Your listening"),
         ),
     ];
-    let mut ui = ui.new_child(UiBuilder::new().max_rect(block.shrink(PADDING)));
-    ui.spacing_mut().item_spacing.y = GAP;
+    let inside = block.shrink(PADDING);
+    let layout = if short {
+        egui::Layout::left_to_right(egui::Align::Min)
+    } else {
+        egui::Layout::top_down(egui::Align::Min)
+    };
+    let mut ui = ui.new_child(UiBuilder::new().max_rect(inside).layout(layout));
+    ui.spacing_mut().item_spacing = Vec2::splat(GAP);
+    let width = if short {
+        (inside.width() - 2.0 * GAP) / 3.0
+    } else {
+        inside.width()
+    };
     for (page, icon, label) in places {
         let lit = match page {
             Page::Home => matches!(app.page(), Page::Home | Page::TopSongs | Page::NewReleases),
             _ => *app.page() == page,
         };
-        if row(&mut ui, &app.palette, icon, &label, lit, rail).clicked() {
+        let bare = rail || short;
+        if row(&mut ui, &app.palette, icon, &label, lit, bare, width).clicked() {
             app.actions.push(Action::Open(page));
         }
     }
@@ -52,9 +81,10 @@ fn row(
     icon: Icon,
     label: &str,
     lit: bool,
-    rail: bool,
+    bare: bool,
+    width: f32,
 ) -> egui::Response {
-    let (rect, response) = ui.allocate_exact_size(vec2(ui.available_width(), ROW), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(width, ROW), Sense::click());
     response.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), lit, label)
     });
@@ -78,13 +108,13 @@ fn row(
         } else {
             palette.secondary
         };
-        let glyph = if rail {
+        let glyph = if bare {
             rect
         } else {
             Rect::from_center_size(pos2(rect.left() + 21.0, rect.center().y), Vec2::splat(18.0))
         };
         theme::paint_icon(ui, icon, glyph, 18.0, color);
-        if !rail {
+        if !bare {
             let left = rect.left() + 42.0;
             let galley = crate::bidi::layout(
                 ui.painter(),
@@ -100,7 +130,7 @@ fn row(
         }
     }
     theme::focus_ring(ui, &response);
-    if rail {
+    if bare {
         response.on_hover_text(label)
     } else {
         response
