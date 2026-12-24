@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 01:54+0000\n"
+"POT-Creation-Date: 2026-12-24 02:06+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Polish\n"
@@ -30,14 +30,14 @@ msgid "Play {name}"
 msgstr "Odtwórz {name}"
 
 #: src/ui/sidebar.rs:309 src/app/playback_queue/tests.rs:2516
-#: src/app/resume.rs:86 src/ui/collection.rs:3415 src/ui/collection.rs:3676
+#: src/app/resume.rs:86 src/ui/collection.rs:3420 src/ui/collection.rs:3681
 msgid "Playlist"
 msgstr "Playlista"
 
 #: src/ui/sidebar.rs:319 src/ui/friends.rs:361 src/ui/widgets.rs:1164
 #: src/app/playback_queue/tests.rs:2521 src/app/resume.rs:60
 #: src/ui/artist.rs:439 src/ui/artist.rs:460 src/ui/artist.rs:570
-#: src/ui/collection.rs:3669 src/ui/home.rs:157 src/ui/keys.rs:335
+#: src/ui/collection.rs:3674 src/ui/home.rs:157 src/ui/keys.rs:335
 msgid "Liked Songs"
 msgstr "Polubione utwory"
 
@@ -45,8 +45,8 @@ msgstr "Polubione utwory"
 msgid "Library order"
 msgstr "Kolejność biblioteki"
 
-#: src/ui/sidebar.rs:363 src/ui/home.rs:809 src/ui/home.rs:819
-#: src/ui/home.rs:846
+#: src/ui/sidebar.rs:363 src/ui/home.rs:817 src/ui/home.rs:827
+#: src/ui/home.rs:854
 msgid "Recently played"
 msgstr "Ostatnio odtwarzane"
 
@@ -76,98 +76,104 @@ msgstr "Folder"
 msgid "Playlist • {owner}"
 msgstr "Playlista • {owner}"
 
-#: src/ui/sidebar.rs:1020
+#. Translators: {name} is the listener's name.
+#: src/ui/sidebar.rs:997
+#, rust-format
+msgid "Playlist • Made for {name}"
+msgstr "Playlista • Stworzona dla {name}"
+
+#: src/ui/sidebar.rs:1035
 msgid "Hide sidebar (Ctrl+B)"
 msgstr "Ukryj pasek boczny (Ctrl+B)"
 
-#: src/ui/sidebar.rs:1021
+#: src/ui/sidebar.rs:1036
 msgid "Hide sidebar (Cmd+B)"
 msgstr "Ukryj pasek boczny (Cmd+B)"
 
-#: src/ui/sidebar.rs:1030
+#: src/ui/sidebar.rs:1045
 msgid "Show as list"
 msgstr "Wyświetl jako listę"
 
-#: src/ui/sidebar.rs:1032
+#: src/ui/sidebar.rs:1047
 msgid "Show as grid"
 msgstr "Wyświetl jako siatkę"
 
-#: src/ui/sidebar.rs:1045
+#: src/ui/sidebar.rs:1060
 msgid "Create a playlist"
 msgstr "Utwórz playlistę"
 
-#: src/ui/sidebar.rs:1061
+#: src/ui/sidebar.rs:1076
 msgid "Search Your Library"
 msgstr "Przeszukaj bibliotekę"
 
-#: src/ui/sidebar.rs:1077
+#: src/ui/sidebar.rs:1092
 msgid "Library"
 msgstr "Biblioteka"
 
-#: src/ui/sidebar.rs:1098 src/app/api_events.rs:1538 src/model.rs:856
+#: src/ui/sidebar.rs:1113 src/app/api_events.rs:1538 src/model.rs:856
 #: src/ui/search.rs:672
 msgid "Playlists"
 msgstr "Playlisty"
 
-#: src/ui/sidebar.rs:1099 src/model.rs:855 src/model.rs:1026
+#: src/ui/sidebar.rs:1114 src/model.rs:855 src/model.rs:1026
 #: src/ui/library.rs:17 src/ui/search.rs:600
 msgid "Albums"
 msgstr "Albumy"
 
-#: src/ui/sidebar.rs:1100 src/model.rs:854 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1115 src/model.rs:854 src/ui/library.rs:22
 #: src/ui/search.rs:533
 msgid "Artists"
 msgstr "Wykonawcy"
 
-#: src/ui/sidebar.rs:1101 src/model.rs:857 src/ui/home.rs:112
+#: src/ui/sidebar.rs:1116 src/model.rs:857 src/ui/home.rs:112
 #: src/ui/library.rs:27 src/ui/search.rs:722
 msgid "Podcasts"
 msgstr "Podcasty"
 
 #. Translators: Library filter for playlists created by the signed-in user.
-#: src/ui/sidebar.rs:1109
+#: src/ui/sidebar.rs:1125
 msgid "By You"
 msgstr "Twoje"
 
-#: src/ui/sidebar.rs:1135
+#: src/ui/sidebar.rs:1170
 msgid "Search in Your Library"
 msgstr "Przeszukaj swoją bibliotekę"
 
-#: src/ui/sidebar.rs:1239 src/ui/widgets.rs:1596 src/app/resume.rs:121
-#: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:1089
+#: src/ui/sidebar.rs:1287 src/ui/widgets.rs:1596 src/app/resume.rs:121
+#: src/ui/artist.rs:287 src/ui/artist.rs:737 src/ui/home.rs:1097
 #: src/ui/library.rs:106 src/ui/search.rs:168 src/ui/search.rs:498
 msgid "Artist"
 msgstr "Wykonawca"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1274 src/ui/search.rs:262
+#: src/ui/sidebar.rs:1325 src/ui/search.rs:262
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1331 src/app/start_play.rs:424
+#: src/ui/sidebar.rs:1386 src/app/start_play.rs:424
 msgid "Nothing here yet."
 msgstr "Na razie nic tu nie ma."
 
-#: src/ui/sidebar.rs:1333
+#: src/ui/sidebar.rs:1388
 msgid "No matches."
 msgstr "Brak wyników."
 
-#: src/ui/sidebar.rs:1980
+#: src/ui/sidebar.rs:2036
 msgid "Sort by recently played"
 msgstr "Sortuj według ostatnio odtwarzanych"
 
-#: src/ui/sidebar.rs:1999 src/ui/player_bar.rs:891 src/ui/widgets.rs:1638
-#: src/ui/artist.rs:819 src/ui/collection.rs:374 src/ui/new_releases.rs:117
+#: src/ui/sidebar.rs:2055 src/ui/player_bar.rs:891 src/ui/widgets.rs:1638
+#: src/ui/artist.rs:819 src/ui/collection.rs:379 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:417 src/ui/show.rs:386
 msgid "Play"
 msgstr "Odtwórz"
 
-#: src/ui/sidebar.rs:2017
+#: src/ui/sidebar.rs:2073
 msgid "Unpin"
 msgstr "Odepnij"
 
-#: src/ui/sidebar.rs:2019
+#: src/ui/sidebar.rs:2075
 msgid "Pin to top"
 msgstr "Przypnij na górze"
 
@@ -183,7 +189,7 @@ msgstr[2] "Playlista • {count} utworów"
 #. Translators: Keep {count} exactly as written. It becomes a number of songs.
 #. Translators: Keep {count} exactly as written. It becomes the number of selected songs.
 #. Translators: {count} is a number of songs.
-#: src/i18n.rs:201 src/ui/widgets.rs:840 src/ui/collection.rs:3783
+#: src/i18n.rs:201 src/ui/widgets.rs:840 src/ui/collection.rs:3788
 #, rust-format
 msgid "{count} song"
 msgid_plural "{count} songs"
@@ -252,7 +258,7 @@ msgstr "Zapisz w Polubionych utworach"
 msgid "Done"
 msgstr "Gotowe"
 
-#: src/ui/player_bar.rs:830 src/ui/player_bar.rs:837 src/ui/collection.rs:428
+#: src/ui/player_bar.rs:830 src/ui/player_bar.rs:837 src/ui/collection.rs:433
 #: src/ui/new_releases.rs:146
 msgid "Shuffle"
 msgstr "Odtwarzanie losowe"
@@ -261,12 +267,12 @@ msgstr "Odtwarzanie losowe"
 msgid "Previous"
 msgstr "Poprzedni"
 
-#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3629
-#: src/app/liked_songs.rs:192 src/ui/collection.rs:1270
+#: src/ui/player_bar.rs:869 src/ui/lyrics.rs:621 src/ui/widgets.rs:3634
+#: src/app/liked_songs.rs:192 src/ui/collection.rs:1275
 msgid "Loading…"
 msgstr "Wczytywanie…"
 
-#: src/ui/player_bar.rs:889 src/ui/friends.rs:265 src/ui/collection.rs:372
+#: src/ui/player_bar.rs:889 src/ui/friends.rs:265 src/ui/collection.rs:377
 msgid "Pause"
 msgstr "Wstrzymaj"
 
@@ -427,7 +433,7 @@ msgid "Recent"
 msgstr "Ostatnie"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:222
-#: src/ui/friends.rs:72 src/ui/mod.rs:809 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:812 src/window.rs:25
 msgid "Close"
 msgstr "Zamknij"
 
@@ -466,8 +472,8 @@ msgstr "Następne z kolejki"
 msgid "Next up"
 msgstr "Dalej"
 
-#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3663
-#: src/ui/collection.rs:2356 src/ui/prerelease.rs:283
+#: src/ui/queue.rs:634 src/ui/queue.rs:667 src/ui/widgets.rs:3668
+#: src/ui/collection.rs:2361 src/ui/prerelease.rs:283
 msgid "Retry"
 msgstr "Ponów"
 
@@ -493,20 +499,20 @@ msgid "Play a song to see its lyrics."
 msgstr "Odtwórz utwór, aby zobaczyć jego tekst."
 
 #: src/ui/lyrics.rs:288 src/ui/lyrics.rs:305 src/ui/artist.rs:346
-#: src/ui/artist.rs:374 src/ui/collection.rs:786 src/ui/collection.rs:2880
-#: src/ui/collection.rs:3024 src/ui/collection.rs:3050
-#: src/ui/collection.rs:3213 src/ui/collection.rs:3332
-#: src/ui/collection.rs:3358 src/ui/collection.rs:3649 src/ui/home.rs:25
+#: src/ui/artist.rs:374 src/ui/collection.rs:791 src/ui/collection.rs:2885
+#: src/ui/collection.rs:3029 src/ui/collection.rs:3055
+#: src/ui/collection.rs:3218 src/ui/collection.rs:3337
+#: src/ui/collection.rs:3363 src/ui/collection.rs:3654 src/ui/home.rs:25
 #: src/ui/library.rs:268 src/ui/search.rs:100 src/ui/show.rs:66
 #: src/ui/show.rs:114 src/ui/show.rs:144
 msgid "You're offline"
 msgstr "Jesteś offline"
 
 #: src/ui/lyrics.rs:291 src/ui/lyrics.rs:308 src/ui/artist.rs:349
-#: src/ui/artist.rs:377 src/ui/collection.rs:789 src/ui/collection.rs:2883
-#: src/ui/collection.rs:3027 src/ui/collection.rs:3053
-#: src/ui/collection.rs:3216 src/ui/collection.rs:3335
-#: src/ui/collection.rs:3361 src/ui/collection.rs:3652 src/ui/home.rs:34
+#: src/ui/artist.rs:377 src/ui/collection.rs:794 src/ui/collection.rs:2888
+#: src/ui/collection.rs:3032 src/ui/collection.rs:3058
+#: src/ui/collection.rs:3221 src/ui/collection.rs:3340
+#: src/ui/collection.rs:3366 src/ui/collection.rs:3657 src/ui/home.rs:34
 #: src/ui/library.rs:271 src/ui/show.rs:69 src/ui/show.rs:117
 #: src/ui/show.rs:147
 msgid "Spotifast will reconnect automatically when your connection returns."
@@ -671,12 +677,12 @@ msgctxt "artist"
 msgid "Follow"
 msgstr "Obserwuj"
 
-#: src/ui/widgets.rs:1672 src/ui/collection.rs:3465 src/ui/collection.rs:3488
-#: src/ui/home.rs:599 src/ui/show.rs:244
+#: src/ui/widgets.rs:1672 src/ui/collection.rs:3470 src/ui/collection.rs:3493
+#: src/ui/home.rs:601 src/ui/show.rs:244
 msgid "Remove from Your Library"
 msgstr "Usuń z Twojej biblioteki"
 
-#: src/ui/widgets.rs:1673 src/ui/collection.rs:3464
+#: src/ui/widgets.rs:1673 src/ui/collection.rs:3469
 msgid "Add to Your Library"
 msgstr "Dodaj do Twojej biblioteki"
 
@@ -715,61 +721,61 @@ msgstr[0] "{name} + {count} inny"
 msgstr[1] "{name} + {count} inne"
 msgstr[2] "{name} + {count} innych"
 
-#: src/ui/widgets.rs:3481
+#: src/ui/widgets.rs:3486
 msgid "Scroll left"
 msgstr "Przewiń w lewo"
 
-#: src/ui/widgets.rs:3482
+#: src/ui/widgets.rs:3487
 msgid "Scroll right"
 msgstr "Przewiń w prawo"
 
-#: src/ui/widgets.rs:3640 src/app/pages.rs:29 src/app/pages.rs:43
+#: src/ui/widgets.rs:3645 src/app/pages.rs:29 src/app/pages.rs:43
 msgid "Network connection error. Check your connection."
 msgstr "Błąd połączenia sieciowego. Sprawdź połączenie."
 
-#: src/ui/widgets.rs:3946
+#: src/ui/widgets.rs:3951
 msgid "Cut"
 msgstr "Wytnij"
 
-#: src/ui/widgets.rs:3951 src/ui/widgets.rs:4393
+#: src/ui/widgets.rs:3956 src/ui/widgets.rs:4398
 msgid "Copy"
 msgstr "Kopiuj"
 
-#: src/ui/widgets.rs:3956
+#: src/ui/widgets.rs:3961
 msgid "Paste"
 msgstr "Wklej"
 
-#: src/ui/widgets.rs:3973
+#: src/ui/widgets.rs:3978
 msgid "Select all"
 msgstr "Zaznacz wszystko"
 
-#: src/ui/widgets.rs:4080
+#: src/ui/widgets.rs:4085
 msgid "Clear"
 msgstr "Wyczyść"
 
 #. Translators: {name} is replaced by the author's name, shown as a link.
-#: src/ui/widgets.rs:4108
+#: src/ui/widgets.rs:4113
 #, rust-format
 msgid "Built with love by {name}"
 msgstr "Stworzone z miłością przez {name}"
 
-#: src/ui/widgets.rs:4244
+#: src/ui/widgets.rs:4249
 msgid "Host"
 msgstr "Host"
 
-#: src/ui/widgets.rs:4261
+#: src/ui/widgets.rs:4266
 msgid "Port"
 msgstr "Port"
 
-#: src/ui/widgets.rs:4279
+#: src/ui/widgets.rs:4284
 msgid "Username"
 msgstr "Nazwa użytkownika"
 
-#: src/ui/widgets.rs:4290
+#: src/ui/widgets.rs:4295
 msgid "Password"
 msgstr "Hasło"
 
-#: src/ui/widgets.rs:4308
+#: src/ui/widgets.rs:4313
 msgid ""
 "Proxy login applies to Web requests. Local playback uses this proxy only "
 "without a login."
@@ -777,7 +783,7 @@ msgstr ""
 "Logowanie do proxy dotyczy żądań internetowych. Lokalne odtwarzanie używa "
 "tego proxy tylko bez logowania."
 
-#: src/ui/widgets.rs:4312
+#: src/ui/widgets.rs:4317
 msgid ""
 "Spotify hostnames are resolved by the proxy. Local playback connects "
 "directly."
@@ -786,7 +792,7 @@ msgstr ""
 "się bezpośrednio."
 
 #. Translators: shown on the Copy button for a moment after it copied.
-#: src/ui/widgets.rs:4395 src/app/actions.rs:860
+#: src/ui/widgets.rs:4400 src/app/actions.rs:860
 msgid "Copied"
 msgstr "Skopiowano"
 
@@ -1294,7 +1300,7 @@ msgid "Verifying Soloist…"
 msgstr "Weryfikowanie Soloist…"
 
 #: src/app/soloist.rs:188 src/ui/settings/account.rs:212
-#: src/ui/settings/playback.rs:42 src/ui/mod.rs:159
+#: src/ui/settings/playback.rs:42 src/ui/mod.rs:160
 msgid "Connecting to Spotify…"
 msgstr "Łączenie ze Spotify…"
 
@@ -1333,7 +1339,7 @@ msgstr ""
 "zapisać: systemowy magazyn danych logowania jest niedostępny. Odblokuj go "
 "lub włącz, aby zachować klucz."
 
-#: src/app/start_play.rs:11 src/ui/mod.rs:590
+#: src/app/start_play.rs:11 src/ui/mod.rs:593
 msgid "Spotify won't let this computer play this song right now."
 msgstr "Spotify nie pozwala teraz odtworzyć tego utworu na tym komputerze."
 
@@ -1345,7 +1351,7 @@ msgstr ""
 "Nie znaleziono urządzenia wyjścia dźwięku. Podłącz lub włącz jakieś "
 "urządzenie, a potem ponownie naciśnij Odtwórz."
 
-#: src/app/start_play.rs:411 src/ui/collection.rs:1268
+#: src/app/start_play.rs:411 src/ui/collection.rs:1273
 msgid "You're offline. Reconnect to load more songs."
 msgstr "Jesteś offline. Połącz się ponownie, aby wczytać więcej utworów."
 
@@ -1416,7 +1422,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast łączy się za pomocą Client ID zarejestrowanego w Spotify."
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:434
-#: src/ui/mod.rs:566
+#: src/ui/mod.rs:569
 msgid "Register Spotifast"
 msgstr "Zarejestruj Spotifast"
 
@@ -1990,8 +1996,8 @@ msgstr ""
 "Dane logowania są zapisywane w systemowym magazynie poświadczeń, jeśli jest "
 "dostępny."
 
-#: src/ui/settings/storage.rs:103 src/ui/collection.rs:1262
-#: src/ui/collection.rs:1294
+#: src/ui/settings/storage.rs:103 src/ui/collection.rs:1267
+#: src/ui/collection.rs:1299
 msgid "Unavailable"
 msgstr "Niedostępne"
 
@@ -2798,7 +2804,7 @@ msgstr[0] "{count} obserwujący"
 msgstr[1] "{count} obserwujących"
 msgstr[2] "{count} obserwujących"
 
-#: src/ui/artist.rs:810 src/ui/collection.rs:360 src/ui/show.rs:221
+#: src/ui/artist.rs:810 src/ui/collection.rs:365 src/ui/show.rs:221
 #: src/ui/show.rs:377
 msgid "Starting…"
 msgstr "Uruchamianie…"
@@ -2808,7 +2814,7 @@ msgctxt "artist"
 msgid "Following"
 msgstr "Obserwujesz"
 
-#: src/ui/artist.rs:849 src/ui/collection.rs:481 src/ui/show.rs:262
+#: src/ui/artist.rs:849 src/ui/collection.rs:486 src/ui/show.rs:262
 #: src/ui/show.rs:464
 msgid "More"
 msgstr "Więcej"
@@ -2817,60 +2823,60 @@ msgstr "Więcej"
 msgid "Enlarge cover"
 msgstr "Powiększ okładkę"
 
-#: src/ui/collection.rs:379
+#: src/ui/collection.rs:384
 msgid "No playable songs in this view"
 msgstr "Brak utworów do odtworzenia w tym widoku"
 
-#: src/ui/collection.rs:426 src/ui/new_releases.rs:144
+#: src/ui/collection.rs:431 src/ui/new_releases.rs:144
 msgid "Shuffle off"
 msgstr "Wyłącz odtwarzanie losowe"
 
-#: src/ui/collection.rs:464 src/ui/collection.rs:492
+#: src/ui/collection.rs:469 src/ui/collection.rs:497
 msgid "Save as playlist"
 msgstr "Zapisz jako playlistę"
 
-#: src/ui/collection.rs:519
+#: src/ui/collection.rs:524
 msgid "Filter"
 msgstr "Filtruj"
 
-#: src/ui/collection.rs:539
+#: src/ui/collection.rs:544
 msgid "Refreshing…"
 msgstr "Odświeżanie…"
 
-#: src/ui/collection.rs:541 src/ui/devices.rs:429
+#: src/ui/collection.rs:546 src/ui/devices.rs:429
 msgid "Refresh"
 msgstr "Odśwież"
 
-#: src/ui/collection.rs:995
+#: src/ui/collection.rs:1000
 msgid "Sort by duration"
 msgstr "Sortuj według czasu trwania"
 
-#: src/ui/collection.rs:2044
+#: src/ui/collection.rs:2049
 msgid "Nothing here yet"
 msgstr "Na razie nic tu nie ma"
 
-#: src/ui/collection.rs:2045
+#: src/ui/collection.rs:2050
 msgid "Added songs appear here."
 msgstr "Tutaj pojawią się dodane utwory."
 
-#: src/ui/collection.rs:2762 src/ui/home.rs:1202
+#: src/ui/collection.rs:2767 src/ui/home.rs:1210
 msgid "Your top songs"
 msgstr "Twoje najczęściej słuchane utwory"
 
-#: src/ui/collection.rs:3411
+#: src/ui/collection.rs:3416
 msgid "Collaborative Playlist"
 msgstr "Playlista wspólna"
 
-#: src/ui/collection.rs:3413
+#: src/ui/collection.rs:3418
 msgid "Public Playlist"
 msgstr "Playlista publiczna"
 
-#: src/ui/collection.rs:3487 src/ui/home.rs:605
+#: src/ui/collection.rs:3492 src/ui/home.rs:607
 msgid "Save to Your Library"
 msgstr "Zapisz w Twojej bibliotece"
 
 #. Translators: {count} is the number of people who saved a playlist.
-#: src/ui/collection.rs:3795
+#: src/ui/collection.rs:3800
 #, rust-format
 msgid "{count} save"
 msgid_plural "{count} saves"
@@ -2880,7 +2886,7 @@ msgstr[2] "{count} zapisań"
 
 #. Translators: {count} is a number of songs and {duration} their total
 #. length, such as "2 hr 13 min".
-#: src/ui/collection.rs:3808
+#: src/ui/collection.rs:3813
 #, rust-format
 msgid "{count} song, {duration}"
 msgid_plural "{count} songs, {duration}"
@@ -2889,19 +2895,19 @@ msgstr[1] "{count} utwory, {duration}"
 msgstr[2] "{count} utworów, {duration}"
 
 #. Translators: {name} is the name of someone who added songs to the playlist.
-#: src/ui/collection.rs:3878
+#: src/ui/collection.rs:3883
 #, rust-format
 msgid "with {name}"
 msgstr "z udziałem {name}"
 
 #. Translators: {first} and {second} are names of people who added songs.
-#: src/ui/collection.rs:3882
+#: src/ui/collection.rs:3887
 #, rust-format
 msgid "with {first} and {second}"
 msgstr "z udziałem {first} i {second}"
 
 #. Translators: {count} is how many other people added songs to the playlist.
-#: src/ui/collection.rs:3889
+#: src/ui/collection.rs:3894
 #, rust-format
 msgid "and {count} other"
 msgid_plural "and {count} others"
@@ -3188,62 +3194,62 @@ msgid "Music"
 msgstr "Muzyka"
 
 #. Translators: {name} is the listener's name.
-#: src/ui/home.rs:433
+#: src/ui/home.rs:435
 #, rust-format
 msgid "Made for {name}"
 msgstr "Stworzone dla {name}"
 
-#: src/ui/home.rs:435
+#: src/ui/home.rs:437
 msgid "Made for you"
 msgstr "Stworzone dla Ciebie"
 
-#: src/ui/home.rs:464
+#: src/ui/home.rs:466
 msgid "Your top mixes"
 msgstr "Twoje najczęściej słuchane miksy"
 
-#: src/ui/home.rs:507
+#: src/ui/home.rs:509
 msgid "New release from"
 msgstr "Nowe wydanie od"
 
-#: src/ui/home.rs:671 src/ui/new_releases.rs:25
+#: src/ui/home.rs:679 src/ui/new_releases.rs:25
 msgid "New releases"
 msgstr "Nowości"
 
 #. Translators: {owner} is the name of the playlist's owner.
-#: src/ui/home.rs:750 src/ui/search.rs:628
+#: src/ui/home.rs:758 src/ui/search.rs:628
 #, rust-format
 msgid "By {owner}"
 msgstr "Autor: {owner}"
 
-#: src/ui/home.rs:847
+#: src/ui/home.rs:855
 msgid "Show all"
 msgstr "Pokaż wszystko"
 
-#: src/ui/home.rs:989
+#: src/ui/home.rs:997
 msgid "Your podcasts"
 msgstr "Twoje podcasty"
 
 #. Translators: {time} is the time left in an episode, such as 12 min; {show} is the podcast's name.
-#: src/ui/home.rs:995
+#: src/ui/home.rs:1003
 #, rust-format
 msgid "{time} left • {show}"
 msgstr "Pozostało {time} • {show}"
 
 #. Translators: {show} is the podcast's name.
-#: src/ui/home.rs:1004
+#: src/ui/home.rs:1012
 #, rust-format
 msgid "New • {show}"
 msgstr "Nowość • {show}"
 
-#: src/ui/home.rs:1052 src/ui/home.rs:1062 src/ui/home.rs:1077
+#: src/ui/home.rs:1060 src/ui/home.rs:1070 src/ui/home.rs:1085
 msgid "Your top artists"
 msgstr "Twoi najczęściej słuchani wykonawcy"
 
-#: src/ui/home.rs:1203
+#: src/ui/home.rs:1211
 msgid "Show more top songs"
 msgstr "Pokaż więcej utworów"
 
-#: src/ui/home.rs:1280
+#: src/ui/home.rs:1288
 msgid "Recommended for you"
 msgstr "Polecane dla Ciebie"
 
@@ -3549,11 +3555,11 @@ msgstr "Zaznacz „Web API”, zaakceptuj warunki i zapisz."
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Wklej Client ID w pole i zaloguj się."
 
-#: src/ui/mod.rs:558
+#: src/ui/mod.rs:561
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify działa wolno przy wspólnym logowaniu."
 
-#: src/ui/mod.rs:561
+#: src/ui/mod.rs:564
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3564,11 +3570,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:572 src/ui/mod.rs:603
+#: src/ui/mod.rs:575 src/ui/mod.rs:606
 msgid "Why?"
 msgstr "Dlaczego?"
 
-#: src/ui/mod.rs:594
+#: src/ui/mod.rs:597
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3578,23 +3584,23 @@ msgstr ""
 "naprawić, ale czasem samo przechodzi. Nadal możesz słuchać na telefonie lub "
 "innym urządzeniu ze Spotify."
 
-#: src/ui/mod.rs:599
+#: src/ui/mod.rs:602
 msgid "Play on another device"
 msgstr "Odtwórz na innym urządzeniu"
 
-#: src/ui/mod.rs:651
+#: src/ui/mod.rs:654
 msgid "Close banner"
 msgstr "Zamknij baner"
 
-#: src/ui/mod.rs:806
+#: src/ui/mod.rs:809
 msgid "Minimize"
 msgstr "Minimalizuj"
 
-#: src/ui/mod.rs:807
+#: src/ui/mod.rs:810
 msgid "Maximize"
 msgstr "Maksymalizuj"
 
-#: src/ui/mod.rs:808
+#: src/ui/mod.rs:811
 msgid "Restore"
 msgstr "Przywróć"
 
