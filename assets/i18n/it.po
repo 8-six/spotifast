@@ -4445,10 +4445,6 @@ msgstr "Brani più ascoltati"
 msgid "No folders yet"
 msgstr "Ancora nessuna cartella"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "Aggiungi una cartella per sfogliare e riprodurre i suoi file MP3, MP4 e FLAC."
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Nessun brano trovato"
@@ -4529,3 +4525,7 @@ msgstr "Spotify non fornisce crediti per questo brano."
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "Fonte: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "Aggiungi una cartella per sfogliare e riprodurre i suoi file musicali."

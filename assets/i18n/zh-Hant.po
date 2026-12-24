@@ -4263,10 +4263,6 @@ msgstr "最常聽的歌曲"
 msgid "No folders yet"
 msgstr "還沒有資料夾"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "加入資料夾即可瀏覽並播放其中的 MP3, MP4 和 FLAC 檔案。"
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "找不到歌曲"
@@ -4346,3 +4342,7 @@ msgstr "Spotify 沒有提供這首歌的製作人員資訊。"
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "來源：{names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "加入資料夾即可瀏覽並播放其中的音樂檔案。"

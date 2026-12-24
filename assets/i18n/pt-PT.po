@@ -4442,10 +4442,6 @@ msgstr "Músicas mais ouvidas"
 msgid "No folders yet"
 msgstr "Ainda não há pastas"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "Adicione uma pasta para percorrer e reproduzir os ficheiros MP3, MP4 e FLAC nela."
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Nenhuma música encontrada"
@@ -4525,3 +4521,7 @@ msgstr "O Spotify não indica créditos para esta música."
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "Fonte: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "Adicione uma pasta para percorrer e reproduzir os ficheiros de música nela."
