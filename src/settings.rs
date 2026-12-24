@@ -314,7 +314,9 @@ pub struct Settings {
     /// A spectrum or waveform of the playing song behind the player bar.
     pub player_bar_vis: PlayerBarVis,
     /// The "Cover colour" theme: the whole app takes the playing cover's
-    /// hue.
+    /// hue. Earlier versions wrote `dynamic_theme`, on by default and far
+    /// fainter, so that value is not a choice of this theme.
+    #[serde(rename = "cover_theme")]
     pub dynamic_theme: bool,
     /// Allow clicks on the player bar background to cycle visualizer modes.
     pub player_bar_vis_click: bool,
@@ -2024,5 +2026,13 @@ mod local_folder_tests {
         let text = settings.encode().unwrap();
         assert!(!text.contains("local_files_folder"), "{text}");
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_old_dynamic_theme_does_not_choose_cover_colour() {
+        let old: Settings = serde_json::from_str(r#"{"dynamic_theme": true}"#).unwrap();
+        assert!(!old.dynamic_theme);
+        let chosen: Settings = serde_json::from_str(r#"{"cover_theme": true}"#).unwrap();
+        assert!(chosen.dynamic_theme);
     }
 }
