@@ -110,7 +110,12 @@ fn the_library_heading_never_overlaps_its_buttons() {
                 .for_each(|shape| texts(&shape.shape, &mut drawn));
             let label = drawn
                 .iter()
-                .find(|(text, rect)| *text == heading && rect.top() < 300.0)
+                .find(|(text, rect)| {
+                    // The top bar's Library tab is another "Library".
+                    *text == heading
+                        && rect.top() > crate::theme::TOP_BAR_HEIGHT
+                        && rect.top() < 300.0
+                })
                 .map(|(_, rect)| *rect);
             let tree = output.platform_output.accesskit_update.unwrap();
             let button = tree
@@ -824,7 +829,7 @@ fn translated_sidebar_keeps_keyboard_navigation_and_accessible_names() {
         app.locale = locale;
         accessible_frame(&ctx, &mut app, vec![]);
         let tree = accessible_frame(&ctx, &mut app, vec![]);
-        let home = accessible_node(&tree, &gettext(locale, "Home"), Role::Button);
+        let downloads = accessible_node(&tree, &gettext(locale, "Downloads"), Role::Button);
         accessible_node(&tree, &gettext(locale, "Create a playlist"), Role::Button);
         accessible_node(&tree, &gettext(locale, "Albums"), Role::Button);
         accessible_node(&tree, &gettext(locale, "Artists"), Role::Button);
@@ -832,15 +837,15 @@ fn translated_sidebar_keeps_keyboard_navigation_and_accessible_names() {
         accessible_frame(
             &ctx,
             &mut app,
-            vec![accessible_action(home, AccessibleAction::Focus, None)],
+            vec![accessible_action(downloads, AccessibleAction::Focus, None)],
         );
         let tree = accessible_frame(
             &ctx,
             &mut app,
             vec![keyboard(egui::Key::Tab, egui::Modifiers::NONE)],
         );
-        // Home sits beside the search field in the top bar, so Tab
-        // goes on to the field. The library's panel toggle names the
+        // The search field follows the last tab, so Tab goes on to
+        // the field. The library's panel toggle names the
         // platform's shortcut, as the drawn one does.
         accessible_node(
             &tree,
@@ -11175,8 +11180,8 @@ fn the_top_bar_badges_never_cover_the_search_field() {
     use crate::updates::{DownloadState, Installation, Kind, Prepared};
     use egui::accesskit::{Action as AccessibleAction, Role};
     // `widgets::search_field` insets its text this far from the pill's
-    // right edge, so the pill reaches past the rect the field reports.
-    const FIELD_RIGHT_INSET: f32 = 30.0;
+    // left edge, so the pill reaches past the rect the field reports.
+    const FIELD_LEFT_INSET: f32 = 34.0;
     let (ctx, mut app) = accessible_app("topbar-badges");
     app.open(Page::Playlist("pl1".into()));
     for panel in [None, Some("queue"), Some("lyrics")] {
@@ -11250,28 +11255,28 @@ fn the_top_bar_badges_never_cover_the_search_field() {
                                 && node.label().is_some_and(|name| name.starts_with(label))
                         })
                         .and_then(|(_, node)| node.bounds())
-                        .map(|bounds| bounds.x0 as f32)
+                        .map(|bounds| bounds.x1 as f32)
                 };
                 let field = ctx
                     .read_response(egui::Id::unique("global-search"))
                     .expect("the search field")
                     .rect
-                    .right()
-                    + FIELD_RIGHT_INSET;
+                    .left()
+                    - FIELD_LEFT_INSET;
                 // Collapsed to an icon a badge keeps its label for a screen
                 // reader, so it is found at every width.
                 let device = badge("Playing on").expect("the device badge");
                 assert!(
-                    device >= field,
+                    device <= field,
                     "the device badge covers {} px of the search field at {width} px",
-                    field - device
+                    device - field
                 );
                 if let Some(label) = label {
                     let release = badge(label).expect("the update badge");
                     assert!(
-                        release >= field,
+                        release <= field,
                         "the update badge covers {} px of the search field at {width} px",
-                        field - release
+                        release - field
                     );
                     if narrowest {
                         let button = accessible_node(&tree, label, Role::Button);

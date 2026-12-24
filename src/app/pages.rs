@@ -109,6 +109,8 @@ impl App {
             }
             Page::Search | Page::Stats | Page::SmartShuffle => {}
             Page::LikedSongs => self.ensure_liked_songs(),
+            // The playlists come with the account.
+            Page::Playlists => {}
             Page::Albums => {
                 if self.network_reachable && !self.library.albums.loaded_once {
                     self.load_more(Page::Albums);
@@ -665,6 +667,7 @@ impl App {
                 self.refresh_liked_songs();
                 return;
             }
+            Page::Playlists => self.load_playlists(),
             Page::Albums => self.library.albums.reset(),
             Page::Artists => self.library.artists.reset(),
             Page::Podcasts => self.library.shows.reset(),

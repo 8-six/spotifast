@@ -1,12 +1,13 @@
 //! Navigation arrows, search, and the account menu above every page.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use egui::{Align, CornerRadius, Galley, Layout, Sense, Vec2, pos2, vec2};
 
 use crate::api::models::pick_image;
 use crate::app::App;
-use crate::i18n::gettext;
+use crate::i18n::{Locale, gettext};
 use crate::model::{Action, BackgroundActivity, Page};
 use crate::theme::{self, Icon, Palette};
 
@@ -15,7 +16,7 @@ const ITEM_SPACING: f32 = 8.0;
 /// The bar's own side padding; the page's is wider.
 const BAR_PADDING: f32 = 16.0;
 /// The account avatar, and the icon in each of the three buttons beside it.
-const AVATAR_SIZE: f32 = 32.0;
+const AVATAR_SIZE: f32 = 36.0;
 const ICON_BUTTON_ICON: f32 = 19.0;
 /// `theme::icon_button` pads its icon by 12 px.
 const ICON_BUTTON_SIZE: f32 = ICON_BUTTON_ICON + 12.0;
@@ -30,22 +31,30 @@ const UPDATE_BADGE_PADDING: f32 = 32.0;
 /// The width the search field aims for, the most it ever takes, and the
 /// least it shrinks to before the badges give up their labels instead.
 const SEARCH_IDEAL: f32 = 200.0;
-const SEARCH_MAX: f32 = 380.0;
+const SEARCH_MAX: f32 = 270.0;
 const SEARCH_FLOOR: f32 = 130.0;
 // After the badges collapse, a right panel can leave less than 130 points.
 // Keep the original 80-point minimum inside the page's own toolbar.
 const SEARCH_MIN: f32 = 80.0;
-/// Everything at the right end whose width never changes: the page padding,
-/// the avatar, the gap the account menu leaves, the three icon buttons, and
-/// the spacing between them. The cursor stops at the left edge of the last
-/// button, so this counts three gaps, not four. The spinner and the badges
-/// are measured on top of it because they come and go.
-const RIGHT_CONTROLS_WIDTH: f32 =
-    BAR_PADDING + AVATAR_SIZE + 4.0 + 3.0 * ICON_BUTTON_SIZE + 3.0 * ITEM_SPACING;
+/// Everything at the right end whose width never changes: the bar's
+/// padding, the avatar, the gap the account menu leaves, the settings button
+/// and the spacing between them. The spinner and the badges are measured on
+/// top of it because they come and go.
+const RIGHT_CONTROLS_WIDTH: f32 = BAR_PADDING + AVATAR_SIZE + 4.0 + NAV_SIDE + 3.0 * ITEM_SPACING;
 
 /// What precedes the field until the bar has drawn once: the page padding,
 /// the back, forward and Home buttons and the gaps after them.
-const LEAD_GUESS: f32 = BAR_PADDING + 3.0 * 32.0 + 4.0 * ITEM_SPACING + 8.0;
+const LEAD_GUESS: f32 =
+    BAR_PADDING + 2.0 * NAV_SIDE + 3.0 * TAB_ICON_WIDTH + 3.0 * ITEM_SPACING + 3.0 * TAB_GAP;
+/// The space between two tabs.
+const TAB_GAP: f32 = 4.0;
+/// The side of the back and forward squares.
+const NAV_SIDE: f32 = 36.0;
+/// The tabs' height, and the width of one showing its icon alone.
+const TAB_HEIGHT: f32 = 38.0;
+const TAB_ICON_WIDTH: f32 = 38.0;
+/// A labelled tab's room beside its word: padding, icon and gap.
+const TAB_CHROME: f32 = 12.0 + 17.0 + 8.0 + 14.0;
 /// A badge collapsed to its icon: a square as tall as its 12.5 pt label.
 const BADGE_CHIP: f32 = 15.0 + BADGE_PADDING_Y;
 
@@ -95,6 +104,184 @@ fn topbar_fit(room: f32, controls: f32, labelled: f32, icons: f32) -> TopbarFit 
     TopbarFit {
         search: (room - controls - badges).clamp(SEARCH_MIN, ideal),
         labels,
+    }
+}
+
+/// The places the top bar's tabs lead to.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Tab {
+    Home,
+    Library,
+    Downloads,
+}
+
+impl Tab {
+    /// The tab a page sits under; search, the queue and settings sit under
+    /// none.
+    fn of(page: &Page) -> Option<Self> {
+        Some(match page {
+            Page::Home | Page::TopSongs | Page::NewReleases => Self::Home,
+            Page::LikedSongs
+            | Page::Playlists
+            | Page::Albums
+            | Page::Artists
+            | Page::Podcasts
+            | Page::Episodes
+            | Page::Playlist(_)
+            | Page::Album(_)
+            | Page::Artist(_)
+            | Page::ArtistLikedSongs(_)
+            | Page::Show(_)
+            | Page::Radio(_)
+            | Page::Stats
+            | Page::SmartShuffle => Self::Library,
+            Page::Downloads => Self::Downloads,
+            Page::Search | Page::Queue | Page::Settings => return None,
+        })
+    }
+
+    fn page(self) -> Page {
+        match self {
+            Self::Home => Page::Home,
+            Self::Library => Page::Playlists,
+            Self::Downloads => Page::Downloads,
+        }
+    }
+}
+
+fn tab_list(locale: Locale) -> [(Tab, Icon, Cow<'static, str>); 3] {
+    [
+        (Tab::Home, Icon::House, gettext(locale, "Home")),
+        (Tab::Library, Icon::Library, gettext(locale, "Library")),
+        (Tab::Downloads, Icon::Download, gettext(locale, "Downloads")),
+    ]
+}
+
+/// A tab: its icon, and its word while there is room; filled while the page
+/// shown is under it.
+fn tab_button(
+    ui: &mut egui::Ui,
+    palette: &Palette,
+    icon: Icon,
+    label: &str,
+    named: bool,
+    lit: bool,
+) -> egui::Response {
+    let color = if lit { palette.text } else { palette.secondary };
+    let galley = named.then(|| {
+        ui.painter()
+            .layout_no_wrap(label.to_string(), theme::medium(13.5), color)
+    });
+    let width = galley
+        .as_ref()
+        .map_or(TAB_ICON_WIDTH, |galley| galley.size().x + TAB_CHROME);
+    let (rect, response) = ui.allocate_exact_size(vec2(width, TAB_HEIGHT), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), lit, label)
+    });
+    if ui.is_rect_visible(rect) {
+        if lit || response.hovered() || response.has_focus() {
+            let fill = if lit {
+                palette.surface
+            } else {
+                palette.surface_hover
+            };
+            ui.painter()
+                .rect_filled(rect, CornerRadius::same(theme::BUTTON_RADIUS), fill);
+        }
+        let glyph = if named {
+            egui::Rect::from_min_size(
+                pos2(rect.left() + 12.0, rect.center().y - 8.5),
+                Vec2::splat(17.0),
+            )
+        } else {
+            egui::Rect::from_center_size(rect.center(), Vec2::splat(17.0))
+        };
+        theme::paint_icon(ui, icon, glyph, 17.0, color);
+        if let Some(galley) = galley {
+            let at = pos2(glyph.right() + 8.0, rect.center().y - galley.size().y / 2.0);
+            ui.painter().galley(at, galley, color);
+        }
+    }
+    theme::focus_ring(ui, &response);
+    if named {
+        response
+    } else {
+        response.on_hover_text(label)
+    }
+}
+
+/// The search field, which opens the Search page as it is used.
+fn search_box(app: &mut App, ui: &mut egui::Ui, width: f32) {
+    let palette = app.palette;
+    let locale = app.locale;
+    let id = egui::Id::unique("global-search");
+    let before = app.search.query.clone();
+    if app.search.focus_requested {
+        app.search.focus_requested = false;
+        // As in browsers, select the query on focus so typing replaces
+        // it. Apply the selection before the field draws: egui handles
+        // typed text inside `TextEdit::show`, so a character arriving
+        // this frame must already see the selection.
+        let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
+        let end = app.search.query.chars().count();
+        if end > 0 {
+            state
+                .cursor
+                .set_char_range(Some(egui::text::CCursorRange::two(
+                    egui::text::CCursor::new(0),
+                    egui::text::CCursor::new(end),
+                )));
+            state.store(ui.ctx(), id);
+        }
+        ui.memory_mut(|memory| memory.request_focus(id));
+    }
+    let selected = egui::TextEdit::load_state(ui.ctx(), id)
+        .and_then(|state| state.cursor.char_range())
+        .is_some_and(|range| !range.is_empty());
+    // Elsewhere the field rests empty: an old query in the bar reads
+    // as part of the page. It is kept, and shows again on Search.
+    let showing = matches!(app.page(), Page::Search) || ui.memory(|memory| memory.has_focus(id));
+    let mut resting = String::new();
+    let response = super::widgets::search_field(
+        ui,
+        &palette,
+        app.locale,
+        id,
+        if showing {
+            &mut app.search.query
+        } else {
+            &mut resting
+        },
+        &gettext(locale, "What do you want to play?"),
+        width,
+    );
+    // Clear empties the field and hands it focus in the same frame.
+    // Neither should leave the page: only typing a query does.
+    let cleared = app.search.query.is_empty() && !before.is_empty();
+    // Tabbing past the field must not leave the page: a click, the
+    // search shortcut and typing do.
+    let tabbed = ui.input(|input| input.key_pressed(egui::Key::Tab));
+    if response.gained_focus() && !tabbed && !cleared && !matches!(app.page(), Page::Search) {
+        app.actions.push(Action::Open(Page::Search));
+    }
+    if app.search.query != before {
+        // Typing over a selection, or emptying the field, starts a
+        // new query rather than editing the last one.
+        if selected || app.search.query.is_empty() {
+            app.actions.push(Action::EndSearchRun);
+        }
+        app.search.typed_at = Some(std::time::Instant::now());
+        if !cleared && !matches!(app.page(), Page::Search) {
+            app.actions.push(Action::Open(Page::Search));
+        }
+    }
+    if response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
+        let query = app.search.query.clone();
+        app.actions.push(Action::Search(query));
+    }
+    if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
+        response.surrender_focus();
     }
 }
 
@@ -166,7 +353,7 @@ fn nav_button(
     tooltip: &str,
 ) -> egui::Response {
     let (rect, response) = ui.allocate_exact_size(
-        Vec2::splat(32.0),
+        Vec2::splat(NAV_SIDE),
         if enabled {
             Sense::click()
         } else {
@@ -280,11 +467,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             {
                 app.actions.push(Action::Forward);
             }
-            if nav_button(ui, &palette, Icon::House, true, &gettext(locale, "Home")).clicked() {
-                app.actions.push(Action::Open(Page::Home));
-            }
-            ui.add_space(8.0);
-
+            let (line, _) = ui.allocate_exact_size(vec2(1.0, 24.0), Sense::hover());
+            ui.painter().rect_filled(line, 0.0, palette.outline);
             // The badges sit at the right end but grow with their text, so
             // measure them here, before the search field takes its share.
             let remote_now = app
@@ -331,11 +515,6 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     + badge_width(update_galley.as_ref(), UPDATE_BADGE_PADDING, labels)
             };
             let controls = RIGHT_CONTROLS_WIDTH
-                - if !app.visualizers_available() {
-                    ICON_BUTTON_SIZE + ITEM_SPACING
-                } else {
-                    0.0
-                }
                 + if !app.network_reachable {
                     ICON_BUTTON_SIZE + 4.0
                 } else {
@@ -347,91 +526,69 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     0.0
                 };
 
+            let tabs = tab_list(locale);
+            let words: f32 = tabs
+                .iter()
+                .map(|(_, _, label)| {
+                    ui.painter()
+                        .layout_no_wrap(label.to_string(), theme::medium(13.5), palette.text)
+                        .size()
+                        .x
+                })
+                .sum();
+            ui.spacing_mut().item_spacing.x = TAB_GAP;
+            let gaps = tabs.len() as f32 * TAB_GAP;
+            let room = (ui.available_width() - window_controls.topbar_width).max(0.0);
+            // The tabs lose their words first, then the badges theirs.
+            let named_width = words + tabs.len() as f32 * TAB_CHROME + gaps;
+            let named = room - controls - badges(true) - named_width >= SEARCH_FLOOR;
+            for (tab, icon, label) in &tabs {
+                let lit = Tab::of(app.page()) == Some(*tab);
+                if tab_button(ui, &palette, *icon, label, named, lit).clicked() {
+                    app.actions.push(Action::Open(tab.page()));
+                }
+            }
+            // What sits before the search field: the padding, the arrows and
+            // the tabs as icons, and any window buttons. The window keeps
+            // room for it (`least_width`).
+            let drawn = width - ui.available_width() + window_controls.topbar_width;
+            let spare_words = if named {
+                named_width - (tabs.len() as f32 * TAB_ICON_WIDTH + gaps)
+            } else {
+                0.0
+            };
+            ui.ctx()
+                .data_mut(|data| data.insert_temp(lead_id(), drawn - spare_words));
             let search_room = (ui.available_width() - window_controls.topbar_width).max(0.0);
-            // What sits before the field: the padding, the navigation and
-            // Home buttons, and any window buttons. The window keeps room for
-            // it (`least_width`).
-            let lead = width - ui.available_width() + window_controls.topbar_width;
-            ui.ctx().data_mut(|data| data.insert_temp(lead_id(), lead));
             let fit = topbar_fit(search_room, controls, badges(true), badges(false));
-            let search_width = fit.search;
-            // The field starts on the page's left edge when the room beside
-            // it allows, and slides left as it runs out.
-            let spare = search_room - controls - badges(fit.labels) - search_width;
-            if app.settings.sidebar_visible {
-                let page = app.settings.sidebar_width + super::widgets::PAGE_PADDING;
-                ui.add_space((page - ui.cursor().min.x).clamp(0.0, spare.max(0.0)));
-            }
-            let id = egui::Id::unique("global-search");
-            let before = app.search.query.clone();
-            if app.search.focus_requested {
-                app.search.focus_requested = false;
-                // As in browsers, select the query on focus so typing replaces
-                // it. Apply the selection before the field draws: egui handles
-                // typed text inside `TextEdit::show`, so a character arriving
-                // this frame must already see the selection.
-                let mut state = egui::TextEdit::load_state(ui.ctx(), id).unwrap_or_default();
-                let end = app.search.query.chars().count();
-                if end > 0 {
-                    state
-                        .cursor
-                        .set_char_range(Some(egui::text::CCursorRange::two(
-                            egui::text::CCursor::new(0),
-                            egui::text::CCursor::new(end),
-                        )));
-                    state.store(ui.ctx(), id);
-                }
-                ui.memory_mut(|memory| memory.request_focus(id));
-            }
-            let selected = egui::TextEdit::load_state(ui.ctx(), id)
-                .and_then(|state| state.cursor.char_range())
-                .is_some_and(|range| !range.is_empty());
-            // Elsewhere the field rests empty: an old query in the bar reads
-            // as part of the page. It is kept, and shows again on Search.
-            let showing =
-                matches!(app.page(), Page::Search) || ui.memory(|memory| memory.has_focus(id));
-            let mut resting = String::new();
-            let response = super::widgets::search_field(
-                ui,
-                &palette,
-                app.locale,
-                id,
-                if showing {
-                    &mut app.search.query
-                } else {
-                    &mut resting
-                },
-                &gettext(locale, "What do you want to play?"),
-                search_width,
+            ui.spacing_mut().item_spacing.x = ITEM_SPACING;
+
+            // The search field sits between the badges and Settings, and is
+            // drawn first so Tab goes from the tabs to it.
+            let offline = if app.network_reachable {
+                0.0
+            } else {
+                ICON_BUTTON_SIZE + 4.0 + ITEM_SPACING
+            };
+            let after = window_controls.topbar_width
+                + BAR_PADDING
+                + AVATAR_SIZE
+                + offline
+                + 4.0
+                + ITEM_SPACING
+                + NAV_SIDE
+                + ITEM_SPACING;
+            let bar = ui.max_rect();
+            let field = egui::Rect::from_min_size(
+                pos2(bar.right() - after - fit.search, bar.top()),
+                vec2(fit.search, bar.height()),
             );
-            // Clear empties the field and hands it focus in the same frame.
-            // Neither should leave the page: only typing a query does.
-            let cleared = app.search.query.is_empty() && !before.is_empty();
-            // Tabbing past the field must not leave the page: a click, the
-            // search shortcut and typing do.
-            let tabbed = ui.input(|input| input.key_pressed(egui::Key::Tab));
-            if response.gained_focus() && !tabbed && !cleared && !matches!(app.page(), Page::Search)
-            {
-                app.actions.push(Action::Open(Page::Search));
-            }
-            if app.search.query != before {
-                // Typing over a selection, or emptying the field, starts a
-                // new query rather than editing the last one.
-                if selected || app.search.query.is_empty() {
-                    app.actions.push(Action::EndSearchRun);
-                }
-                app.search.typed_at = Some(std::time::Instant::now());
-                if !cleared && !matches!(app.page(), Page::Search) {
-                    app.actions.push(Action::Open(Page::Search));
-                }
-            }
-            if response.lost_focus() && ui.input(|input| input.key_pressed(egui::Key::Enter)) {
-                let query = app.search.query.clone();
-                app.actions.push(Action::Search(query));
-            }
-            if response.has_focus() && ui.input(|input| input.key_pressed(egui::Key::Escape)) {
-                response.surrender_focus();
-            }
+            let mut field_ui = ui.new_child(
+                egui::UiBuilder::new()
+                    .max_rect(field)
+                    .layout(Layout::left_to_right(Align::Center)),
+            );
+            search_box(app, &mut field_ui, fit.search);
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.add_space(window_controls.topbar_width);
@@ -463,7 +620,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     } else {
                         palette.surface
                     };
-                    ui.painter().circle_filled(rect.center(), 16.0, fill);
+                    ui.painter().circle_filled(rect.center(), 18.0, fill);
                     let inner = egui::Rect::from_center_size(rect.center(), Vec2::splat(28.0));
                     match avatar.as_deref() {
                         Some(url) => super::widgets::paint_cover(
@@ -599,18 +756,19 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
                     ));
                 }
                 ui.add_space(4.0);
-                if theme::icon_button(
+                if nav_button(
                     ui,
+                    &palette,
                     Icon::Settings,
-                    ICON_BUTTON_ICON,
-                    palette.secondary,
-                    palette.text,
+                    true,
                     &gettext(locale, "Settings"),
                 )
                 .clicked()
                 {
                     app.actions.push(Action::Open(Page::Settings));
                 }
+                // Its field is already drawn here.
+                ui.add_space(fit.search + ITEM_SPACING);
                 // A quiet spinner once the app has been at something in the
                 // background for a while, long enough that fast requests
                 // never flash it.
@@ -705,8 +863,8 @@ mod topbar_fit_tests {
         assert_eq!(fit.search, SEARCH_MAX);
         assert!(fit.labels);
         // Half the room, as before, while half still fits.
-        let fit = topbar_fit(700.0, RIGHT_CONTROLS_WIDTH, 0.0, 0.0);
-        assert_eq!(fit.search, 350.0);
+        let fit = topbar_fit(500.0, RIGHT_CONTROLS_WIDTH, 0.0, 0.0);
+        assert_eq!(fit.search, 250.0);
     }
 
     #[test]

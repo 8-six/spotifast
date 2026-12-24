@@ -6,7 +6,7 @@ msgstr ""
 "Project-Id-Version: Spotifast\n"
 "Report-Msgid-Bugs-To: https://github.com/crmne/spotifast/issues/new?"
 "template=translation.yml\n"
-"POT-Creation-Date: 2026-12-24 08:16+0000\n"
+"POT-Creation-Date: 2026-12-24 08:27+0000\n"
 "PO-Revision-Date: 2026-09-09 13:30+0000\n"
 "Last-Translator: Spotifast contributors\n"
 "Language-Team: Italian\n"
@@ -100,27 +100,27 @@ msgstr "Crea una playlist"
 msgid "Search Your Library"
 msgstr "Cerca nella libreria"
 
-#: src/ui/sidebar.rs:1239
+#: src/ui/sidebar.rs:1239 src/ui/library.rs:40 src/ui/topbar.rs:155
 msgid "Library"
 msgstr "Libreria"
 
-#: src/ui/sidebar.rs:1263 src/app/api_events.rs:1547 src/model.rs:867
-#: src/ui/search.rs:693
+#: src/ui/sidebar.rs:1263 src/app/api_events.rs:1547 src/model.rs:871
+#: src/ui/library.rs:262 src/ui/search.rs:693
 msgid "Playlists"
 msgstr "Playlist"
 
-#: src/ui/sidebar.rs:1264 src/model.rs:866 src/model.rs:1040
-#: src/ui/library.rs:17 src/ui/search.rs:621
+#: src/ui/sidebar.rs:1264 src/model.rs:870 src/model.rs:1044
+#: src/ui/library.rs:263 src/ui/search.rs:621
 msgid "Albums"
 msgstr "Album"
 
-#: src/ui/sidebar.rs:1265 src/model.rs:865 src/ui/library.rs:22
+#: src/ui/sidebar.rs:1265 src/model.rs:869 src/ui/library.rs:264
 #: src/ui/search.rs:554
 msgid "Artists"
 msgstr "Artisti"
 
-#: src/ui/sidebar.rs:1266 src/model.rs:868 src/ui/home.rs:112
-#: src/ui/library.rs:27 src/ui/search.rs:743
+#: src/ui/sidebar.rs:1266 src/model.rs:872 src/ui/home.rs:112
+#: src/ui/library.rs:265 src/ui/search.rs:743
 msgid "Podcasts"
 msgstr "Podcast"
 
@@ -142,51 +142,51 @@ msgstr "Mostra come elenco"
 msgid "Show as grid"
 msgstr "Mostra come griglia"
 
-#: src/ui/sidebar.rs:1364
+#: src/ui/sidebar.rs:1363
 msgid "Search in Your Library"
 msgstr "Cerca nella tua libreria"
 
-#: src/ui/sidebar.rs:1485 src/ui/widgets.rs:1597 src/app/resume.rs:121
+#: src/ui/sidebar.rs:1484 src/ui/widgets.rs:1597 src/app/resume.rs:121
 #: src/ui/artist.rs:296 src/ui/artist.rs:757 src/ui/home.rs:1097
-#: src/ui/library.rs:106 src/ui/search.rs:168 src/ui/search.rs:519
+#: src/ui/library.rs:115 src/ui/search.rs:168 src/ui/search.rs:519
 msgid "Artist"
 msgstr "Artista"
 
 #. Translators: {publisher} is the podcast's publisher.
-#: src/ui/sidebar.rs:1523 src/ui/search.rs:262
+#: src/ui/sidebar.rs:1522 src/ui/search.rs:262
 #, rust-format
 msgid "Podcast • {publisher}"
 msgstr "Podcast • {publisher}"
 
-#: src/ui/sidebar.rs:1617 src/app/start_play.rs:424
+#: src/ui/sidebar.rs:1616 src/app/start_play.rs:424
 msgid "Nothing here yet."
 msgstr "Ancora niente qui."
 
-#: src/ui/sidebar.rs:1619
+#: src/ui/sidebar.rs:1618
 msgid "No matches."
 msgstr "Nessun risultato."
 
-#: src/ui/sidebar.rs:2294 src/ui/artist.rs:869 src/ui/collection.rs:513
+#: src/ui/sidebar.rs:2293 src/ui/artist.rs:869 src/ui/collection.rs:513
 #: src/ui/show.rs:263 src/ui/show.rs:469 src/ui/downloads.rs:650
 msgid "More"
 msgstr "Altro"
 
-#: src/ui/sidebar.rs:2334
+#: src/ui/sidebar.rs:2333
 msgid "Sort by recently played"
 msgstr "Ordina per ascoltati di recente"
 
-#: src/ui/sidebar.rs:2351 src/ui/player_bar.rs:895 src/ui/widgets.rs:1639
+#: src/ui/sidebar.rs:2350 src/ui/player_bar.rs:895 src/ui/widgets.rs:1639
 #: src/ui/artist.rs:839 src/ui/collection.rs:390 src/ui/new_releases.rs:117
 #: src/ui/prerelease.rs:365 src/ui/search.rs:438 src/ui/show.rs:387
 #: src/ui/smart_shuffle.rs:100
 msgid "Play"
 msgstr "Riproduci"
 
-#: src/ui/sidebar.rs:2368
+#: src/ui/sidebar.rs:2367
 msgid "Unpin"
 msgstr "Non fissare più"
 
-#: src/ui/sidebar.rs:2370
+#: src/ui/sidebar.rs:2369
 msgid "Pin to top"
 msgstr "Fissa in alto"
 
@@ -234,7 +234,7 @@ msgstr "{name}, cartella, compressa"
 msgid "{name}, folder, expanded"
 msgstr "{name}, cartella, espansa"
 
-#: src/i18n.rs:269 src/i18n.rs:272 src/ui/keys.rs:331 src/ui/topbar.rs:286
+#: src/i18n.rs:269 src/i18n.rs:272 src/ui/keys.rs:331 src/ui/topbar.rs:154
 msgid "Home"
 msgstr "Home"
 
@@ -440,7 +440,7 @@ msgid "Recent"
 msgstr "Recenti"
 
 #: src/ui/queue.rs:82 src/ui/queue.rs:228 src/ui/lyrics.rs:223
-#: src/ui/friends.rs:72 src/ui/mod.rs:830 src/window.rs:25
+#: src/ui/friends.rs:72 src/ui/mod.rs:821 src/window.rs:25
 msgid "Close"
 msgstr "Chiudi"
 
@@ -510,7 +510,7 @@ msgstr "Riproduci un brano per vederne il testo."
 #: src/ui/collection.rs:3076 src/ui/collection.rs:3113
 #: src/ui/collection.rs:3276 src/ui/collection.rs:3395
 #: src/ui/collection.rs:3430 src/ui/collection.rs:3724 src/ui/home.rs:25
-#: src/ui/library.rs:268 src/ui/search.rs:100 src/ui/show.rs:66
+#: src/ui/library.rs:371 src/ui/search.rs:100 src/ui/show.rs:66
 #: src/ui/show.rs:114 src/ui/show.rs:144
 msgid "You're offline"
 msgstr "Sei offline"
@@ -520,7 +520,7 @@ msgstr "Sei offline"
 #: src/ui/collection.rs:3079 src/ui/collection.rs:3116
 #: src/ui/collection.rs:3279 src/ui/collection.rs:3398
 #: src/ui/collection.rs:3433 src/ui/collection.rs:3727 src/ui/home.rs:34
-#: src/ui/library.rs:271 src/ui/show.rs:69 src/ui/show.rs:117
+#: src/ui/library.rs:374 src/ui/show.rs:69 src/ui/show.rs:117
 #: src/ui/show.rs:147
 msgid "Spotifast will reconnect automatically when your connection returns."
 msgstr ""
@@ -1130,7 +1130,7 @@ msgstr ""
 "Spotify non rende disponibili i brani di questa playlist alle app di terze "
 "parti."
 
-#: src/app/pages.rs:457
+#: src/app/pages.rs:459
 msgid ""
 "Spotify hasn't confirmed your playlist changes yet. Try refreshing again."
 msgstr ""
@@ -1314,7 +1314,7 @@ msgid "Verifying Soloist…"
 msgstr "Verifica di Soloist…"
 
 #: src/app/soloist.rs:188 src/ui/settings/account.rs:212
-#: src/ui/settings/playback.rs:42 src/ui/mod.rs:175
+#: src/ui/settings/playback.rs:42 src/ui/mod.rs:164
 msgid "Connecting to Spotify…"
 msgstr "Connessione a Spotify…"
 
@@ -1353,7 +1353,7 @@ msgstr ""
 "salvarla: l'archivio delle credenziali di sistema non è disponibile. "
 "Sbloccalo o attivalo per conservare la chiave."
 
-#: src/app/start_play.rs:11 src/ui/mod.rs:611
+#: src/app/start_play.rs:11 src/ui/mod.rs:602
 msgid "Spotify won't let this computer play this song right now."
 msgstr ""
 "Spotify non lascia riprodurre questo brano su questo computer, per ora."
@@ -1388,7 +1388,7 @@ msgid "Release notes"
 msgstr "Note di rilascio"
 
 #: src/ui/settings/about.rs:33 src/ui/settings/about.rs:60
-#: src/ui/dialogs.rs:193 src/ui/keys.rs:357 src/ui/topbar.rs:559
+#: src/ui/dialogs.rs:193 src/ui/keys.rs:357 src/ui/topbar.rs:713
 msgid "Keyboard shortcuts"
 msgstr "Scorciatoie da tastiera"
 
@@ -1405,11 +1405,11 @@ msgid "Checking…"
 msgstr "Controllo…"
 
 #: src/ui/settings/account.rs:25 src/ui/settings/account.rs:156
-#: src/ui/topbar.rs:569
+#: src/ui/topbar.rs:723
 msgid "Sign out"
 msgstr "Esci"
 
-#: src/ui/settings/account.rs:26 src/ui/settings/mod.rs:74 src/ui/topbar.rs:456
+#: src/ui/settings/account.rs:26 src/ui/settings/mod.rs:74 src/ui/topbar.rs:610
 msgid "Account"
 msgstr "Account"
 
@@ -1436,7 +1436,7 @@ msgid "Spotifast connects with the Client ID you registered with Spotify."
 msgstr "Spotifast si collega con il Client ID che hai registrato su Spotify."
 
 #: src/ui/settings/account.rs:54 src/ui/dialogs.rs:54 src/ui/login.rs:434
-#: src/ui/mod.rs:587
+#: src/ui/mod.rs:578
 msgid "Register Spotifast"
 msgstr "Registra Spotifast"
 
@@ -1691,8 +1691,8 @@ msgstr "Applica e riavvia la riproduzione"
 msgid "Restart local playback to apply these settings."
 msgstr "Riavvia la riproduzione locale per applicare queste impostazioni."
 
-#: src/ui/settings/mod.rs:528 src/ui/keys.rs:347 src/ui/topbar.rs:543
-#: src/ui/topbar.rs:611
+#: src/ui/settings/mod.rs:528 src/ui/keys.rs:347 src/ui/topbar.rs:697
+#: src/ui/topbar.rs:764
 msgid "Settings"
 msgstr "Impostazioni"
 
@@ -1996,7 +1996,9 @@ msgstr "Cronologia di ascolto"
 msgid ""
 "Tracks played here are stored in {file}, with your listening statistics "
 "beside it. Neither is uploaded."
-msgstr "I brani riprodotti qui sono salvati in {file}, accanto alle tue statistiche di ascolto. Niente viene caricato online."
+msgstr ""
+"I brani riprodotti qui sono salvati in {file}, accanto alle tue statistiche "
+"di ascolto. Niente viene caricato online."
 
 #: src/ui/settings/storage.rs:82
 msgid "Clear history"
@@ -2012,7 +2014,8 @@ msgstr ""
 "Gli accessi vengono salvati nell’archivio credenziali del sistema, se "
 "disponibile."
 
-#: src/ui/settings/storage.rs:103 src/ui/topbar.rs:551 src/ui/downloads.rs:726
+#: src/ui/settings/storage.rs:103 src/ui/topbar.rs:156 src/ui/topbar.rs:705
+#: src/ui/downloads.rs:726
 msgid "Downloads"
 msgstr "Download"
 
@@ -2358,7 +2361,7 @@ msgstr ""
 msgid "Open its list of devices and choose:"
 msgstr "Apri l’elenco dei dispositivi e scegli:"
 
-#: src/ui/soloist.rs:536 src/ui/soloist.rs:917 src/ui/topbar.rs:624
+#: src/ui/soloist.rs:536 src/ui/soloist.rs:917 src/ui/topbar.rs:779
 msgid "Waiting for Spotify…"
 msgstr "In attesa di Spotify…"
 
@@ -2655,52 +2658,52 @@ msgstr "Singolo"
 msgid "Compilation"
 msgstr "Compilation"
 
-#: src/api/models.rs:298 src/model.rs:1043
+#: src/api/models.rs:298 src/model.rs:1047
 msgid "Appears On"
 msgstr "Appare in"
 
-#: src/model.rs:706 src/ui/stats.rs:137
+#: src/model.rs:710 src/ui/stats.rs:137
 msgid "Last 4 weeks"
 msgstr "Ultime 4 settimane"
 
-#: src/model.rs:707 src/ui/stats.rs:138
+#: src/model.rs:711 src/ui/stats.rs:138
 msgid "Last 6 months"
 msgstr "Ultimi 6 mesi"
 
-#: src/model.rs:708
+#: src/model.rs:712
 msgid "Past year"
 msgstr "Ultimo anno"
 
-#: src/model.rs:717
+#: src/model.rs:721
 msgid "Calculated from your listening over approximately the last 4 weeks."
 msgstr "Calcolato dai tuoi ascolti delle ultime 4 settimane circa."
 
-#: src/model.rs:721
+#: src/model.rs:725
 msgid "Calculated from your listening over approximately the last 6 months."
 msgstr "Calcolato dai tuoi ascolti degli ultimi 6 mesi circa."
 
-#: src/model.rs:725
+#: src/model.rs:729
 msgid "Calculated from several years of listening history."
 msgstr "Calcolato da diversi anni di cronologia degli ascolti."
 
-#: src/model.rs:863 src/model.rs:1039 src/ui/home.rs:110
+#: src/model.rs:867 src/model.rs:1043 src/ui/home.rs:110
 msgctxt "filter"
 msgid "All"
 msgstr "Tutto"
 
-#: src/model.rs:864 src/ui/search.rs:471
+#: src/model.rs:868 src/ui/search.rs:471
 msgid "Songs"
 msgstr "Brani"
 
-#: src/model.rs:869 src/ui/library.rs:32 src/ui/search.rs:295
+#: src/model.rs:873 src/ui/library.rs:266 src/ui/search.rs:295
 msgid "Episodes"
 msgstr "Episodi"
 
-#: src/model.rs:1041
+#: src/model.rs:1045
 msgid "Singles & EPs"
 msgstr "Singoli ed EP"
 
-#: src/model.rs:1042
+#: src/model.rs:1046
 msgid "Compilations"
 msgstr "Compilation"
 
@@ -3227,11 +3230,11 @@ msgstr "Descrizione facoltativa"
 msgid "Save"
 msgstr "Salva"
 
-#: src/ui/home.rs:57 src/ui/library.rs:28
+#: src/ui/home.rs:57 src/ui/library.rs:30
 msgid "No podcasts yet"
 msgstr "Ancora nessun podcast"
 
-#: src/ui/home.rs:58 src/ui/library.rs:29
+#: src/ui/home.rs:58 src/ui/library.rs:31
 msgid "Followed podcasts appear here."
 msgstr "I podcast che segui appaiono qui."
 
@@ -3429,26 +3432,34 @@ msgid "Quit"
 msgstr "Esci"
 
 #: src/ui/library.rs:18
+msgid "No playlists yet"
+msgstr "Ancora nessuna playlist"
+
+#: src/ui/library.rs:19
+msgid "Playlists you create or follow appear here."
+msgstr "Le playlist che crei o segui compaiono qui."
+
+#: src/ui/library.rs:22
 msgid "No saved albums"
 msgstr "Nessun album salvato"
 
-#: src/ui/library.rs:19
+#: src/ui/library.rs:23
 msgid "Saved albums appear here."
 msgstr "Gli album salvati appaiono qui."
 
-#: src/ui/library.rs:23
+#: src/ui/library.rs:26
 msgid "No followed artists"
 msgstr "Nessun artista seguito"
 
-#: src/ui/library.rs:24
+#: src/ui/library.rs:27
 msgid "Followed artists appear here."
 msgstr "Gli artisti che segui appaiono qui."
 
-#: src/ui/library.rs:33
+#: src/ui/library.rs:34
 msgid "No saved episodes"
 msgstr "Nessun episodio salvato"
 
-#: src/ui/library.rs:34
+#: src/ui/library.rs:35
 msgid "Saved episodes appear here."
 msgstr "Gli episodi salvati appaiono qui."
 
@@ -3601,11 +3612,11 @@ msgstr "Spunta «Web API», accetta i termini e salva."
 msgid "Paste the Client ID into the field and sign in."
 msgstr "Incolla il Client ID nel campo e accedi."
 
-#: src/ui/mod.rs:579
+#: src/ui/mod.rs:570
 msgid "Spotify is being slow on the shared sign-in."
 msgstr "Spotify è lento con l’accesso condiviso."
 
-#: src/ui/mod.rs:582
+#: src/ui/mod.rs:573
 msgid ""
 "Spotifast no longer offers the shared sign-in, and Spotify can stop "
 "accepting it at any time. Register Spotifast and you won't have to wait."
@@ -3616,11 +3627,11 @@ msgstr ""
 
 #. Translators: a button that opens a page explaining why
 #. the banner it sits in appeared.
-#: src/ui/mod.rs:593 src/ui/mod.rs:624
+#: src/ui/mod.rs:584 src/ui/mod.rs:615
 msgid "Why?"
 msgstr "Perché?"
 
-#: src/ui/mod.rs:615
+#: src/ui/mod.rs:606
 msgid ""
 "Spotify refused the key that unlocks the audio. Spotifast can't fix that, "
 "but it sometimes clears up on its own. You can still play on your phone or "
@@ -3630,23 +3641,23 @@ msgstr ""
 "niente, ma a volte si risolve da solo. Puoi comunque ascoltarlo sul telefono "
 "o su un altro dispositivo Spotify."
 
-#: src/ui/mod.rs:620
+#: src/ui/mod.rs:611
 msgid "Play on another device"
 msgstr "Riproduci su un altro dispositivo"
 
-#: src/ui/mod.rs:672
+#: src/ui/mod.rs:663
 msgid "Close banner"
 msgstr "Chiudi avviso"
 
-#: src/ui/mod.rs:827
+#: src/ui/mod.rs:818
 msgid "Minimize"
 msgstr "Riduci a icona"
 
-#: src/ui/mod.rs:828
+#: src/ui/mod.rs:819
 msgid "Maximize"
 msgstr "Ingrandisci"
 
-#: src/ui/mod.rs:829
+#: src/ui/mod.rs:820
 msgid "Restore"
 msgstr "Ripristina"
 
@@ -3821,71 +3832,71 @@ msgstr "{duration} rimanenti"
 msgid "Played"
 msgstr "Ascoltato"
 
-#: src/ui/topbar.rs:254
+#: src/ui/topbar.rs:256
+msgid "What do you want to play?"
+msgstr "Cosa vuoi ascoltare?"
+
+#: src/ui/topbar.rs:438
 msgid "Show sidebar (Ctrl+B)"
 msgstr "Mostra barra laterale (Ctrl+B)"
 
-#: src/ui/topbar.rs:255
+#: src/ui/topbar.rs:439
 msgid "Show sidebar (Cmd+B)"
 msgstr "Mostra barra laterale (Cmd+B)"
 
-#: src/ui/topbar.rs:269
+#: src/ui/topbar.rs:453
 msgid "Back"
 msgstr "Indietro"
 
-#: src/ui/topbar.rs:280
+#: src/ui/topbar.rs:464
 msgid "Forward"
 msgstr "Avanti"
 
 #. Translators: {device} is the name of the device playing the music.
-#: src/ui/topbar.rs:304
+#: src/ui/topbar.rs:485
 #, rust-format
 msgid "Playing on {device}"
 msgstr "In riproduzione su {device}"
 
-#: src/ui/topbar.rs:306
+#: src/ui/topbar.rs:487
 msgid "Playing on another device"
 msgstr "In riproduzione su un altro dispositivo"
 
-#: src/ui/topbar.rs:315
+#: src/ui/topbar.rs:496
 msgid "Update ready"
 msgstr "Aggiornamento pronto"
 
-#: src/ui/topbar.rs:318 src/ui/update.rs:77
+#: src/ui/topbar.rs:499 src/ui/update.rs:77
 msgid "Downloading update…"
 msgstr "Download dell’aggiornamento…"
 
 #. Translators: {version} is a version number such as 1.2.0.
-#: src/ui/topbar.rs:322
+#: src/ui/topbar.rs:503
 #, rust-format
 msgid "Update to {version}"
 msgstr "Aggiorna a {version}"
 
-#: src/ui/topbar.rs:407
-msgid "What do you want to play?"
-msgstr "Cosa vuoi ascoltare?"
-
-#: src/ui/topbar.rs:535 src/ui/stats.rs:30
+#: src/ui/topbar.rs:689 src/ui/stats.rs:30
 msgid "Your listening"
 msgstr "I tuoi ascolti"
 
-#: src/ui/topbar.rs:601
+#: src/ui/topbar.rs:755
 msgid ""
 "Spotifast is offline. Reconnecting automatically when connection returns."
 msgstr ""
 "Spotifast è offline. Si riconnetterà automaticamente quando la connessione "
 "sarà ripristinata."
 
-#: src/ui/topbar.rs:622
+#: src/ui/topbar.rs:777
 msgid "Updating your library…"
 msgstr "Aggiornamento della libreria…"
 
-#: src/ui/topbar.rs:623
+#: src/ui/topbar.rs:778
 msgid "Checking for updates…"
 msgstr "Ricerca di aggiornamenti…"
 
 #. Translators: {version} is a version number such as 1.2.0.
-#: src/ui/topbar.rs:664
+#: src/ui/topbar.rs:819
 #, rust-format
 msgid "Version {version} is available."
 msgstr "La versione {version} è disponibile."
@@ -4296,7 +4307,9 @@ msgstr "Questo elenco non ha brani da riprodurre."
 msgid ""
 "Spreads out artists, keeps recently played songs for later, and mixes in "
 "songs from the list's station."
-msgstr "Distanzia gli artisti, lascia per dopo i brani ascoltati di recente e aggiunge brani dalla radio della lista."
+msgstr ""
+"Distanzia gli artisti, lascia per dopo i brani ascoltati di recente e "
+"aggiunge brani dalla radio della lista."
 
 #: src/ui/smart_shuffle.rs:54
 msgid "No mix yet"
@@ -4315,7 +4328,9 @@ msgstr "Mescola di nuovo"
 #: src/ui/smart_shuffle.rs:122
 msgid ""
 "No station songs could be added. They come from playback on this computer."
-msgstr "Non è stato possibile aggiungere brani dalla radio. Provengono dalla riproduzione su questo computer."
+msgstr ""
+"Non è stato possibile aggiungere brani dalla radio. Provengono dalla "
+"riproduzione su questo computer."
 
 #: src/ui/smart_shuffle.rs:128
 #, rust-format
