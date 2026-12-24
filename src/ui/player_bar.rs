@@ -690,14 +690,18 @@ fn now_playing_block(app: &mut App, ui: &mut egui::Ui, region: Rect, now: Option
     } else {
         heart_x + 32.0
     };
-    group(
-        ui,
-        &palette,
-        Rect::from_min_max(
-            pos2(group_left, cy - GROUP_HEIGHT / 2.0),
-            pos2(more_x + 15.0 + GROUP_PADDING, cy + GROUP_HEIGHT / 2.0),
-        ),
-    );
+    // An episode Spotify has given no item for has neither button, and no
+    // empty frame.
+    if !now.is_episode || song.is_some() {
+        group(
+            ui,
+            &palette,
+            Rect::from_min_max(
+                pos2(group_left, cy - GROUP_HEIGHT / 2.0),
+                pos2(more_x + 15.0 + GROUP_PADDING, cy + GROUP_HEIGHT / 2.0),
+            ),
+        );
+    }
     song_more(app, ui, pos2(more_x, cy), song.as_ref());
     if responses
         .iter()
