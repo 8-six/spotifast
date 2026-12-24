@@ -644,9 +644,9 @@ badges beside Search. In narrow windows those badges show only their icons.
 The bar stays above the page. Library, Queue and Lyrics keep their full height.
 When the window narrows, Library, Queue and Lyrics give up width before the
 top bar runs out of room, and return to the widths you chose once it widens.
-With Queue or Lyrics open, the window reserves room for them beside the page,
-but limits that minimum width to fit the current monitor. On narrow displays,
-close panels if their controls do not fit.
+When the window has no room left for a panel beside the page, the panel
+closes: Queue then opens as a page, Lyrics in full screen and Listening
+activity over the page. It comes back by itself once the window widens.
 Moving between displays also updates the minimum for that display's scaling.
 Hover to read the device name or available version; click to open the device
 picker or update window.
