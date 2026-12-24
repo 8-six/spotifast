@@ -383,6 +383,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
             } else {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
+                    // The liked songs are counted from the library already
+                    // here, so their row stands from the start.
+                    let liked_count = app.liked_song_count_for_artist(&artist.id);
+                    if liked_count > 0 {
+                        liked_songs_row(app, ui, artist, liked_count);
+                        ui.add_space(20.0);
+                    }
                 }
                 loading_popular(app, ui);
             }
