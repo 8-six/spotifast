@@ -3031,7 +3031,7 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 playlist_loading_hero(app, ui, playlist);
                 playlist_loading_actions(app, ui, playlist, &mut page.filter);
             } else if app.network_reachable {
-                super::skeleton::hero(ui, &app.palette, app.locale);
+                super::skeleton::hero(ui, &app.palette, app.locale, false);
             } else {
                 ui.add_space(40.0);
             }
@@ -3339,7 +3339,7 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 album_hero(app, ui, album, &page.tracks, None);
                 album_loading_actions(app, ui, album);
             } else if app.network_reachable {
-                super::skeleton::hero(ui, &app.palette, app.locale);
+                super::skeleton::hero(ui, &app.palette, app.locale, false);
             } else {
                 ui.add_space(40.0);
             }

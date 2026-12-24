@@ -243,7 +243,7 @@ fn cards_sized(
 /// Placeholder header of a playlist, album, artist or show whose details are
 /// not known yet: cover, label, title, details and the play button, at the
 /// loaded header's sizes.
-pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale) {
+pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale, round: bool) {
     let cover = if ui.available_width() > 720.0 {
         212.0
     } else {
@@ -259,7 +259,12 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale) {
     }
     let wave = Wave::new(ui, palette, rect.intersect(ui.clip_rect()));
     let art = Rect::from_min_size(rect.min + vec2(0.0, 8.0), Vec2::splat(cover));
-    wave.block(art, theme::RADIUS);
+    let radius = if round {
+        (cover / 2.0) as u8
+    } else {
+        theme::RADIUS
+    };
+    wave.block(art, radius);
     let left = art.right() + 24.0;
     let room = (rect.right() - left).max(0.0);
     let middle = art.center().y;
@@ -267,7 +272,7 @@ pub fn hero(ui: &mut Ui, palette: &Palette, locale: Locale) {
     wave.line(pos2(left, middle - 26.0), (room * 0.6).min(420.0), 42.0);
     wave.line(pos2(left, middle + 34.0), (room * 0.45).min(320.0), 12.0);
     let play = Rect::from_min_size(pos2(rect.left(), art.bottom() + 24.0), Vec2::splat(56.0));
-    wave.block(play, theme::RADIUS);
+    wave.block(play, 28);
     for index in 0..2 {
         let at = pos2(
             play.right() + 24.0 + index as f32 * 52.0,
