@@ -1046,6 +1046,57 @@ fn load_the_rest(app: &mut App) {
     app.actions.push(Action::LoadMore(next));
 }
 
+/// Newest first: by when it was last played or, if later, saved. Entries
+/// with neither keep their order at the end.
+fn order_by_recency(app: &App, entries: &mut [Entry]) {
+    let history = app
+        .home
+        .recently_played
+        .get()
+        .into_iter()
+        .flatten()
+        .chain(&app.recents.items);
+    let mut played: std::collections::HashMap<&str, i64> = std::collections::HashMap::new();
+    for play in history {
+        if let Some(context) = &play.context
+            && let Some(at) = saved_time(play.played_at.as_deref())
+        {
+            let held = played.entry(context.uri.as_str()).or_insert(at);
+            *held = (*held).max(at);
+        }
+    }
+    // What the app itself remembers is in order but carries no times, so
+    // each takes one just after the next older. Walking from the oldest
+    // keeps newer above older.
+    let mut ranked: std::collections::HashMap<&str, i64> = std::collections::HashMap::new();
+    let mut older = 0;
+    for uri in app.recent_contexts.iter().rev() {
+        let at = played
+            .get(uri.as_str())
+            .copied()
+            .unwrap_or(0)
+            .max(older + 1);
+        ranked.insert(uri, at);
+        older = at;
+    }
+    if let Some(uri) = app.playing_context_uri() {
+        let now = jiff::Timestamp::now().as_millisecond();
+        if let Some((&held, _)) = ranked.get_key_value(uri.as_str()) {
+            ranked.insert(held, now);
+        }
+    }
+    let liked_uri = app.user_id().map(crate::link::liked_songs_uri);
+    entries.sort_by_cached_key(|entry| {
+        let uri = if entry.liked {
+            liked_uri.as_deref()
+        } else {
+            Some(entry.uri.as_str())
+        };
+        let last = uri.and_then(|uri| ranked.get(uri).or_else(|| played.get(uri)).copied());
+        std::cmp::Reverse(last.max(entry.added_at))
+    });
+}
+
 /// The row at the top of the mixed list, to hold it there while more arrive.
 #[derive(Clone)]
 struct Anchor {
@@ -1442,7 +1493,12 @@ fn contents(app: &mut App, ui: &mut egui::Ui, grid_art: Option<Rect>) {
     if filter != Filter::Artists && only_downloaded(app) {
         entries.retain(|entry| is_downloaded(app, entry));
     }
-    order_entries(app, filter, sort, &mut entries);
+    if everything {
+        order_by_recency(app, &mut entries);
+        order_entries(app, filter, LibrarySort::Library, &mut entries);
+    } else {
+        order_entries(app, filter, sort, &mut entries);
+    }
     let custom_order = !everything && filter == Filter::Playlists && sort == LibrarySort::Local;
     let pins = app.settings.library_pins();
     let pinned_rows = entries
@@ -2512,6 +2568,39 @@ mod ordering_tests {
             depth: 0,
             added_at,
         }
+    }
+
+    /// The mixed list sorts by the later of last played and saved; what has
+    /// neither stays at the end.
+    #[test]
+    fn the_mixed_library_sorts_by_the_later_of_played_and_saved() {
+        let mut app = app("recency");
+        let day = 86_400_000;
+        app.recent_contexts = vec!["spotify:album:just".into(), "spotify:album:old".into()];
+        app.home.recently_played = Loadable::Loaded(vec![crate::api::models::PlayHistory {
+            played_at: Some("2026-01-10T00:00:00Z".into()),
+            context: Some(crate::api::models::Context {
+                uri: "spotify:album:old".into(),
+                kind: "album".into(),
+            }),
+            ..Default::default()
+        }]);
+        app.recents.items.clear();
+        let played = saved_time(Some("2026-01-10T00:00:00Z")).unwrap();
+        let mut entries = vec![
+            blank("never", None),
+            blank("old", Some(played - 30 * day)),
+            blank("saved-after", Some(played + 30 * day)),
+            blank("saved-before", Some(played - day)),
+            blank("just", None),
+        ];
+        order_by_recency(&app, &mut entries);
+        let names: Vec<&str> = entries.iter().map(|entry| entry.name.as_str()).collect();
+        assert_eq!(
+            names,
+            ["saved-after", "just", "old", "saved-before", "never"]
+        );
+        app.backend.shutdown();
     }
 
     /// The row at the top stays put when rows arrive above it.
