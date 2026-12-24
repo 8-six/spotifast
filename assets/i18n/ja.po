@@ -4407,10 +4407,6 @@ msgstr "トップソング"
 msgid "No folders yet"
 msgstr "フォルダーはまだありません"
 
-#: src/ui/local_files.rs:45
-msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
-msgstr "フォルダーを追加すると、中のMP3, MP4とFLACファイルを閲覧して再生できます。"
-
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "曲が見つかりません"
@@ -4491,3 +4487,7 @@ msgstr "Spotifyにはこの曲のクレジットがありません。"
 #: src/ui/dialogs.rs
 msgid "Source: {names}"
 msgstr "提供元: {names}"
+
+#: src/ui/local_files.rs
+msgid "Add a folder to browse and play the music files in it."
+msgstr "フォルダーを追加すると、中の音楽ファイルを閲覧して再生できます。"
