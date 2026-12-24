@@ -100,7 +100,11 @@ impl Lyrics {
 /// Parses Spotify's `color-lyrics` response.
 pub fn from_spotify(json: &serde_json::Value) -> Option<Lyrics> {
     let lyrics = json.get("lyrics")?;
-    let synced = lyrics.get("syncType").and_then(|value| value.as_str()) == Some("LINE_SYNCED");
+    // Lyrics timed by syllable time each line too.
+    let synced = matches!(
+        lyrics.get("syncType").and_then(|value| value.as_str()),
+        Some("LINE_SYNCED" | "SYLLABLE_SYNCED")
+    );
     let lines: Vec<(usize, Line)> = lyrics
         .get("lines")?
         .as_array()?
@@ -1351,7 +1355,7 @@ mod tests {
     fn spotify_syllables_must_add_up_to_be_used() {
         let song = |syllables: serde_json::Value| {
             from_spotify(&serde_json::json!({"lyrics": {
-                "syncType": "LINE_SYNCED",
+                "syncType": "SYLLABLE_SYNCED",
                 "lines": [
                     {"startTimeMs": "1000", "words": "Olá mundo", "syllables": syllables},
                     {"startTimeMs": "3000", "words": "♪"},
@@ -1399,7 +1403,11 @@ mod translation_tests {
         let found = from_spotify(&answer).unwrap();
         let translation = found.translation.unwrap();
         assert_eq!(translation.language, "en");
-        assert_eq!(translation.lines, ["one", "", "two"], "a timed pause is kept");
+        assert_eq!(
+            translation.lines,
+            ["one", "", "two"],
+            "a timed pause is kept"
+        );
 
         // Without timing the empty line goes, and its place with it.
         let mut untimed = answer.clone();
