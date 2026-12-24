@@ -74,6 +74,10 @@ fn status_text(locale: Locale, status: &Status) -> String {
     }
 }
 
+fn update_label(locale: Locale) -> std::borrow::Cow<'static, str> {
+    gettext(locale, "Download again at this quality")
+}
+
 /// The entries an item's menu has for downloading it. Nothing when downloads
 /// cannot work.
 pub(crate) fn menu_items(ui: &mut fastframe_ui::MenuUi<'_>, app: &mut App, uri: &str, name: &str) {
@@ -144,6 +148,14 @@ pub(crate) fn menu_items(ui: &mut fastframe_ui::MenuUi<'_>, app: &mut App, uri: 
             }
         }
         Some(Status::Done { .. }) | None => {}
+    }
+    let quality = app.settings.bitrate;
+    let outdated = app
+        .backend
+        .downloads()
+        .read(|library| library.count_outdated(Some(uri), quality));
+    if outdated > 0 && menu_item(ui, &palette, Some(Icon::Refresh), &update_label(locale)) {
+        act(app, DownloadAction::Update(Some(uri.to_owned())));
     }
     if menu_item(
         ui,
@@ -253,9 +265,11 @@ struct Entry {
     subtitle: String,
     image: Option<String>,
     status: Status,
+    /// Downloaded at another quality than the streaming one.
+    outdated: bool,
 }
 
-fn entries(library: &Library, locale: Locale) -> Vec<Entry> {
+fn entries(library: &Library, locale: Locale, quality: u16) -> Vec<Entry> {
     library
         .groups
         .iter()
@@ -288,6 +302,7 @@ fn entries(library: &Library, locale: Locale) -> Vec<Entry> {
                     .image
                     .clone()
                     .or_else(|| first.and_then(|item| item.image.clone())),
+                outdated: library.count_outdated(Some(&group.uri), quality) > 0,
                 group: group.clone(),
                 status,
             })
@@ -354,6 +369,19 @@ fn entry_row(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
                 )),
                 Status::Done { .. } => None,
             };
+            if entry.outdated
+                && theme::icon_button(
+                    ui,
+                    Icon::Refresh,
+                    18.0,
+                    palette.accent,
+                    palette.accent_hover,
+                    &update_label(locale),
+                )
+                .clicked()
+            {
+                act(app, DownloadAction::Update(Some(uri.clone())));
+            }
             if let Some((icon, label, action)) = control
                 && theme::icon_button(ui, icon, 18.0, palette.secondary, palette.text, &label)
                     .clicked()
@@ -373,7 +401,10 @@ fn entry_row(app: &mut App, ui: &mut Ui, palette: &Palette, entry: &Entry) {
                         app.actions.push(Action::Open(page));
                     }
                 }
-                let state = status_text(locale, &entry.status);
+                let mut state = status_text(locale, &entry.status);
+                if entry.outdated {
+                    state = format!("{state} · {}", gettext(locale, "Other quality"));
+                }
                 let line = if entry.subtitle.is_empty() {
                     state
                 } else {
@@ -424,10 +455,15 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
         );
         return;
     }
-    let (found, paused, bytes) = app
-        .backend
-        .downloads()
-        .read(|library| (entries(library, locale), library.paused, library.bytes()));
+    let quality = app.settings.bitrate;
+    let (found, paused, bytes, outdated) = app.backend.downloads().read(|library| {
+        (
+            entries(library, locale, quality),
+            library.paused,
+            library.bytes(),
+            library.count_outdated(None, quality),
+        )
+    });
     let summary = gettext(
         locale,
         "Downloads play from this computer but need a connection to play. {size} used.",
@@ -461,6 +497,36 @@ pub(crate) fn page(app: &mut App, ui: &mut Ui) {
     let problems = found
         .iter()
         .any(|entry| matches!(entry.status, Status::Problem { .. }));
+    if outdated > 0 {
+        ui.add(
+            egui::Label::new(
+                egui::RichText::new(
+                    // Translators: {count} is a number of downloads.
+                    gettext(
+                        locale,
+                        "{count} downloads were made at another quality than the one you stream at.",
+                    )
+                    .replace("{count}", &outdated.to_string()),
+                )
+                .font(theme::regular(13.0))
+                .color(palette.text),
+            )
+            .wrap(),
+        );
+        ui.add_space(4.0);
+        if theme::soft_button(
+            ui,
+            &palette,
+            Some(Icon::Refresh),
+            &update_label(locale),
+            false,
+        )
+        .clicked()
+        {
+            act(app, DownloadAction::Update(None));
+        }
+        ui.add_space(8.0);
+    }
     ui.horizontal(|ui| {
         if paused {
             if theme::soft_button(

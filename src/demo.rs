@@ -1009,7 +1009,8 @@ fn downloads() -> crate::downloads::index::Library {
             .and_then(|album| album.images.first().map(|i| i.url.clone()));
         item.file = Some(format!("{index:040x}"));
         item.size = 4_000_000 + 370_000 * index as u64;
-        item.quality = 320;
+        // The album was downloaded before the quality changed.
+        item.quality = if (24..=31).contains(&index) { 160 } else { 320 };
         item.state = match index {
             0..=8 | 24..=31 | 33 => State::Done,
             35 => State::Problem(Problem::NoSpace),

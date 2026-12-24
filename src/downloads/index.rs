@@ -84,6 +84,13 @@ pub struct Item {
     pub size: u64,
     /// The quality the file was chosen for, in kbit/s.
     pub quality: u16,
+    /// A file of another quality is being fetched to replace this finished
+    /// one.
+    pub updating: bool,
+    /// That file's id, once Spotify has named it.
+    pub next: Option<String>,
+    /// Why the last replacement did not arrive.
+    pub update_problem: Option<Problem>,
     pub state: State,
     pub paused: bool,
     /// Bytes on disk of a file still downloading. Read from the disk at
@@ -308,17 +315,56 @@ impl Library {
                 .any(|group| !group.paused && group.members.iter().any(|member| member == uri))
     }
 
-    /// Queues finished files chosen for another quality again: playback asks
-    /// for the file of its own quality, so only that one plays from disk.
-    pub fn requeue_other_quality(&mut self, quality: u16) -> bool {
-        let mut queued = false;
-        for item in self.items.values_mut() {
-            if item.state == State::Done && item.quality != quality {
-                item.state = State::Waiting;
-                queued = true;
+    /// Whether an item is finished at a quality other than `quality`.
+    fn outdated(item: &Item, quality: u16) -> bool {
+        item.state == State::Done && !item.updating && item.quality != quality
+    }
+
+    /// The items of a group, or one item, finished at another quality than
+    /// `quality`: everything when `uri` is `None`.
+    pub fn count_outdated(&self, uri: Option<&str>, quality: u16) -> usize {
+        self.of(uri)
+            .filter_map(|uri| self.items.get(uri))
+            .filter(|item| Self::outdated(item, quality))
+            .count()
+    }
+
+    fn of<'a>(&'a self, uri: Option<&'a str>) -> Box<dyn Iterator<Item = &'a str> + 'a> {
+        match uri {
+            None => Box::new(self.items.keys().map(String::as_str)),
+            Some(uri) => match self.group(uri) {
+                Some(group) => Box::new(group.members.iter().map(String::as_str)),
+                None => Box::new(std::iter::once(uri)),
+            },
+        }
+    }
+
+    /// Queues those to be fetched again. Each keeps the file it has until the
+    /// new one is whole.
+    pub fn update(&mut self, uri: Option<&str>, quality: u16) {
+        let wanted: Vec<String> = self.of(uri).map(str::to_owned).collect();
+        for uri in wanted {
+            if let Some(item) = self.items.get_mut(&uri)
+                && Self::outdated(item, quality)
+            {
+                item.updating = true;
+                item.paused = false;
+                item.update_problem = None;
+                item.received = 0;
             }
         }
-        queued
+        match uri {
+            Some(uri) => {
+                if let Some(group) = self.group_mut(uri) {
+                    group.paused = false;
+                }
+            }
+            None => self
+                .groups
+                .iter_mut()
+                .for_each(|group| group.paused = false),
+        }
+        self.paused = false;
     }
 
     /// The next items to fetch, in the order they were asked for.
@@ -332,10 +378,11 @@ impl Library {
                 if found.len() == count {
                     return found;
                 }
-                let waiting = self
-                    .items
-                    .get(uri)
-                    .is_some_and(|item| item.state == State::Waiting && !item.paused);
+                let waiting = self.items.get(uri).is_some_and(|item| {
+                    !item.paused
+                        && (item.state == State::Waiting
+                            || (item.state == State::Done && item.updating))
+                });
                 if waiting && !busy.contains(uri) && !found.contains(uri) {
                     found.push(uri.clone());
                 }
@@ -387,6 +434,12 @@ impl Library {
             total += 1;
             size += item.size;
             match &item.state {
+                State::Done if item.updating => {
+                    received += item.received;
+                    if !item.paused {
+                        waiting += 1;
+                    }
+                }
                 State::Done => {
                     done += 1;
                     received += item.size;
@@ -425,6 +478,13 @@ impl Library {
     /// row on screen.
     pub fn mark(&self, uri: &str) -> Option<&State> {
         self.items.get(uri).map(|item| &item.state)
+    }
+
+    /// Whether some item still needs `file`.
+    pub fn names(&self, file: &str) -> bool {
+        self.items
+            .values()
+            .any(|item| item.file.as_deref() == Some(file) || item.next.as_deref() == Some(file))
     }
 
     /// Bytes of the finished files, each counted once.
