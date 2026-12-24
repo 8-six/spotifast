@@ -446,7 +446,7 @@ fn key(app: &mut App, ui: &mut egui::Ui, failure: Option<Failure>) {
     ui.add_space(14.0);
     let clicked = ui
         .add_enabled_ui(valid, |ui| {
-            super::login::step_button(ui, app, &gettext(locale, "Download Soloist"))
+            super::login::big_button(ui, app, &gettext(locale, "Download Soloist"))
         })
         .inner;
     if (clicked || submit) && valid {

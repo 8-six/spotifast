@@ -1,13 +1,13 @@
 //! The sign-in screen.
 
-use egui::{Align, CornerRadius, Frame, Layout, Margin, Rect, Stroke, Vec2, pos2};
+use egui::{Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Stroke, Vec2, pos2};
 
 use crate::app::App;
 use crate::backend::{AuthStatus, SignInProblem};
 use crate::i18n::gettext;
 use crate::model::Action;
 use crate::settings::ProxyMode;
-use crate::theme;
+use crate::theme::{self, Palette};
 
 /// Where listeners create their own Spotify app. Shown as a link they
 /// click; Spotifast never opens it by itself.
@@ -601,37 +601,16 @@ fn proxy_fields(ui: &mut egui::Ui, app: &mut App) {
 }
 
 pub(super) fn big_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, false)
-}
-
-/// `big_button` whose label stays readable while it is disabled.
-pub(super) fn step_button(ui: &mut egui::Ui, app: &App, label: &str) -> bool {
-    big_button_painted(ui, app, label, true)
-}
-
-fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool) -> bool {
     let palette = app.palette;
-    let muted = readable && !ui.is_enabled();
-    let color = if muted {
-        palette.secondary
-    } else {
-        palette.on_accent
-    };
+    let enabled = ui.is_enabled();
+    let (_, color) = big_button_colors(&palette, enabled, false);
     let galley = ui
         .painter()
         .layout_no_wrap(label.to_string(), theme::bold(15.0), color);
     let size = Vec2::new(ui.available_width().min(300.0), 46.0);
     let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label));
-    let fill = if muted {
-        palette.surface_active
-    } else if !ui.is_enabled() {
-        palette.accent.gamma_multiply(0.45)
-    } else if response.hovered() {
-        palette.accent_hover
-    } else {
-        palette.accent
-    };
+    let (fill, _) = big_button_colors(&palette, enabled, response.hovered());
     ui.painter().rect_filled(rect, 23.0, fill);
     ui.painter()
         .galley(rect.center() - galley.size() / 2.0, galley, color);
@@ -639,10 +618,34 @@ fn big_button_painted(ui: &mut egui::Ui, app: &App, label: &str, readable: bool)
     response.clicked()
 }
 
+/// The fill and label of `big_button`. Disabled it turns grey, with its
+/// label still readable.
+fn big_button_colors(palette: &Palette, enabled: bool, hovered: bool) -> (Color32, Color32) {
+    match (enabled, hovered) {
+        (false, _) => (palette.surface_active, palette.secondary),
+        (true, true) => (palette.accent_hover, palette.on_accent),
+        (true, false) => (palette.accent, palette.on_accent),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{app::AppOptions, backend::Waker, paths::AppDirs, settings::Settings};
+
+    #[test]
+    fn a_disabled_big_button_keeps_its_label_readable() {
+        let level = |color: Color32| {
+            let linear = egui::Rgba::from(color);
+            0.2126 * linear.r() + 0.7152 * linear.g() + 0.0722 * linear.b()
+        };
+        for palette in [Palette::dark(), Palette::light()] {
+            let (fill, label) = big_button_colors(&palette, false, false);
+            let (a, b) = (level(fill), level(label));
+            let ratio = (a.max(b) + 0.05) / (a.min(b) + 0.05);
+            assert!(ratio >= 3.0, "{ratio}");
+        }
+    }
 
     #[test]
     fn expanded_proxy_settings_remain_reachable_in_a_short_window() {
