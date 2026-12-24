@@ -186,6 +186,7 @@ fn the_cached_home_shows_until_spotify_answers_for_each_shelf() {
         personalized: false,
         result: Err(crate::api::ApiError::RateLimited),
         top_mixes: Err(crate::api::ApiError::RateLimited),
+        home: Ok(Vec::new()),
     });
     assert_eq!(
         app.home.recently_played.get(),
@@ -1087,6 +1088,7 @@ fn made_for_you_keeps_the_last_shelf_on_error_and_ignores_old_answers() {
         generation: 4,
         result: Ok(vec![playlist.clone()]),
         top_mixes: Ok(vec![mix.clone()]),
+        home: Ok(Vec::new()),
     });
     assert_eq!(
         app.home.made_for_you.get().unwrap(),
@@ -1097,6 +1099,7 @@ fn made_for_you_keeps_the_last_shelf_on_error_and_ignores_old_answers() {
         generation: 4,
         result: Err(crate::api::ApiError::RateLimited),
         top_mixes: Err(crate::api::ApiError::RateLimited),
+        home: Ok(Vec::new()),
     });
     assert_eq!(app.home.made_for_you.get().unwrap(), &vec![playlist]);
     assert_eq!(app.home.top_mixes.get().unwrap(), &vec![mix.clone()]);
@@ -1105,6 +1108,7 @@ fn made_for_you_keeps_the_last_shelf_on_error_and_ignores_old_answers() {
         generation: 3,
         result: Ok(vec![]),
         top_mixes: Ok(vec![]),
+        home: Ok(Vec::new()),
     });
     assert_eq!(app.home.made_for_you.get().unwrap().len(), 1);
     assert_eq!(app.home.top_mixes.get().unwrap(), &vec![mix]);
@@ -1276,6 +1280,7 @@ fn top_mixes_stay_hidden_until_the_session_reads_them() {
             ..Default::default()
         }]),
         top_mixes: Err(crate::api::ApiError::RateLimited),
+        home: Ok(Vec::new()),
     });
     assert!(app.home.made_for_you.get().is_some());
     assert!(app.home.top_mixes.get().is_none());
@@ -1300,6 +1305,7 @@ fn playback_ready_replaces_fallback_cards_and_ignores_late_fallbacks() {
                 personalized: false,
                 result: Ok(fallback.clone()),
                 top_mixes: Err(crate::api::ApiError::RateLimited),
+                home: Ok(Vec::new()),
             });
         } else {
             app.restore_home(HomeSnapshot {
@@ -1328,12 +1334,14 @@ fn playback_ready_replaces_fallback_cards_and_ignores_late_fallbacks() {
                 ..Default::default()
             }]),
             top_mixes: Ok(Vec::new()),
+            home: Ok(Vec::new()),
         });
         app.handle_api(ApiResponse::MadeForYou {
             generation: old,
             personalized: false,
             result: Ok(fallback),
             top_mixes: Err(crate::api::ApiError::RateLimited),
+            home: Ok(Vec::new()),
         });
         assert_eq!(app.home.made_for_you.get().unwrap()[0].id, "personalized");
         assert!(app.home.made_for_you_personalized);
@@ -1366,6 +1374,7 @@ fn personalized_home_cache_preserves_order_and_live_answers() {
         personalized: true,
         result: Ok(cards.clone()),
         top_mixes: Ok(mixes.clone()),
+        home: Ok(Vec::new()),
     });
     let saved = app.backend.take_home_cache_stores().pop().unwrap().data;
     assert!(saved.made_for_you_personalized);
