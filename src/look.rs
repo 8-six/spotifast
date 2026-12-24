@@ -314,8 +314,8 @@ impl fastframe_ui::ToggleStyle for SwitchStyle {
     }
 }
 
-/// The text button of main actions such as Follow or Save: filled for the
-/// primary action, outlined otherwise, with the controls' corners.
+/// The text button of main actions such as Follow or Save: filled in the
+/// accent for the primary action, softly otherwise.
 pub struct ActionStyle;
 
 impl ButtonStyle for ActionStyle {
@@ -336,17 +336,13 @@ impl ButtonStyle for ActionStyle {
             button.paint_frame(radius, fill, None);
             theme.primary.foreground
         } else {
-            let edge = if hovered {
-                theme.foreground
+            // A soft fill, as every other button.
+            let wash = if hovered {
+                crate::theme::CONTROL_HOVER_WASH
             } else {
-                theme.muted_foreground
+                crate::theme::CONTROL_WASH
             };
-            button.painter().rect_stroke(
-                button.rect,
-                radius,
-                egui::Stroke::new(1.0, edge),
-                StrokeKind::Inside,
-            );
+            button.paint_frame(radius, theme.foreground.gamma_multiply(wash), None);
             theme.foreground
         };
         let text = if state.enabled {
