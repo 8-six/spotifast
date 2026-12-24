@@ -57,7 +57,15 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     ui.add_space(14.0);
 
     let now = jiff::Timestamp::now().as_second();
-    let summary = app.stats.summary(app.stats_period, now);
+    let (summary, coming) = app.stats_ranking(now);
+    if coming {
+        ui.ctx()
+            .request_repaint_after(std::time::Duration::from_millis(50));
+    }
+    let Some(summary) = summary else {
+        widgets::loading_row(ui, &palette, locale);
+        return;
+    };
     if summary.plays == 0 {
         widgets::empty_state(
             ui,

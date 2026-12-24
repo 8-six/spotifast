@@ -209,6 +209,19 @@ impl App {
         }
     }
 
+    /// The statistics page's rankings at `now`, and whether newer ones are
+    /// coming; see [`crate::stats::Stats::ranking`]. While the file is read,
+    /// none are given.
+    pub fn stats_ranking(
+        &mut self,
+        now: i64,
+    ) -> (Option<std::sync::Arc<crate::stats::Summary>>, bool) {
+        if self.stats_loading.is_some() {
+            return (None, true);
+        }
+        self.stats.ranking(&self.stats_disk, self.stats_period, now)
+    }
+
     pub(super) fn save_stats(&mut self) {
         // What is in hand while loading is not the whole of it.
         if self.stats_loading.is_some() {
