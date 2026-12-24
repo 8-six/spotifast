@@ -301,19 +301,6 @@ impl App {
         items: Vec<PlayableItem>,
         position: Option<u32>,
     ) {
-        // A dragged selection can hold local files, which Spotify refuses.
-        let mut items = items;
-        let asked = items.len();
-        items.retain(|item| !crate::util::is_local_file(item.uri()));
-        if items.is_empty() {
-            if asked > 0 {
-                self.toast(gettext(
-                    self.locale,
-                    "Spotify can't add local files to a playlist from here.",
-                ));
-            }
-            return;
-        }
         match self.local_playlist_duplicates(&playlist_id, &items) {
             Some(duplicate_uris) if duplicate_uris.is_empty() => {
                 self.add_to_playlist_now(playlist_id, playlist_name, items, position);

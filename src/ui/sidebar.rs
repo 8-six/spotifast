@@ -720,7 +720,10 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         let column = ui.max_rect() + padding;
         let places = Rect::from_min_size(
             column.min,
-            egui::vec2(column.width(), super::navigation::HEIGHT),
+            egui::vec2(
+                column.width(),
+                super::navigation::height(column.height(), rail),
+            ),
         );
         let library = Rect::from_min_max(
             pos2(column.left(), places.bottom() + f32::from(theme::PANEL_GAP)),
@@ -731,7 +734,8 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             ui.painter()
                 .rect_filled(block, theme::PANEL_RADIUS, palette.panel);
         }
-        super::navigation::show(app, ui, places, rail);
+        let short = super::navigation::short(column.height(), rail);
+        super::navigation::show(app, ui, places, rail, short);
         ui.add_space(library.top() + top - ui.cursor().top());
         if rail {
             contents(app, ui, None, true);

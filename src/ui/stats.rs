@@ -12,6 +12,7 @@ use crate::model::{Action, Page, RowContext};
 use crate::stats::{Period, Song, Summary};
 use crate::theme::{self, Icon};
 
+use super::skeleton;
 use super::widgets;
 
 /// Rows of artists and of albums shown; the songs list shows all it has.
@@ -63,7 +64,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
             .request_repaint_after(std::time::Duration::from_millis(50));
     }
     let Some(summary) = summary else {
-        widgets::loading_row(ui, &palette, locale);
+        placeholder(ui, &palette, locale);
         return;
     };
     if summary.plays == 0 {
@@ -97,6 +98,30 @@ pub fn page(app: &mut App, ui: &mut Ui) {
     ui.add_space(24.0);
     clearing(app, ui);
     ui.add_space(16.0);
+}
+
+/// The totals and the two rankings, in placeholders where they will stand.
+fn placeholder(ui: &mut Ui, palette: &theme::Palette, locale: Locale) {
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = f32::from(theme::PANEL_GAP);
+        for _ in 0..2 {
+            skeleton::tile(ui, palette, locale, vec2(160.0, 64.0));
+        }
+    });
+    ui.add_space(24.0);
+    let ranking = |ui: &mut Ui| {
+        skeleton::heading(ui, palette, locale);
+        ui.add_space(4.0);
+        skeleton::compact_rows(ui, palette, locale, 6);
+    };
+    if ui.available_width() >= TWO_COLUMNS {
+        ui.columns(2, |columns| {
+            ranking(&mut columns[0]);
+            ranking(&mut columns[1]);
+        });
+    } else {
+        ranking(ui);
+    }
 }
 
 /// The button that deletes the statistics, asking once before it does.

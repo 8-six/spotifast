@@ -4471,6 +4471,10 @@ msgstr "Titres les plus écoutés"
 msgid "No folders yet"
 msgstr "Aucun dossier pour l’instant"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Ajoutez un dossier pour parcourir et lire ses fichiers MP3, MP4 et FLAC."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Aucun titre trouvé"
@@ -4507,51 +4511,3 @@ msgstr "Album inconnu"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Impossible de lire les dossiers."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "Spotify ne permet pas d’ajouter des fichiers locaux à une playlist d’ici."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Audio mono"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Diffuse le même son sur les deux canaux, pour la lecture sur cet ordinateur."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Balance"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Favorise le canal gauche ou droit sur cet ordinateur. Double-cliquez pour centrer."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "Centre"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Gauche {percent} %"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Droite {percent} %"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Crédits du titre"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify ne fournit aucun crédit pour ce titre."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Source : {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "Ajoutez un dossier pour parcourir et lire ses fichiers musicaux."

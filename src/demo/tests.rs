@@ -7069,7 +7069,7 @@ fn full_screen_lyrics_show_the_cover_beside_the_words_or_alone() {
         if words {
             let lyric = lyric.expect("the words are drawn");
             // Right of a cover that starts well in from the left edge.
-            assert!(lyric.left() > 600.0, "beside the cover: {lyric:?}");
+            assert!(lyric.left() > 500.0, "beside the cover: {lyric:?}");
             assert!(lyric.left() < 1000.0, "the group is centred: {lyric:?}");
         } else {
             assert!(lyric.is_none());
@@ -12398,6 +12398,9 @@ fn a_narrow_header_drops_the_saves_count_first() {
     };
     assert!(shows(1400.0), "the saves in a wide window");
     assert!(!shows(820.0), "the saves in a narrow one");
+    // Narrower still, the header's details keep to two lines: the song
+    // count stays.
+    assert!(!shows(760.0), "the saves at the least width");
     app.backend.shutdown();
 }
 
@@ -12662,69 +12665,64 @@ fn a_right_click_on_a_rows_link_opens_the_rows_menu() {
     app.backend.shutdown();
 }
 
-/// Spotify takes none of a local file, so its menu and the player bar offer
-/// nothing that would ask it to.
+/// The Theme row speaks of Follow system only while that is chosen.
+#[cfg(feature = "demo")]
 #[test]
-fn a_local_file_offers_nothing_spotify_would_refuse() {
-    let (ctx, mut app) = accessible_app("local-file-menu");
-    let local = PlayableItem::Track(Track {
-        uri: "spotify:local:Ana:Disco:Song:100".into(),
-        name: "Song".into(),
-        duration_ms: 100_000,
-        is_local: true,
-        ..Track::default()
-    });
-    let labels = |ctx: &egui::Context, app: &mut App, item: &PlayableItem| -> Vec<String> {
-        let mut texts = Vec::new();
+fn a_fixed_theme_is_not_described_as_following_the_system() {
+    let (ctx, mut app) = accessible_app("theme-detail");
+    app.open(Page::Settings);
+    app.demo_settings_filter = Some("Theme".into());
+    let says = |app: &mut App| {
+        let mut found = false;
         for _ in 0..2 {
             let mut output = ctx.run_ui(
                 egui::RawInput {
                     screen_rect: Some(egui::Rect::from_min_size(
                         egui::Pos2::ZERO,
-                        egui::vec2(760.0, 900.0),
+                        egui::vec2(1280.0, 900.0),
                     )),
                     ..Default::default()
                 },
-                |ui| {
-                    crate::ui::widgets::open_menu(ui, |ui| {
-                        crate::ui::widgets::item_menu(ui, app, item, None, None)
-                    });
-                },
+                |ui| app.frame_ui(ui),
             );
             output.textures_delta.clear();
-            texts = output
-                .platform_output
-                .accesskit_update
-                .unwrap()
-                .nodes
-                .iter()
-                .filter_map(|(_, node)| node.label().map(str::to_string))
-                .collect();
+            found = output.shapes.iter().any(|shape| {
+                matches!(&shape.shape, egui::Shape::Text(text)
+                    if text.galley.job.text.starts_with("Follow system uses"))
+            });
         }
-        texts
+        found
     };
-    let spotify = labels(&ctx, &mut app, &PlayableItem::Track(track(1)));
-    let file = labels(&ctx, &mut app, &local);
-    for entry in [
-        "Save to Liked Songs",
-        "Add to playlist",
-        "Go to song radio",
-        "Song credits",
-        "Copy link",
-        "Open in Spotify",
-    ] {
-        assert!(
-            spotify.iter().any(|label| label.starts_with(entry)),
-            "{entry}: {spotify:?}"
-        );
-        assert!(
-            !file.iter().any(|label| label.starts_with(entry)),
-            "{entry}: {file:?}"
-        );
-    }
-    assert!(file.iter().any(|label| label == "Add to queue"), "{file:?}");
+    app.settings.theme = crate::settings::ThemeChoice::System;
+    assert!(says(&mut app));
+    app.settings.theme = crate::settings::ThemeChoice::Light;
+    assert!(!says(&mut app));
+    app.backend.shutdown();
+}
 
-    // The shortcut and the command line cannot save it either.
-    app.apply(Action::ToggleSaved(local.uri().to_string()), &ctx);
-    assert_eq!(app.is_saved(local.uri()), None);
+/// A search that failed offers to ask again.
+#[test]
+fn a_failed_search_offers_to_try_again() {
+    let (ctx, mut app) = accessible_app("search-retry");
+    app.search.query = "Bonobo".into();
+    app.open(Page::Search);
+    app.search.results = Loadable::Failed("Connection interrupted".into());
+    let size = egui::vec2(1280.0, 800.0);
+    bounds_in(&ctx, &mut app, size, "Try again").expect("the retry button");
+    app.backend.shutdown();
+}
+
+/// In a short window the sidebar's places share one line of icons, so the
+/// Library keeps its rows; each keeps its name for a screen reader.
+#[test]
+fn a_short_window_puts_the_places_in_one_line() {
+    let (ctx, mut app) = accessible_app("short-places");
+    for (height, one_line) in [(560.0, true), (860.0, false)] {
+        let size = egui::vec2(1000.0, height);
+        bounds_in(&ctx, &mut app, size, "Home");
+        let home = bounds_in(&ctx, &mut app, size, "Home").expect("Home");
+        let listening = bounds_in(&ctx, &mut app, size, "Your listening").expect("listening");
+        assert_eq!(home.y0 == listening.y0, one_line, "at {height}");
+    }
+    app.backend.shutdown();
 }

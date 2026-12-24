@@ -23,15 +23,6 @@ impl App {
         self.backend.send(Command::Credits(uri.to_string()));
     }
 
-    /// Opens the credits of a song, asking again if the last try failed.
-    pub(super) fn show_credits(&mut self, uri: String, title: String) {
-        if matches!(self.track_credits.get(&uri), Some(Loadable::Failed(_))) {
-            self.track_credits.remove(&uri);
-        }
-        self.request_credits(&uri);
-        self.dialog = Some(Dialog::SongCredits { uri, title });
-    }
-
     pub(super) fn receive_credits(
         &mut self,
         uri: String,

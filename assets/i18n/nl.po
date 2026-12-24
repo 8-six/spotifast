@@ -4444,6 +4444,10 @@ msgstr "Topnummers"
 msgid "No folders yet"
 msgstr "Nog geen mappen"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Voeg een map toe om de MP3, MP4- en FLAC-bestanden erin te bekijken en af te spelen."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Geen nummers gevonden"
@@ -4480,51 +4484,3 @@ msgstr "Onbekend album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "De mappen konden niet worden gelezen."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "Spotify kan vanaf hier geen lokale bestanden aan een afspeellijst toevoegen."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Mono-audio"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Speelt op beide kanalen hetzelfde geluid af, bij afspelen op deze computer."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Balans"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Legt de nadruk op het linker- of rechterkanaal op deze computer. Dubbelklik om te centreren."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "Midden"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Links {percent}%"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Rechts {percent}%"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Credits van nummer"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify geeft geen credits voor dit nummer."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Bron: {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "Voeg een map toe om de muziekbestanden erin te bekijken en af te spelen."

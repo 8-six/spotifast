@@ -42,7 +42,7 @@ pub fn page(app: &mut App, ui: &mut Ui) {
             &gettext(locale, "No folders yet"),
             &gettext(
                 locale,
-                "Add a folder to browse and play the music files in it.",
+                "Add a folder to browse and play the MP3, MP4 and FLAC files in it.",
             ),
         );
         return;

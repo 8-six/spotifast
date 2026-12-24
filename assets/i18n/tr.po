@@ -4416,6 +4416,10 @@ msgstr "En çok dinlenen şarkılar"
 msgid "No folders yet"
 msgstr "Henüz klasör yok"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "İçindeki MP3, MP4 ve FLAC dosyalarına göz atıp çalmak için bir klasör ekleyin."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Şarkı bulunamadı"
@@ -4451,51 +4455,3 @@ msgstr "Bilinmeyen albüm"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Klasörler okunamadı."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "Spotify buradan bir çalma listesine yerel dosya ekleyemez."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Mono ses"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Bu bilgisayardaki çalmada iki kanaldan da aynı sesi verir."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Denge"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Bu bilgisayarda sol veya sağ kanalı öne çıkarır. Ortalamak için çift tıklayın."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "Orta"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Sol %{percent}"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Sağ %{percent}"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Şarkı künyesi"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify bu şarkı için künye vermiyor."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Kaynak: {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "İçindeki müzik dosyalarına göz atıp çalmak için bir klasör ekleyin."

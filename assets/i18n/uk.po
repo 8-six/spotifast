@@ -4467,6 +4467,10 @@ msgstr "Топ треків"
 msgid "No folders yet"
 msgstr "Папок ще немає"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Додайте папку, щоб переглядати та слухати MP3, MP4 і FLAC із неї."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Треків не знайдено"
@@ -4502,51 +4506,3 @@ msgstr "Невідомий альбом"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Не вдалося прочитати теки."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "Spotify не дозволяє звідси додавати локальні файли до плейліста."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Монозвук"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Однаковий звук в обох каналах під час відтворення на цьому комп’ютері."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Баланс"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Посилює лівий або правий канал на цьому комп’ютері. Подвійне клацання повертає центр."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "По центру"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Лівий {percent}%"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Правий {percent}%"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Учасники запису"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify не вказує учасників цього треку."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Джерело: {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "Додайте папку, щоб переглядати та слухати музику з неї."

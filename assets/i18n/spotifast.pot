@@ -4231,6 +4231,10 @@ msgstr ""
 msgid "No folders yet"
 msgstr ""
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr ""
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr ""
@@ -4265,52 +4269,4 @@ msgstr ""
 
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
-msgstr ""
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr ""
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr ""
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr ""
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr ""
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr ""
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
 msgstr ""

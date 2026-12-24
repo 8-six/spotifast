@@ -4263,6 +4263,10 @@ msgstr "最常聽的歌曲"
 msgid "No folders yet"
 msgstr "還沒有資料夾"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "加入資料夾即可瀏覽並播放其中的 MP3, MP4 和 FLAC 檔案。"
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "找不到歌曲"
@@ -4298,51 +4302,3 @@ msgstr "未知專輯"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "無法讀取資料夾。"
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "無法從這裡把本機檔案加入 Spotify 播放清單。"
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "單聲道音訊"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "在這台電腦上播放時，兩個聲道輸出相同的聲音。"
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "聲道平衡"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "在這台電腦上偏重左聲道或右聲道。按兩下可置中。"
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "置中"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "左 {percent}%"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "右 {percent}%"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "歌曲製作人員"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify 沒有提供這首歌的製作人員資訊。"
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "來源：{names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "加入資料夾即可瀏覽並播放其中的音樂檔案。"

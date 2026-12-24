@@ -282,28 +282,9 @@ impl App {
         });
     }
 
-    /// Whether a mixed-in song can still be taken out of what plays. Another
-    /// device, Soloist included, cannot have a song removed from its queue,
-    /// so while the mix plays there nothing is offered.
-    pub fn smart_can_remove(&self) -> bool {
-        let Some(Mix {
-            state: State::Ready(entries),
-            ..
-        }) = &self.smart
-        else {
-            return false;
-        };
-        !self
-            .now_playing()
-            .is_some_and(|now| !now.local && entries.iter().any(|entry| entry.track.uri == now.uri))
-    }
-
     /// Takes a mixed-in song out of the mix, and out of this computer's
     /// queue when it is there.
     pub(super) fn remove_from_smart_shuffle(&mut self, uri: String) {
-        if !self.smart_can_remove() {
-            return;
-        }
         self.load_generation = self.load_generation.wrapping_add(1);
         let Some(mix) = &mut self.smart else {
             return;
@@ -503,38 +484,5 @@ mod tests {
         assert_eq!(entries(&app).len(), 8);
         assert!(app.smart.as_ref().unwrap().without_additions);
         assert!(app.actions.is_empty(), "nothing was asked to play");
-    }
-
-    #[test]
-    fn nothing_is_removed_while_the_mix_plays_on_another_device() {
-        let mut app = app("smart-shuffle-remote");
-        with_list(&mut app);
-        app.start_smart_shuffle(Page::Playlist("p".into()), false);
-        app.tick_smart_shuffle(&egui::Context::default());
-        let mixed = entries(&app);
-        let added = mixed
-            .iter()
-            .find(|entry| entry.added)
-            .unwrap()
-            .track
-            .uri
-            .clone();
-        assert!(app.smart_can_remove());
-
-        app.remote = Some(crate::app::RemoteSnapshot {
-            state: crate::api::models::PlaybackState {
-                is_playing: true,
-                item: Some(PlayableItem::Track(mixed[0].track.clone())),
-                device: Some(crate::api::models::Device {
-                    id: Some("phone".into()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            },
-            received_at: Instant::now(),
-        });
-        assert!(!app.smart_can_remove());
-        app.remove_from_smart_shuffle(added);
-        assert_eq!(entries(&app).len(), mixed.len());
     }
 }

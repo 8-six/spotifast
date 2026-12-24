@@ -887,12 +887,7 @@ pub fn picked_menu(
                 .collect(),
         });
     }
-    // Set one explicit saved state for the full selection. Local files
-    // cannot be saved.
-    let uris: Vec<String> = uris
-        .into_iter()
-        .filter(|uri| !util::is_local_file(uri))
-        .collect();
+    // Set one explicit saved state for the full selection.
     let all_saved = uris.iter().all(|uri| app.is_saved(uri).unwrap_or(false));
     let (icon, text) = if all_saved {
         (
@@ -902,7 +897,7 @@ pub fn picked_menu(
     } else {
         (Icon::Heart, gettext(locale, "Save to Liked Songs"))
     };
-    if !uris.is_empty() && menu_item(ui, &palette, Some(icon), &text) {
+    if menu_item(ui, &palette, Some(icon), &text) {
         app.actions.push(Action::SetSavedMany {
             uris: uris.clone(),
             saved: !all_saved,
@@ -929,15 +924,6 @@ pub fn picked_menu(
 }
 
 fn add_to_playlist_menu(ui: &mut MenuUi<'_>, app: &mut App, items: &[PlayableItem]) {
-    let items: Vec<PlayableItem> = items
-        .iter()
-        .filter(|item| !util::is_local_file(item.uri()))
-        .cloned()
-        .collect();
-    if items.is_empty() {
-        return;
-    }
-    let items = items.as_slice();
     let query_id = ui.ui().make_persistent_id("add-to-playlist-query");
     let palette = app.palette;
     let opened = menu_submenu_with_field(
@@ -1427,10 +1413,7 @@ fn item_menu_at(
         });
     }
     super::downloads::menu_items(ui, app, &uri, &label);
-    let local = util::is_local_file(&uri);
-    if local {
-        // Nothing to save and no playlist that takes it.
-    } else if item.is_track() {
+    if item.is_track() {
         let saved = app.is_saved(&uri).unwrap_or(false);
         let (icon, text) = if saved {
             (
@@ -1535,32 +1518,15 @@ fn item_menu_at(
     menu_separator(ui, &palette);
     match item {
         PlayableItem::Track(track) => {
-            if !local
-                && menu_item(
-                    ui,
-                    &palette,
-                    Some(Icon::Radio),
-                    &gettext(locale, "Go to song radio"),
-                )
-            {
+            if menu_item(
+                ui,
+                &palette,
+                Some(Icon::Radio),
+                &gettext(locale, "Go to song radio"),
+            ) {
                 app.actions.push(Action::OpenSongRadio {
                     uri: uri.clone(),
                     track: Box::new(track.clone()),
-                });
-            }
-            // Read over the playback session, so offered only with one.
-            if !local
-                && app.local_ready
-                && menu_item(
-                    ui,
-                    &palette,
-                    Some(Icon::Info),
-                    &gettext(locale, "Song credits"),
-                )
-            {
-                app.actions.push(Action::ShowCredits {
-                    uri: uri.clone(),
-                    title: track.name.clone(),
                 });
             }
             let artists: Vec<&ArtistRef> = track
@@ -1619,14 +1585,12 @@ fn item_menu_at(
         }
     }
     menu_separator(ui, &palette);
-    if !local
-        && menu_item(
-            ui,
-            &palette,
-            Some(Icon::Copy),
-            &gettext(locale, "Copy link"),
-        )
-    {
+    if menu_item(
+        ui,
+        &palette,
+        Some(Icon::Copy),
+        &gettext(locale, "Copy link"),
+    ) {
         app.actions.push(Action::CopyLink(uri.clone()));
     }
     if let PlayableItem::Track(track) = item {
@@ -1664,14 +1628,12 @@ fn item_menu_at(
             );
         }
     }
-    if !local
-        && menu_item(
-            ui,
-            &palette,
-            Some(Icon::ExternalLink),
-            &gettext(locale, "Open in Spotify"),
-        )
-    {
+    if menu_item(
+        ui,
+        &palette,
+        Some(Icon::ExternalLink),
+        &gettext(locale, "Open in Spotify"),
+    ) {
         app.actions.push(Action::OpenInSpotify(uri));
     }
 }
@@ -2801,7 +2763,7 @@ pub(crate) fn heart_cell(
     heart_rect: Rect,
     id: egui::Id,
 ) {
-    if !row.item.is_track() || util::is_local_file(row.item.uri()) {
+    if !row.item.is_track() {
         return;
     }
     let saved = row_saved(app, row);
@@ -2828,7 +2790,7 @@ pub(crate) fn heart_button_at(
     row: &TrackRow<'_>,
     look: &RowLook,
 ) {
-    if !row.item.is_track() || util::is_local_file(row.item.uri()) {
+    if !row.item.is_track() {
         return;
     }
     let saved = row_saved(app, row);

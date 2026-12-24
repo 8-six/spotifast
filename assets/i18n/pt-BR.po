@@ -4430,6 +4430,10 @@ msgstr "Músicas mais ouvidas"
 msgid "No folders yet"
 msgstr "Nenhuma pasta ainda"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Adicione uma pasta para navegar e tocar os arquivos MP3, MP4 e FLAC dela."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Nenhuma música encontrada"
@@ -4465,51 +4469,3 @@ msgstr "Álbum desconhecido"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Não foi possível ler as pastas."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "O Spotify não permite adicionar arquivos locais a uma playlist por aqui."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Áudio mono"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Toca o mesmo som nos dois canais, na reprodução neste computador."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Balanço"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Favorece o canal esquerdo ou direito neste computador. Clique duas vezes para centralizar."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "Centro"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Esquerda {percent}%"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Direita {percent}%"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Créditos da música"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "O Spotify não informa créditos para esta música."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Fonte: {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "Adicione uma pasta para navegar e tocar os arquivos de música dela."

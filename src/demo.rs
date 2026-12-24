@@ -1881,44 +1881,6 @@ pub fn apply_flags(app: &mut App, page: Option<&str>, show: Option<&str>) {
                 app.settings.theme = crate::settings::ThemeChoice::Dark;
                 app.actions.push(Action::SettingsChanged);
             }
-            // The credits dialog of the playing song.
-            "credits" => {
-                use crate::credits::{CreditGroup, CreditPerson, TrackCredits};
-                let person = |name: &str, artist: Option<&str>, roles: &[&str]| CreditPerson {
-                    name: name.into(),
-                    uri: artist.map(|id| format!("spotify:artist:{id}")),
-                    roles: roles.iter().map(|role| role.to_string()).collect(),
-                };
-                let group = |title: &str, people| CreditGroup {
-                    title: title.into(),
-                    people,
-                };
-                let uri = "spotify:track:trk0".to_string();
-                app.track_credits.insert(
-                    uri.clone(),
-                    Loadable::Loaded(TrackCredits {
-                        groups: vec![
-                            group(
-                                "Performers",
-                                vec![person("Bonobo", Some("art0"), &["Main artist"])],
-                            ),
-                            group(
-                                "Writers",
-                                vec![
-                                    person("Simon Green", None, &["Composer", "Lyricist"]),
-                                    person("Jamila Woods", None, &["Lyricist"]),
-                                ],
-                            ),
-                            group("Producers", vec![person("Simon Green", None, &[])]),
-                        ],
-                        sources: vec!["Ninja Tune".into()],
-                    }),
-                );
-                app.dialog = Some(Dialog::SongCredits {
-                    uri,
-                    title: "Rosewood".into(),
-                });
-            }
             // Settings filtered down to the equalizer, with Rock applied.
             "settings-equalizer" => {
                 app.demo_settings_filter = Some("Equalizer".into());

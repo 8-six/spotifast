@@ -90,9 +90,8 @@ pub fn page(app: &mut App, ui: &mut Ui) {
         }
         State::Ready(entries) => entries,
     };
-    let removable = app.smart_can_remove();
     widgets::virtual_rows(ui, entries.len(), ROW_HEIGHT, |ui, index| {
-        row(app, ui, index, &entries[index], removable);
+        row(app, ui, index, &entries[index]);
     });
 }
 
@@ -212,7 +211,7 @@ fn actions(app: &mut App, ui: &mut Ui, ready: bool) {
     }
 }
 
-fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry, removable: bool) {
+fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry) {
     let palette = app.palette;
     let locale = app.locale;
     let track: &Track = &entry.track;
@@ -280,24 +279,22 @@ fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry, removable: bool)
     if entry.added {
         let remove =
             egui::Rect::from_center_size(pos2(right - 14.0, rect.center().y), Vec2::splat(28.0));
-        if removable {
-            let button = ui
-                .new_child(egui::UiBuilder::new().max_rect(remove))
-                .scope(|ui| {
-                    theme::icon_button(
-                        ui,
-                        Icon::X,
-                        16.0,
-                        palette.secondary,
-                        palette.text,
-                        &gettext(locale, "Remove from this mix"),
-                    )
-                })
-                .inner;
-            if button.clicked() {
-                app.actions
-                    .push(Action::SmartShuffleRemove(track.uri.clone()));
-            }
+        let button = ui
+            .new_child(egui::UiBuilder::new().max_rect(remove))
+            .scope(|ui| {
+                theme::icon_button(
+                    ui,
+                    Icon::X,
+                    16.0,
+                    palette.secondary,
+                    palette.text,
+                    &gettext(locale, "Remove from this mix"),
+                )
+            })
+            .inner;
+        if button.clicked() {
+            app.actions
+                .push(Action::SmartShuffleRemove(track.uri.clone()));
         }
         right = remove.left() - 8.0;
         let badge = ui.painter().layout_no_wrap(
@@ -350,7 +347,6 @@ fn row(app: &mut App, ui: &mut Ui, index: usize, entry: &Entry, removable: bool)
         .id(ui.make_persistent_id(("smart-menu", index)))
         .show_context(&response, |ui| {
             if entry.added
-                && removable
                 && widgets::menu_item(
                     ui,
                     &palette,

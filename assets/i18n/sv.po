@@ -4396,6 +4396,10 @@ msgstr "Topplåtar"
 msgid "No folders yet"
 msgstr "Inga mappar än"
 
+#: src/ui/local_files.rs:45
+msgid "Add a folder to browse and play the MP3, MP4 and FLAC files in it."
+msgstr "Lägg till en mapp för att bläddra i och spela dess MP3, MP4- och FLAC-filer."
+
 #: src/ui/local_files.rs:67
 msgid "No songs found"
 msgstr "Inga låtar hittades"
@@ -4431,51 +4435,3 @@ msgstr "Okänt album"
 #: src/app/local_library.rs:58
 msgid "Couldn't read the folders."
 msgstr "Det gick inte att läsa mapparna."
-
-#: src/app/playlist_edit.rs
-msgid "Spotify can't add local files to a playlist from here."
-msgstr "Spotify kan inte lägga till lokala filer i en spellista härifrån."
-
-#: src/ui/settings/sound.rs
-msgid "Mono audio"
-msgstr "Monoljud"
-
-#: src/ui/settings/sound.rs
-msgid "Play the same sound in both channels, for playback on this computer."
-msgstr "Spelar samma ljud i båda kanalerna vid uppspelning på den här datorn."
-
-#: src/ui/settings/sound.rs
-msgid "Balance"
-msgstr "Balans"
-
-#: src/ui/settings/sound.rs
-msgid "Favour the left or right channel on this computer. Double-click to centre it."
-msgstr "Gynnar vänster eller höger kanal på den här datorn. Dubbelklicka för att centrera."
-
-#: src/ui/settings/sound.rs
-msgid "Centre"
-msgstr "Mitten"
-
-#: src/ui/settings/sound.rs
-msgid "Left {percent}%"
-msgstr "Vänster {percent} %"
-
-#: src/ui/settings/sound.rs
-msgid "Right {percent}%"
-msgstr "Höger {percent} %"
-
-#: src/ui/dialogs.rs
-msgid "Song credits"
-msgstr "Medverkande på låten"
-
-#: src/ui/dialogs.rs
-msgid "Spotify gives no credits for this song."
-msgstr "Spotify anger inga medverkande för den här låten."
-
-#: src/ui/dialogs.rs
-msgid "Source: {names}"
-msgstr "Källa: {names}"
-
-#: src/ui/local_files.rs
-msgid "Add a folder to browse and play the music files in it."
-msgstr "Lägg till en mapp för att bläddra i och spela dess musikfiler."

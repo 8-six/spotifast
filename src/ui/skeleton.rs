@@ -512,11 +512,14 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
         ui.painter()
             .rect_filled(rect, CornerRadius::same(theme::PANEL_RADIUS), palette.panel);
     };
+    let rail = library <= super::sidebar::RAIL_WIDTH;
+    let column = player - gap - window.top() - bar;
+    let short = super::navigation::short(column, rail);
     let places = Rect::from_min_max(
         pos2(window.left() + gap, window.top() + bar),
         pos2(
             window.left() + library,
-            window.top() + bar + super::navigation::HEIGHT,
+            window.top() + bar + super::navigation::height(column, rail),
         ),
     );
     let side = Rect::from_min_max(
@@ -538,10 +541,12 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
     let wave = Wave::new(ui, palette, window);
 
     // Home, Downloads and the statistics.
-    let rail = library <= super::sidebar::RAIL_WIDTH;
     for (index, width) in [44.0, 82.0, 96.0].into_iter().enumerate() {
-        let middle = places.top() + 24.0 + index as f32 * 38.0;
-        let x = if rail {
+        let mut middle = places.top() + 24.0 + index as f32 * 38.0;
+        let x = if short {
+            middle = places.center().y;
+            places.left() + places.width() * (index as f32 + 0.5) / 3.0 - 9.0
+        } else if rail {
             places.center().x - 9.0
         } else {
             places.left() + 18.0
@@ -550,7 +555,7 @@ pub fn shell(ui: &mut Ui, palette: &Palette, library: f32, message: &str) {
             Rect::from_min_size(pos2(x, middle - 9.0), Vec2::splat(18.0)),
             4,
         );
-        if !rail {
+        if !rail && !short {
             wave.line(pos2(x + 30.0, middle - 5.0), width, 11.0);
         }
     }

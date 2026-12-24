@@ -623,6 +623,7 @@ fn text_field(app: &App, ui: &mut Ui, edit: egui::TextEdit<'_>, width: f32) -> e
         .fill(app.palette.surface)
         .corner_radius(CornerRadius::same(6))
         .inner_margin(Margin::symmetric(10, 6))
+        .stroke(theme::hairline(&app.palette))
         .show(ui, |ui| {
             let edit = edit.frame(Frame::NONE).desired_width(width);
             widgets::text_edit(ui, app.locale, edit)

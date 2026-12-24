@@ -453,13 +453,6 @@ fn decode_entities(text: &str) -> String {
 
 /// The temporary files a replacement (fastframe-file) left in `dir`, which
 /// a finished or failed one never does.
-/// Whether `uri` is a song from the local folders. Spotify's Web API takes
-/// none of these: it cannot save one, add it to a playlist, or name a page
-/// for it, so no control offering that is shown.
-pub fn is_local_file(uri: &str) -> bool {
-    uri.starts_with("spotify:local:")
-}
-
 #[cfg(test)]
 pub(crate) fn temporary_files(dir: &std::path::Path) -> Vec<String> {
     std::fs::read_dir(dir)

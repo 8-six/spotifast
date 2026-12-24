@@ -530,8 +530,6 @@ impl App {
                     self.backend.api(ApiRequest::SetSaved { uris, saved });
                 }
             }
-            // The shortcut and the command line name whatever plays.
-            Action::ToggleSaved(uri) if crate::util::is_local_file(&uri) => {}
             Action::ToggleSaved(uri) => {
                 let saved = self.is_saved(&uri).unwrap_or(false);
                 let targets = if saved {
@@ -849,6 +847,7 @@ impl App {
                 track_uri,
                 hidden,
             } => self.set_hidden_in_playlist(playlist_uri, track_uri, hidden),
+            Action::RefreshQueue => self.refresh_queue(true),
             Action::CopyLink(uri) => {
                 if let Some(url) = util::open_spotify_url(&uri) {
                     ctx.copy_text(url);
@@ -1482,7 +1481,6 @@ impl App {
                 }
                 self.stats_clear_armed = !confirmed && !self.stats_clear_armed;
             }
-            Action::ShowCredits { uri, title } => self.show_credits(uri, title),
             Action::SmartShuffle(source) => self.start_smart_shuffle(source, true),
             Action::SmartShuffleAgain => self.shuffle_again(),
             Action::SmartShufflePlay(index) => self.play_smart_shuffle(index),

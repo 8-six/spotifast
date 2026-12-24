@@ -628,11 +628,6 @@ In **Settings > Appearance**, **Compact track list** puts each song on one
 line. In narrow lists, the added date follows the artist credits with a spaced
 bullet; each artist name remains a separate link.
 
-**Mono audio** and **Balance**, with the equalizer in Settings → Sound, play
-both channels the same or favour one side. The balance snaps to the centre, and
-a double click returns it there. Both work on this computer's playback whether
-the equalizer is on or off, and are hidden where the equalizer is.
-
 ## Starting with your computer
 
 **Settings > System > Start with your computer** opens
@@ -779,23 +774,14 @@ The same play reported both locally and by Spotify appears once.
 The local list is stored in `history.json` and is never uploaded. Settings →
 Storage shows its location and has a **Clear history** button.
 
-## Song credits
-
-**Song credits** in a song's menu lists its performers, writers and producers,
-with the source Spotify names; an artist with a page is a link. It is read over
-the playback session, so the entry shows only while this computer's player is
-connected, and not on local files or podcast episodes. Spotify has none for
-some songs.
-
 ## Local files
 
 **Local files**, in the menu under your picture, shows the songs in your
 folders by album, artist and song, with a search. Add and remove folders there;
 their subfolders are read too, and the songs also play where your playlists
-list them. `.mp3`, `.flac`, `.mp4`, `.m4a`, `.m4p` and Ogg Vorbis `.ogg`
-files play, tagged with their title, artist and album. Protected files, such
-as copy-protected `.m4p` purchases, do not play, and nor does Apple Lossless
-in `.m4a`.
+list them. `.mp3`, `.flac`, `.mp4` and `.m4p` files play, tagged with their
+title, artist and album. Protected files, such as copy-protected `.m4p`
+purchases, do not play. `.ogg` and `.m4a` files are not read.
 They play only on this computer's built-in player, not on Soloist or another
 device. A song's cover is the picture in its tags, or else a `cover`,
 `folder` or `front` JPEG or PNG in the same folder. Folders are read again after a restart or when you change them.
@@ -808,8 +794,7 @@ list, spreads each artist's songs across it, keeps songs played on this
 computer in the last three days for the end, and mixes in about one
 song for every four from the list's [radio](#radio) station. The mixed-in songs
 are marked **Added** and can be removed; on this computer a removed song also
-leaves the queue. While the mix plays on another device, Soloist included,
-Remove is not offered, as that device's queue cannot be changed. **Shuffle again** makes a new mix.
+leaves the queue. **Shuffle again** makes a new mix.
 
 It plays as a list of songs with Spotify's shuffle off. Without playback on
 this computer there is no station, so the mix holds only the list's own songs.

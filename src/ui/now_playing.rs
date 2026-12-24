@@ -364,7 +364,7 @@ fn title_block(app: &mut App, ui: &mut Ui, now: &NowPlaying) {
     let palette = app.palette;
     // The heart takes its place at the right first; the words get the rest.
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-        if !now.is_episode && !crate::util::is_local_file(&now.uri) {
+        if !now.is_episode {
             let saved = app.is_saved(&now.uri).unwrap_or(false);
             let (icon, color, label) = if saved {
                 (
