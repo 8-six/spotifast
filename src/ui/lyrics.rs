@@ -1,5 +1,7 @@
 //! The words of the playing track, in a side panel that follows the song.
 
+use std::sync::Arc;
+
 use egui::{Align, Color32, Frame, Layout, Margin, Rect, Sense, UiBuilder, pos2, vec2};
 
 use crate::app::{App, NowPlaying};
@@ -8,6 +10,7 @@ use crate::model::{Action, Loadable, LyricsPosition, Page};
 use crate::theme::{self, Icon};
 
 use super::flow::Pace;
+use super::lyric_light;
 use super::widgets;
 
 const LINE_SIZE: f32 = 19.0;
@@ -352,10 +355,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
     let active = lyrics.active_line(now.position_ms);
     let position = lyrics_position(lyrics.synced, active, now.position_ms, now.duration_ms);
     let follow = app.lyrics_following && app.lyrics_line_shown != Some(position);
-    // The line being sung is bold and in the accent colour; every other
-    // line is quiet, regular text, the same before and after it has been
-    // sung. A line takes 220 ms to light up or fade, as in omarchy-lyrics.
+    // Every line is in the text colour, quiet but for the one being sung,
+    // which the light fills as it is sung. A line takes 220 ms to light up or
+    // fade, as in omarchy-lyrics.
     let quiet = palette.text.gamma_multiply(0.45);
+    let pace = backdrop_pace(app, ui.ctx());
     let scroll = crate::autoscroll::show(
         ui,
         "lyrics-scroll",
@@ -386,7 +390,11 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                     crate::motion::EMPHASIS,
                     crate::motion::ENTER,
                 );
-                let color = blend(quiet, palette.accent, lit);
+                let color = if lyrics.synced {
+                    blend(quiet, palette.text.gamma_multiply(UNSUNG_LIGHT), lit)
+                } else {
+                    quiet
+                };
                 // One weight throughout: a heavier sung line would rewrap.
                 let font = theme::semibold(LINE_SIZE);
                 // A timed line with no words is the band playing on.
@@ -400,25 +408,29 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                 } else {
                     Sense::hover()
                 };
-                let response = if crate::bidi::is_rtl(text) {
-                    let galley = crate::bidi::layout(
-                        ui.painter(),
-                        text,
-                        font,
-                        color,
-                        ui.available_width(),
-                        usize::MAX,
-                        None,
-                    );
-                    ui.add(egui::Label::new(galley).sense(sense))
-                } else {
-                    ui.add(
-                        egui::Label::new(egui::RichText::new(text).font(font).color(color))
-                            .sense(sense),
-                    )
-                };
+                let galley = crate::bidi::layout(
+                    ui.painter(),
+                    text,
+                    font,
+                    color,
+                    ui.available_width(),
+                    usize::MAX,
+                    None,
+                );
+                let response = ui.add(egui::Label::new(Arc::clone(&galley)).sense(sense));
                 crate::autoscroll::row(ui, &response);
                 let rect = response.rect;
+                if is_active && lyrics.synced {
+                    let next_ms = lyrics.lines.get(index + 1).and_then(|line| line.at_ms);
+                    lyric_light::fill(
+                        ui.painter(),
+                        lyric_light::origin(rect, &galley),
+                        &galley,
+                        sung_light(line, &galley, &now, next_ms, pace),
+                        palette.text.gamma_multiply(lit),
+                        crate::bidi::is_rtl(text),
+                    );
+                }
                 if is_active {
                     sung_center = Some(rect.center().y);
                     sung_height = rect.height();
@@ -435,6 +447,9 @@ fn contents(app: &mut App, ui: &mut egui::Ui) {
                     show_sung_line(ui, rect, None);
                 }
                 ui.add_space(LINE_GAP);
+            }
+            if lyrics.synced && active.is_some() {
+                light_again_in_time(ui.ctx(), &lyrics, &now, pace);
             }
             // Words without timing can only be followed by the clock: sit
             // at the part of the text the song is probably at.
@@ -855,6 +870,61 @@ pub(crate) fn backdrop_pace(app: &App, ctx: &egui::Context) -> Pace {
     }
 }
 
+/// How much of its light a quiet line keeps, by how many lines it is from the
+/// one being sung.
+const QUIET_LIGHT: [f32; 5] = [0.5, 0.45, 0.36, 0.3, 0.25];
+/// How much the words of the sung line still to be sung keep.
+const UNSUNG_LIGHT: f32 = 0.4;
+/// How much softer each line farther from the sung one is, in points.
+const BLUR_STEP: f32 = 0.6;
+
+/// How far the light has passed along the sung line. Paused, it holds where
+/// the song stopped; in a window that animates nothing (unfocused, or with
+/// reduced motion) a playing line is simply lit whole.
+fn sung_light(
+    line: &crate::lyrics::Line,
+    galley: &egui::Galley,
+    now: &NowPlaying,
+    next_ms: Option<u32>,
+    pace: Pace,
+) -> f32 {
+    let moving = matches!(pace, Pace::Flowing | Pace::Saving);
+    if pace == Pace::Instant || (now.playing && !moving) {
+        return 1.0;
+    }
+    let next_ms = next_ms.or(Some(now.duration_ms));
+    lyric_light::progress(line, galley, now.position_ms, next_ms)
+}
+
+/// Asks for the frame the light next changes in: soon while it fills the
+/// line, else when the next line starts.
+fn light_again_in_time(
+    ctx: &egui::Context,
+    lyrics: &crate::lyrics::Lyrics,
+    now: &NowPlaying,
+    pace: Pace,
+) {
+    if !now.playing {
+        return;
+    }
+    let wait = match pace {
+        Pace::Flowing => std::time::Duration::from_millis(33),
+        Pace::Saving => std::time::Duration::from_millis(66),
+        Pace::Held | Pace::Instant => {
+            let next = lyrics
+                .lines
+                .iter()
+                .filter_map(|line| line.at_ms)
+                .find(|at| *at > now.position_ms);
+            let Some(next) = next else {
+                return;
+            };
+            std::time::Duration::from_millis(u64::from(next - now.position_ms))
+        }
+    };
+    ctx.request_repaint_after(wait);
+}
+
 /// How much of its light the backdrop keeps at the top of the view and at
 /// the bottom. It darkens downwards, so the words and the player bar read
 /// over any cover.
@@ -1053,20 +1123,24 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
         app.actions.push(Action::LyricsLineShown(position));
     }
     let viewport = ui.available_rect_before_wrap();
-    let manual_scroll = ui.rect_contains_pointer(viewport)
+    let pointed = ui.rect_contains_pointer(viewport);
+    let manual_scroll = pointed
         && ui.input(|input| {
             input.smooth_scroll_delta.y != 0.0
                 || (input.pointer.primary_down() && input.pointer.delta().y != 0.0)
         });
     let following = app.lyrics_following && !manual_scroll;
     let follow = following && app.lyrics_line_shown != Some(position);
-    let animation = crate::motion::scroll(ui.ctx(), 0.45);
+    // Followed lines jump into place and settle there on their own springs.
+    let animation = egui::style::ScrollAnimation::none();
     let size = (ui.available_width() * 0.046).clamp(28.0, 42.0);
-    // The line being sung takes the theme's accent, though the view is
-    // always dark, and grows; each line wraps
-    // for its full size all along, so growing can't rewrap its words.
-    // A line takes 300 ms to light up or fade.
-    let quiet = palette.text.gamma_multiply(0.42);
+    // White words over the backdrop: the line being sung is bright and grows,
+    // and the light fills it; the others are dimmer and softer the farther
+    // they are, until the reader looks around. Each line wraps for its full
+    // size all along, so growing can't rewrap its words.
+    let white = palette.text;
+    let sharp = !following || pointed;
+    let pace = backdrop_pace(app, ui.ctx());
     ui.spacing_mut().scroll.fade.strength = 0.0;
     egui::ScrollArea::vertical()
         .id_salt(("fullscreen-lyrics-scroll", &now.uri))
@@ -1082,6 +1156,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                     animation,
                 );
             }
+            let top = ui.cursor().min;
             // Room for the first line to sit where a sung line sits.
             let padding = if lyrics.synced {
                 (viewport.height() * SUNG_LINE_AT - size).max(12.0)
@@ -1094,6 +1169,7 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
             let mut sung_center = None;
             let mut sung_height = 0.0;
             let mut last_bottom = 0.0;
+            let mut placed = Vec::with_capacity(lyrics.lines.len());
             for (index, line) in lyrics.lines.iter().enumerate() {
                 let is_active = active == Some(index);
                 let id = egui::Id::unique("lyric-line").with(("fullscreen", &now.uri, index));
@@ -1112,11 +1188,6 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                     crate::motion::SPRING_HERO,
                     0.005,
                 );
-                let color = if lyrics.synced {
-                    blend(quiet, app.palette.accent, lit)
-                } else {
-                    palette.text
-                };
                 let grown = if lyrics.synced {
                     1.0 + (SUNG_LINE_GROWTH - 1.0) * rise
                 } else {
@@ -1133,23 +1204,26 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                 } else {
                     line.text.as_str()
                 };
-                // Untimed words have nowhere to jump to, but a click on them
-                // is still on a line, so it must not reach the backdrop.
-                let sense = Sense::click();
+                let distance = active.map_or(index + 1, |active| index.abs_diff(active));
+                let color = if !lyrics.synced {
+                    white
+                } else {
+                    let quiet = if sharp {
+                        0.5
+                    } else {
+                        QUIET_LIGHT[distance.min(QUIET_LIGHT.len() - 1)]
+                    };
+                    white.gamma_multiply(egui::lerp(quiet..=UNSUNG_LIGHT, lit))
+                };
                 let galley =
                     crate::bidi::layout(ui.painter(), text, font, color, wrap, usize::MAX, None);
                 let galley = scaled(galley, scale);
-                let center = ui.cursor().top() + galley.size().y * 0.5;
-                let edge = ((center - viewport.top()).min(viewport.bottom() - center)
-                    / (size * 2.0))
-                    .clamp(0.0, 1.0);
-                let response = ui
-                    .scope(|ui| {
-                        ui.multiply_opacity(edge * edge * (3.0 - 2.0 * edge));
-                        ui.add(egui::Label::new(galley).sense(sense))
-                    })
-                    .inner;
-                let rect = response.rect;
+                // Untimed words have nowhere to jump to, but a click on them
+                // is still on a line, so it must not reach the backdrop.
+                let (rect, response) = ui.allocate_exact_size(galley.size(), Sense::click());
+                response.widget_info(|| {
+                    egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), text)
+                });
                 if is_active {
                     sung_center = Some(rect.center().y);
                     sung_height = rect.height();
@@ -1166,6 +1240,71 @@ fn fullscreen_contents(app: &mut App, ui: &mut egui::Ui) {
                     show_sung_line(ui, rect, Some(animation));
                 }
                 ui.add_space(FULLSCREEN_LINE_GAP);
+                placed.push((rect, galley, color, distance, lit));
+            }
+            let settling = lyric_light::settle(
+                ui.ctx(),
+                egui::Id::unique(("lyric-settle", &now.uri)),
+                top.y,
+                active,
+                following && matches!(pace, Pace::Flowing | Pace::Saving),
+            );
+            // A first line a long way off counts down on dots above itself.
+            if lyrics.synced
+                && active.is_none()
+                && let Some(first_ms) = lyrics.lines.first().and_then(|line| line.at_ms)
+                && let Some(filled) = lyric_light::gap(0, first_ms, now.position_ms)
+                && let Some((rect, ..)) = placed.first()
+            {
+                let above = rect.left_top() - egui::vec2(0.0, size + 8.0);
+                lyric_light::dots(ui.painter(), above, size, filled, white);
+            }
+            for (index, (rect, galley, color, distance, lit)) in placed.iter().enumerate() {
+                let rect = rect.translate(egui::vec2(0.0, settling.offset(index)));
+                if !ui.is_rect_visible(rect.expand(8.0)) {
+                    continue;
+                }
+                let line = &lyrics.lines[index];
+                let next_ms = lyrics.lines.get(index + 1).and_then(|line| line.at_ms);
+                let is_active = lyrics.synced && active == Some(index);
+                let edge = ((rect.center().y - viewport.top())
+                    .min(viewport.bottom() - rect.center().y)
+                    / (size * 2.0))
+                    .clamp(0.0, 1.0);
+                ui.scope(|ui| {
+                    ui.multiply_opacity(edge * edge * (3.0 - 2.0 * edge));
+                    let origin = lyric_light::origin(rect, galley);
+                    let gap = line
+                        .at_ms
+                        .filter(|_| is_active && line.text.is_empty())
+                        .and_then(|at_ms| {
+                            let next_ms = next_ms.unwrap_or(now.duration_ms);
+                            lyric_light::gap(at_ms, next_ms, now.position_ms)
+                        });
+                    if let Some(filled) = gap {
+                        lyric_light::dots(ui.painter(), rect.left_top(), size, filled, white);
+                        return;
+                    }
+                    let radius = if lyrics.synced && !sharp {
+                        BLUR_STEP * (*distance).min(4) as f32 * (1.0 - lit)
+                    } else {
+                        0.0
+                    };
+                    lyric_light::soften(ui.painter(), origin, galley, *color, radius);
+                    if is_active {
+                        lyric_light::fill(
+                            ui.painter(),
+                            origin,
+                            galley,
+                            sung_light(line, galley, &now, next_ms, pace),
+                            white.gamma_multiply(*lit),
+                            crate::bidi::is_rtl(&line.text),
+                        );
+                    }
+                });
+            }
+            if lyrics.synced && active.is_some() {
+                light_again_in_time(ui.ctx(), &lyrics, &now, pace);
             }
             // Words without timing can only be followed by the clock: sit
             // at the part of the text the song is probably at.

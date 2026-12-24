@@ -619,7 +619,8 @@ visualizer** in **Settings > Appearance** to prevent accidental changes.
 Spotifast follows the system when it asks for less motion: **Animation
 effects** turned off in Windows, **Reduce motion** on macOS, or GNOME's
 **Animations** turned off. Its animations then show where they end at once:
-the player bar's colour changes without fading, lyrics jump to the sung line,
+the player bar's colour changes without fading, lyrics jump to the sung line
+and light it whole,
 the moving bars that mark the playing song stand still, and a new theme
 replaces the old one without the reveal. Spinners still turn.
 
@@ -967,6 +968,10 @@ beside it, or in its own tags, and the cover in its tags; otherwise lyrics come
 from LRCLIB by its artist, title, album and length.
 Synced lyrics follow the playing line automatically. Scroll to pause following,
 choose **Follow** to resume it, or choose a line to jump to that part of the song.
+The line being sung fills with light as it plays, word by word where the source
+times each word, and three dots count down a long instrumental stretch. In full
+screen the other lines are dimmer and softer the farther they are, until you
+scroll or point at them.
 Scrolling to the end of synced lyrics removes the empty room once the lines
 below the sung line fill the view. Near the end, just enough room remains for
 the sung line to reach its follow position about a fifth of the way down.

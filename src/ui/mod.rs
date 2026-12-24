@@ -17,6 +17,7 @@ pub mod library;
 mod line;
 pub mod local_files;
 pub mod login;
+mod lyric_light;
 mod lyrics;
 pub mod new_releases;
 mod now_playing;
