@@ -94,6 +94,70 @@ pub fn picture(path: &Path) -> Option<Vec<u8>> {
     embedded(path).picture
 }
 
+/// The largest cover file read.
+const MAX_COVER_BYTES: u64 = 8 * 1024 * 1024;
+/// The longest side a cover is kept at, the largest the app draws.
+const COVER_SIDE: u32 = 640;
+
+/// The cover of the local file at `path`: the picture in its tags, or else a
+/// `cover`, `folder` or `front` image beside it, shrunk when it is large.
+pub fn cover(path: &Path) -> Option<Vec<u8>> {
+    picture(path)
+        .filter(|bytes| !bytes.is_empty() && bytes.len() as u64 <= MAX_COVER_BYTES)
+        .or_else(|| folder_image(path.parent()?))
+        .map(shrunk)
+}
+
+/// The image a folder keeps for its album, whatever the capitals.
+fn folder_image(folder: &Path) -> Option<Vec<u8>> {
+    let mut found: Vec<(usize, PathBuf)> = std::fs::read_dir(folder)
+        .ok()?
+        .filter_map(Result::ok)
+        .map(|entry| entry.path())
+        .filter_map(|path| {
+            let extension = path.extension()?.to_str()?.to_ascii_lowercase();
+            if !matches!(extension.as_str(), "jpg" | "jpeg" | "png") {
+                return None;
+            }
+            let stem = path.file_stem()?.to_str()?.to_ascii_lowercase();
+            let rank = ["cover", "folder", "front"]
+                .iter()
+                .position(|name| *name == stem)?;
+            Some((rank, path))
+        })
+        .collect();
+    found.sort();
+    found.into_iter().find_map(|(_, path)| {
+        let size = std::fs::metadata(&path).ok()?.len();
+        (size > 0 && size <= MAX_COVER_BYTES)
+            .then(|| std::fs::read(path).ok())
+            .flatten()
+    })
+}
+
+/// `bytes` as a JPEG no larger than [`COVER_SIDE`], or unchanged when it is
+/// small enough already or cannot be decoded here.
+fn shrunk(bytes: Vec<u8>) -> Vec<u8> {
+    let Ok(image) = image::load_from_memory(&bytes) else {
+        return bytes;
+    };
+    if image.width().max(image.height()) <= COVER_SIDE {
+        return bytes;
+    }
+    let small = image
+        .resize(
+            COVER_SIDE,
+            COVER_SIDE,
+            image::imageops::FilterType::Triangle,
+        )
+        .into_rgb8();
+    let mut jpeg = std::io::Cursor::new(Vec::new());
+    match small.write_to(&mut jpeg, image::ImageFormat::Jpeg) {
+        Ok(()) => jpeg.into_inner(),
+        Err(_) => bytes,
+    }
+}
+
 /// The words for the local file at `path`: a `.lrc` file of the same name
 /// beside it first, then the lyrics in its tags.
 pub fn lyrics(path: &Path) -> Option<crate::lyrics::Lyrics> {
@@ -216,6 +280,38 @@ pub(crate) mod tests {
                 .is_ok()
         );
         std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn png(side: u32) -> Vec<u8> {
+        let mut bytes = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(side, side)
+            .write_to(&mut bytes, image::ImageFormat::Png)
+            .unwrap();
+        bytes.into_inner()
+    }
+
+    #[test]
+    fn a_cover_comes_from_the_tags_first_then_from_the_folder() {
+        let dir = folder("folder-cover");
+        let song = dir.join("song.mp3");
+        std::fs::write(&song, mp3_with(&[])).unwrap();
+        assert_eq!(cover(&song), None);
+        std::fs::write(dir.join("Front.png"), png(3)).unwrap();
+        std::fs::write(dir.join("notes.png"), png(4)).unwrap();
+        assert_eq!(cover(&song), Some(png(3)));
+        std::fs::write(dir.join("Cover.PNG"), png(5)).unwrap();
+        assert_eq!(cover(&song), Some(png(5)), "cover before front");
+        std::fs::write(&song, mp3_with(&[apic(3, &png(7))])).unwrap();
+        assert_eq!(cover(&song), Some(png(7)), "the file's own picture wins");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_large_cover_is_kept_small() {
+        let small = image::load_from_memory(&shrunk(png(1500))).unwrap();
+        assert_eq!((small.width(), small.height()), (640, 640));
+        assert_eq!(shrunk(png(640)), png(640));
+        assert_eq!(shrunk(b"not a picture".to_vec()), b"not a picture");
     }
 
     /// A `USLT` frame in ISO-8859-1 (0) or UTF-8 (3).

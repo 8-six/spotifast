@@ -567,7 +567,7 @@ impl Inner {
         Ok(bytes)
     }
 
-    /// The cover embedded in the local file `file`, read afresh each time
+    /// The cover of the local file `file`, read afresh each time
     /// so a changed cover shows, and copied to the disk cache at `cache`
     /// for the desktop media controls, which want a picture file.
     async fn read_local(
@@ -576,17 +576,16 @@ impl Inner {
         file: PathBuf,
         cache: PathBuf,
     ) -> Result<Arc<[u8]>, String> {
-        let picture = tokio::task::spawn_blocking(move || crate::local_tags::picture(&file))
+        let picture = tokio::task::spawn_blocking(move || crate::local_tags::cover(&file))
             .await
             .ok()
-            .flatten()
-            .filter(|bytes| !bytes.is_empty() && bytes.len() <= MAX_ART_BYTES);
+            .flatten();
         let Some(picture) = picture else {
             self.coverless
                 .lock()
                 .unwrap_or_else(|p| p.into_inner())
                 .insert(url.to_string());
-            return Err("the local file holds no cover".to_string());
+            return Err("the local file has no cover".to_string());
         };
         let bytes: Arc<[u8]> = Arc::from(picture);
         let payload = Arc::clone(&bytes);

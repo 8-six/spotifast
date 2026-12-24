@@ -264,7 +264,8 @@ librespot provides:
   ([issue #1002](https://github.com/crmne/spotifast/issues/1002)). Spotify
   has no cover or lyrics for a local file either, so Spotifast reads them
   from the file: the picture in its tags (an MP3's ID3 `APIC` frame or a
-  FLAC `PICTURE` block), and the words in a `.lrc` file of the same name
+  FLAC `PICTURE` block) or else a `cover`, `folder` or `front` image in its
+  folder, and the words in a `.lrc` file of the same name
   beside it or in its tags (ID3 `USLT` or a `LYRICS` comment), before
   asking LRCLIB
   ([issue #1001](https://github.com/crmne/spotifast/issues/1001)).

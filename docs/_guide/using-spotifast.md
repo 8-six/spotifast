@@ -781,7 +781,8 @@ folders by album, artist and song, with a search. Add and remove folders there;
 their subfolders are read too, and the songs also play where your playlists
 list them. MP3 and FLAC files play, tagged with their title, artist and album.
 They play only on this computer's built-in player, not on Soloist or another
-device. Folders are read again after a restart or when you change them.
+device. A song's cover is the picture in its tags, or else a `cover`,
+`folder` or `front` JPEG or PNG in the same folder. Folders are read again after a restart or when you change them.
 
 ## Smart shuffle
 
