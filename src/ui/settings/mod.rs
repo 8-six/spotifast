@@ -365,8 +365,9 @@ impl Section {
             // Every row leaves 10 points below itself for the next one, so the
             // bottom margin is that much less than the top one (#1037).
             .inner_margin(Margin {
-                left: 4,
-                right: 4,
+                // Flush with the group's heading.
+                left: 0,
+                right: 0,
                 top: 12,
                 bottom: 2,
             })
