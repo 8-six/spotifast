@@ -112,9 +112,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 Loadable::Loaded(_) => {
                     theme::subtle(ui, &palette, &gettext(locale, "No popular songs to show."));
                 }
-                Loadable::Loading | Loadable::NotLoaded => {
-                    widgets::skeleton_rows(ui, &palette, app.locale, 5)
-                }
+                Loadable::Loading | Loadable::NotLoaded => super::skeleton::songs(
+                    ui,
+                    &palette,
+                    app.locale,
+                    super::skeleton::TableShape {
+                        cover: true,
+                        plays: true,
+                        popular: true,
+                        thin: app.settings.tracklist_compact,
+                        ..Default::default()
+                    },
+                ),
                 Loadable::Failed(error) => {
                     let error = error.clone();
                     widgets::error_row(ui, app, &error, None);
@@ -353,7 +362,18 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, id: &str) {
                 if let Some(artist) = &preview {
                     ui.add_enabled_ui(false, |ui| artist_actions(app, ui, artist));
                 }
-                widgets::skeleton_rows(ui, &palette, app.locale, 5);
+                super::skeleton::songs(
+                    ui,
+                    &palette,
+                    app.locale,
+                    super::skeleton::TableShape {
+                        cover: true,
+                        plays: true,
+                        popular: true,
+                        thin: app.settings.tracklist_compact,
+                        ..Default::default()
+                    },
+                );
             }
         }
         Loadable::Failed(error) => {

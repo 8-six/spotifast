@@ -836,12 +836,12 @@ mod column {
 }
 
 /// The header's height, as the song lists' header always was.
-const HEADER_HEIGHT: f32 = 34.0;
+pub(super) const HEADER_HEIGHT: f32 = 34.0;
 
 /// The space between the line under the header and the first row: the
 /// two item spacings the song lists always left there. The table's header
 /// takes it, its headings and line in its top [`HEADER_HEIGHT`].
-const HEADER_GAP: f32 = 12.0;
+pub(super) const HEADER_GAP: f32 = 12.0;
 
 /// A heading's title, as `song_columns` names it; `None` for a column
 /// without one, or whose heading is a glyph.
@@ -860,10 +860,7 @@ fn column_title(locale: Locale, key: &str) -> Option<Cow<'static, str>> {
 /// The table widths the album, date added, added by and play count columns
 /// need, as the other song lists drop them (`widgets::columns`): each shows
 /// only in a table wider than this.
-const ALBUM_FROM: f32 = 560.0;
-const ADDED_FROM: f32 = 760.0;
-const ADDED_BY_FROM: f32 = 920.0;
-const PLAYS_FROM: f32 = 560.0;
+use super::skeleton::columns::{self as widths, ADDED_BY_FROM, ADDED_FROM, ALBUM_FROM, PLAYS_FROM};
 
 /// The narrowest table that shows a column needing more than `width`:
 /// fastframe-ui's Table shows a column from its width on, the song lists
@@ -916,7 +913,7 @@ fn song_columns(
     // The number keeps the 8 points the rows always started in.
     let mut columns = vec![
         Column::new(column::NUMBER, "#")
-            .width(52.0)
+            .width(widths::NUMBER)
             .resizable(false)
             .sortable()
             .painted(),
@@ -924,7 +921,7 @@ fn song_columns(
     if show_cover {
         columns.push(
             Column::new(column::COVER, "")
-                .width(52.0)
+                .width(widths::COVER)
                 .resizable(false)
                 .painted(),
         );
@@ -950,7 +947,7 @@ fn song_columns(
                     .unwrap_or_default()
                     .into_owned(),
             )
-            .width((width * 0.28).clamp(140.0, 360.0))
+            .width(widths::album(width))
             .min_width(80.0)
             .hide_below(wider_than(ALBUM_FROM))
             .sortable()
@@ -965,7 +962,7 @@ fn song_columns(
                     .unwrap_or_default()
                     .into_owned(),
             )
-            .width(130.0)
+            .width(widths::ADDED_BY)
             .min_width(60.0)
             .hide_below(wider_than(ADDED_BY_FROM))
             .sortable()
@@ -980,7 +977,7 @@ fn song_columns(
                     .unwrap_or_default()
                     .into_owned(),
             )
-            .width(120.0)
+            .width(widths::ADDED)
             .min_width(60.0)
             .hide_below(wider_than(ADDED_FROM))
             .sortable()
@@ -995,7 +992,7 @@ fn song_columns(
                     .unwrap_or_default()
                     .into_owned(),
             )
-            .width(120.0)
+            .width(widths::PLAYS)
             .min_width(60.0)
             .hide_below(wider_than(PLAYS_FROM))
             .sortable()
@@ -1004,7 +1001,7 @@ fn song_columns(
     }
     columns.push(
         Column::new(column::HEART, "")
-            .width(36.0)
+            .width(widths::HEART)
             .resizable(false)
             .painted(),
     );
@@ -1013,7 +1010,7 @@ fn song_columns(
             column::DURATION,
             gettext(locale, "Sort by duration").into_owned(),
         )
-        .width(56.0)
+        .width(widths::DURATION)
         .resizable(false)
         .sortable()
         .painted(),
@@ -1021,7 +1018,7 @@ fn song_columns(
     // The More button, and the 8 points the rows always ended in.
     columns.push(
         Column::new(column::MORE, "")
-            .width(44.0)
+            .width(widths::MORE)
             .resizable(false)
             .painted(),
     );
@@ -2043,7 +2040,20 @@ fn table_contents(app: &mut App, ui: &mut egui::Ui, table: Table<'_>) {
     }
     if finite.is_none() && table.loading {
         if table.items.is_empty() {
-            widgets::skeleton_rows(ui, &palette, app.locale, 8);
+            super::skeleton::songs(
+                ui,
+                &palette,
+                app.locale,
+                super::skeleton::TableShape {
+                    cover: table.show_cover,
+                    album: table.show_album,
+                    added: table.show_added,
+                    added_by: table.show_added_by,
+                    plays: table.show_plays,
+                    thin: app.settings.tracklist_compact,
+                    ..Default::default()
+                },
+            );
         } else {
             ui.add_space(8.0);
             widgets::loading_row(ui, &palette, app.locale);
@@ -2807,7 +2817,17 @@ pub fn top_songs(app: &mut App, ui: &mut egui::Ui) {
     let tracks = match &app.home.top_songs {
         Loadable::Loaded(tracks) => tracks,
         Loadable::Loading | Loadable::NotLoaded => {
-            widgets::skeleton_rows(ui, &palette, app.locale, 10);
+            super::skeleton::songs(
+                ui,
+                &palette,
+                app.locale,
+                super::skeleton::TableShape {
+                    cover: true,
+                    album: true,
+                    thin: app.settings.tracklist_compact,
+                    ..Default::default()
+                },
+            );
             return;
         }
         Loadable::Failed(error) => {
@@ -3047,7 +3067,18 @@ pub fn playlist(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else if !saved_playlist_rows(app, ui, id, &page, preview.as_deref()) {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                super::skeleton::songs(
+                    ui,
+                    &app.palette,
+                    app.locale,
+                    super::skeleton::TableShape {
+                        cover: true,
+                        album: true,
+                        added: true,
+                        thin: app.settings.tracklist_compact,
+                        ..Default::default()
+                    },
+                );
             }
         }
         Loadable::Failed(error) => {
@@ -3355,7 +3386,16 @@ pub fn album(app: &mut App, ui: &mut egui::Ui, id: &str) {
                     ),
                 );
             } else {
-                widgets::skeleton_rows(ui, &app.palette, app.locale, 8);
+                super::skeleton::songs(
+                    ui,
+                    &app.palette,
+                    app.locale,
+                    super::skeleton::TableShape {
+                        plays: true,
+                        thin: app.settings.tracklist_compact,
+                        ..Default::default()
+                    },
+                );
             }
         }
         Loadable::Failed(error) => {
@@ -3521,6 +3561,9 @@ pub(super) fn disabled_actions_row(
     filter: Option<&mut String>,
 ) {
     ui.add_enabled_ui(false, |ui| actions_row(app, ui, actions, filter));
+    // The scope spaces itself once more than the row alone does, which
+    // would drop the songs' placeholder below where the songs land.
+    ui.add_space(-ui.spacing().item_spacing.y);
 }
 
 fn album_hero(
